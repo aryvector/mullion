@@ -53,6 +53,8 @@ extension Icon.Name {
             [.shape([(7, 2.5), (12, 11.5), (2, 11.5)]), .line([(7, 6), (7, 8.4)]), .line([(7, 9.9), (7, 10.1)])]
         case .problemMark: [.ring(7, 7, 5), .line([(5, 5), (9, 9)]), .line([(9, 5), (5, 9)])]
         case .play: [.shape([(4.5, 3), (11, 7), (4.5, 11)])]
+        case .stepBack: [.line([(3.5, 3), (3.5, 11)]), .shape([(11, 3.5), (6, 7), (11, 10.5)])]
+        case .stepForward: [.shape([(3, 3.5), (8, 7), (3, 10.5)]), .line([(10.5, 3), (10.5, 11)])]
         case .stop: [.shape([(4, 4), (10, 4), (10, 10), (4, 10)])]
         // A ring with a small one in it for the dot, since no icon is filled.
         case .record: [.ring(7, 7, 5), .ring(7, 7, 2)]

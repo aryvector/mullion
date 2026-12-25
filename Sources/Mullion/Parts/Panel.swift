@@ -63,13 +63,15 @@ public struct Panel: BuiltIn {
     private let actions: Node?
     /// The panel's parts while it is open. Folded, there are none.
     private(set) var body: Node?
+    /// Its smallest width when it was last open.
+    private var openWidth = 0.0
     private var following: Watch?
     private weak var desk: Desk?
     /// The panels it is stacked with, itself among them. Empty for a panel that stands alone.
     let tabs: [String]
 
-    /// `tabs` are the panels it is stacked with, itself among them: it shows in front of them, and a stack
-    /// does not fold.
+    /// `tabs` are the panels it is stacked with, itself among them: it shows in front of them, and the stack folds
+    /// as one, with it.
     init(_ panel: Panel, folded: Bool = false, desk: Desk? = nil, tabs: [String] = []) {
         self.panel = panel
         self.desk = desk
@@ -85,7 +87,7 @@ public struct Panel: BuiltIn {
         }
         super.init()
         (head.owner, bar.owner, bar.desk) = (self, self, desk)
-        if isStacked || !(panel.folded?.value ?? folded) { body = made() }
+        if !(panel.folded?.value ?? folded) { body = made() }
         hold(parts)
         following = panel.folded?.watch { [weak self] in
             guard let self, let folded = self.panel.folded?.value else { return }
@@ -107,7 +109,7 @@ public struct Panel: BuiltIn {
     }
 
     func set(folded: Bool) {
-        guard folded != isFolded, !isStacked else { return }
+        guard folded != isFolded else { return }
         if folded {
             // The keyboard is never left on a part that does not show: it goes to the title.
             if let body, surface?.focused?.isInside(body) == true { surface?.focus(bar) }
@@ -116,7 +118,7 @@ public struct Panel: BuiltIn {
             body = made()
         }
         adopt(parts)
-        head.changed()
+        bar.changed()
         surface?.itemsChanged()
         panel.folded?.value = folded
         desk?.fold(panel.id, folded)
@@ -125,11 +127,13 @@ public struct Panel: BuiltIn {
     override var clips: Bool { true }
 
     // In a stack the bar of tabs stands where the title bar was: the panel in front is still told as a group,
-    // by its title and its count or note (CONTROLS, "Panel"). A stack does not fold, so it is no open group.
+    // by its title and its count or note (CONTROLS, "Panel"), open or folded.
     override var items: [Item] {
         guard isStacked else { return [] }
         let title = surface?.look.written(panel.title) ?? panel.title
-        return [Item(.area, name: title, value: head.told, box: CGRect(origin: .zero, size: frame.size))]
+        return [
+            Item(.group(open: !isFolded), name: title, value: head.told, box: CGRect(origin: .zero, size: frame.size))
+        ]
     }
 
     // As tall as its parts ask for, and as tall as its room where one of them fills it.
@@ -145,10 +149,18 @@ public struct Panel: BuiltIn {
         var request = Request(
             least: CGSize(width: top.least.width + ends, height: tall),
             wanted: CGSize(width: top.wanted.width + ends, height: tall))
-        guard let body else { return request }
+        guard let body else {
+            // Folded, it keeps the width it had: what stands beside it stays where it is.
+            request.least.width = max(request.least.width, openWidth)
+            request.wanted.width = max(request.wanted.width, openWidth)
+            return request
+        }
         pass.room = offered
         let asked = body.measure(pass)
-        request.least.width = max(request.least.width, asked.least.width, panel.smallest ?? 0)
+        // A text in it is cut before the panel takes room from what stands beside it.
+        request.least.width = max(
+            request.least.width, min(asked.least.width, body.narrowest(pass.theme)), panel.smallest ?? 0)
+        openWidth = request.least.width
         request.least.height = max(tall + asked.least.height, panel.smallest ?? 0)
         request.wanted.width = max(request.wanted.width, asked.wanted.width, request.least.width)
         request.wanted.height = max(tall + asked.wanted.height, request.least.height)
@@ -181,8 +193,6 @@ public struct Panel: BuiltIn {
     let panel: Panel
     private var title = (written: "", shown: "")
     private var after = FittedText()
-    /// Where the arrow is pressed, counted from the bar's corner: the same box, folded or open.
-    private(set) var arrowBox = CGRect.zero
 
     init(_ panel: Panel) {
         self.panel = panel
@@ -190,8 +200,6 @@ public struct Panel: BuiltIn {
         if let count = panel.count { follow(count) }
         if let note = panel.note { follow(note) }
     }
-
-    var isFolded: Bool { owner?.isFolded ?? false }
 
     /// The count or the note, as it is written.
     var told: String {
@@ -208,18 +216,14 @@ public struct Panel: BuiltIn {
     // A press on the arrow folds. A press on the rest of the bar gives it the keyboard and no more. Space
     // on the title does what the arrow does.
     override func act() {
-        if let upAt, !(arrowBox.contains(upAt) && downAt.map(arrowBox.contains) == true) { return }
-        owner?.set(folded: !isFolded)
+        if actsOnArrow { owner?.set(folded: !isFolded) }
     }
 
     // Over the arrow, and with the keyboard on the title, where space folds: what the arrow does. Over
     // the rest of a title that can be dragged: that.
     override func told(at point: CGPoint?) -> Told? {
         if point.map(arrowBox.contains) != false {
-            return Told(
-                name: isFolded ? Words.unfold(title.written) : Words.fold(title.written),
-                key: point == nil ? surface?.commands?.keys(of: Standard.foldPanel).first : nil,
-                line: isFolded ? Words.unfoldHint : Words.foldHint)
+            return arrowTold(title.written, byKey: point == nil)
         }
         return desk == nil ? nil : Told(name: title.written, key: nil, line: Words.panelTitleHint)
     }
@@ -236,11 +240,6 @@ public struct Panel: BuiltIn {
             wanted: CGSize(width: least + theme[.space3] + width(look.shown(told), theme), height: tall))
     }
 
-    override func arrange(_ pass: LayoutPass) {
-        let side = max(frame.height, pass.theme[.sizeTarget])
-        arrowBox = CGRect(x: 0, y: (frame.height - side) / 2, width: side, height: side)
-    }
-
     /// What stands after the title: the count or the note, and the word "folded" while it is.
     /// The word for folded is left out where there is no room for it: the arrow says it already.
     func afterTitle(_ look: Look, fits: (String) -> Bool = { _ in true }) -> String {
@@ -252,16 +251,7 @@ public struct Panel: BuiltIn {
     override func draw(_ painter: Painter) {
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)
-        let mark = theme[.sizeIcon]
-        if isPressed, downAt.map(arrowBox.contains) == true { painter.fill(arrowBox, .track) }
-        // CONTROLS, "Panel": folded, "the arrow points along the reading direction". An icon keeps its shape
-        // in a part that is turned round: this one is turned with it.
-        var strokes = (isFolded ? Icon.Name.foldArrowClosed : .foldArrow).strokes
-        if painter.flip != nil { strokes = strokes.map { $0.turned(in: IconShapes.grid) } }
-        painter.stroke(
-            strokes, grid: IconShapes.grid,
-            in: CGRect(x: arrowBox.midX - mark / 2, y: arrowBox.midY - mark / 2, width: mark, height: mark),
-            isOver ? .ink : .muted)
+        drawArrow(painter)
         let top = whole.midY - painter.lineHeight() / 2
         painter.text(title.shown, at: CGPoint(x: arrowBox.maxX, y: top), bold: true)
         let start = arrowBox.maxX + painter.width(of: title.shown, bold: true) + theme[.space3]
@@ -277,9 +267,6 @@ public struct Panel: BuiltIn {
     override var items: [Item] {
         var group = item(.group(open: !isFolded), name: title.written, value: told)
         group.press = nil
-        let arrow = Item(
-            .button, name: isFolded ? Words.unfold(title.written) : Words.fold(title.written), box: arrowBox,
-            press: { [weak self] in self?.act() })
-        return [group, arrow]
+        return [group, arrowItem(title.written)]
     }
 }

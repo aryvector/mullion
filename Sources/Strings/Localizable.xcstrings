@@ -2401,6 +2401,16 @@
         }
       }
     },
+    "Theme colours for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme colours for %@"
+          }
+        }
+      }
+    },
     "There is more text after the end of the file's content. Remove it." : {
       "localizations" : {
         "en" : {

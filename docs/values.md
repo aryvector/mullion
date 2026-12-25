@@ -90,9 +90,17 @@ are. A class of your own is `Sendable` only if you mark it `@MainActor`.
 
 - `map` works from one value. No call makes one reading from two, such as a `when` that needs both a selection and an open
   panel.
-- You cannot run code whenever a value changes. Do the work where the change is made: in a command or a button. A control that
-  sets a value by itself, such as a slider, runs no code of yours. To show a picture made from that value,
-  use a [custom part that follows it](custom-parts.md#follow).
+- To show a picture made from a value, use a [custom part that follows it](custom-parts.md#follow).
+
+### Work when a value changes
+
+```swift
+editor.onChange(of: zoom) { zoom in timeline.fit(to: zoom) }
+```
+
+`onChange(of: Reading<T>, _ act: (T) -> Void) -> any Part`, on any part, runs your closure after each change, while that part is
+in a window. It does not run for the value there is as the part appears. In a panel that is folded, hidden or behind another tab
+it does not run, so hang it on a part that always shows. Where a command or a button makes the change, do the work there.
 
 ## The rules
 

@@ -44,7 +44,7 @@ Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, _ content, act
 | `smallest` | The size in points an open panel is never under. |
 | `help` | The id of a command that the panel's menu lists as its help. |
 | content | The parts between the first braces: a column under the title bar. |
-| `actions` | Parts at the end of the title bar. `.bare` buttons sit well there. |
+| `actions` | Parts at the end of the title bar. `.bare` buttons sit well there. They keep to one line: put what has no room in a [menu](controls.md#button) behind `Button(icon: .more, name: "More", menu:)`. |
 
 The title bar is `size.head` tall: the fold arrow, the title, the count or the note, free room, the actions. With the focus on
 the title, space folds and unfolds the panel. Folded, only the title bar shows, with the word "folded" where there is room.
@@ -69,7 +69,10 @@ Tabs {
 ```
 
 The names stand in a row at the start of the title bar, the front one in bold with a line of `color.accent` under it. A
-click or the left and right keys change the tab in front. A tab is dragged out to stand alone.
+click or the left and right keys change the tab in front. A tab is dragged out to stand alone. Where the names have no room, the
+longest are cut first and the one in front last; the whole name is in the tooltip.
+
+The arrow at the start folds the stack as one, and so does space. A tab that is brought to the front opens it again.
 
 A screen reader says "stage, tab, 1 of 2, selected".
 

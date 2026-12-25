@@ -1,0 +1,180 @@
+import AppKit
+import Testing
+
+@testable import Mullion
+
+// What an app hangs on a part beside its look: work that runs when a value changes, the keyboard for a part that asks
+// for it, and to be told that a field refuses what it shows.
+
+@MainActor @Suite struct ActingParts {
+    let look: Look
+
+    init() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("dark"))
+        self.look = look
+    }
+
+    private func show(_ width: Double = 400, @Parts _ parts: () -> [any Part]) -> Surface {
+        let surface = Surface(look: look, size: CGSize(width: width, height: 300))
+        surface.commands = CommandBook { [] }
+        surface.adopt(Column(parts).build())
+        surface.layoutSubtreeIfNeeded()
+        return surface
+    }
+
+    private func find<N: Node>(_ kind: N.Type, in surface: Surface) throws -> N {
+        func find(_ node: Node) -> N? { node as? N ?? node.children.lazy.compactMap(find).first }
+        return try #require(surface.root.flatMap(find))
+    }
+
+    /// Types in place of all the field holds.
+    private func type(_ text: String, into surface: Surface) throws {
+        let editor = try #require(surface.editor)
+        editor.selectAll(nil)
+        editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+    }
+
+    @Test func workRunsAfterEachChangeWhileThePartShows() throws {
+        let zoom = Value(1.0)
+        let folded = Value(false)
+        var heard: [Double] = []
+        let surface = show {
+            Panel("one", folded: folded) { Text("text").onChange(of: zoom) { heard.append($0) } }
+        }
+        #expect(heard.isEmpty)
+        zoom.value = 2
+        zoom.value = 2
+        zoom.value = 3
+        #expect(heard == [2, 3])
+        folded.value = true
+        zoom.value = 4
+        #expect(heard == [2, 3] && zoom.watcherCount == 0)
+        surface.adopt(nil)
+    }
+
+    @Test func aValueBringsTheKeyboardIntoAPart() throws {
+        let asks = Value(false, undo: false)
+        let folded = Value(true)
+        let surface = show {
+            Button("first") {}
+            Panel("form", folded: folded) {
+                Column {
+                    Text("a text is no stop")
+                    TextField("Name", text: Value(""))
+                    TextField("Place", text: Value(""))
+                }.takesKeyboard(when: asks)
+            }
+        }
+        #expect(surface.focused == nil)
+        // The value is true before the part is there: it has the keyboard as it appears.
+        asks.value = true
+        folded.value = false
+        surface.layoutSubtreeIfNeeded()
+        let name = try find(TextFieldNode.self, in: surface)
+        #expect(surface.focused === name && surface.editing === name && !asks.value)
+        surface.focus(nil)
+        asks.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused === name && !asks.value)
+    }
+
+    @Test func theAppHearsThatAFieldRefusesWhatItShows() throws {
+        let (height, refused) = (Value(30.0), Value(false))
+        let surface = show { NumberField("Height", number: height, range: 0...400, refused: refused) }
+        let field = try find(NumberFieldNode.self, in: surface)
+        surface.focus(field)
+        try type("500", into: surface)
+        #expect(refused.value && height.value == 30)
+        try type("40", into: surface)
+        #expect(!refused.value)
+        try type("500", into: surface)
+        surface.focus(nil)
+        #expect(refused.value && height.value == 30)
+        // Set from elsewhere, the field shows a number it takes.
+        height.value = 50
+        #expect(!refused.value)
+        let (color, wrong) = (Value(ColorField.Pick.token(.accent)), Value(false))
+        let other = show { ColorField("Fill", color: color, refused: wrong) }
+        let fill = try find(ColorFieldNode.self, in: other)
+        other.focus(fill)
+        try type("no colour", into: other)
+        #expect(wrong.value)
+        #expect(fill.items.last?.name == "Theme colours for Fill")
+    }
+
+    // A field that is off cannot be put right by the user: it shows no message, and says none.
+    @Test func aFieldThatIsOffShowsNoProblem() throws {
+        let on = Value(false)
+        let surface = show { NumberField("Height", number: Value(500), range: 0...400, when: on) }
+        let field = try find(NumberFieldNode.self, in: surface)
+        #expect(field.message.isEmpty && !field.items.contains { $0.name.contains("400") })
+        let tall = field.frame.height
+        on.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(!field.message.isEmpty && field.frame.height > tall)
+    }
+
+    // Beside an area that needs more than its share, a text is wrapped to the room that is left. Where the area beside
+    // it folds for want of room, the text is wrapped to all of it.
+    @Test(arguments: [false, true]) func wrappedTextIsLaidOutForTheWidthItGets(folds: Bool) throws {
+        let long = String(repeating: "a word and another ", count: 8)
+        let surface = show(500) {
+            Split {
+                Area("wide", share: 1, smallest: folds ? 480 : 340, folds: folds) { Text("wide") }
+                Panel("text") { Text(long, lines: .wrap) }
+            }
+        }
+        func texts(_ node: Node) -> [TextNode] { (node as? TextNode).map { [$0] } ?? node.children.flatMap(texts) }
+        let root = try #require(surface.root)
+        let text = try #require(texts(root).first { $0.rows.count > 1 })
+        let theme = look.theme
+        let widest =
+            text.rows.map {
+                look.fonts.width(of: $0, family: theme[.fontMono], size: theme[.textBody], bold: false)
+            }.max() ?? 0
+        let panel = try find(PanelNode.self, in: surface)
+        #expect(panel.frame.maxX <= 500 && widest <= panel.frame.width)
+        // No line has room for another word.
+        #expect(panel.frame.width - widest < 110)
+        #expect(text.frame.height >= Double(text.rows.count) * theme.lineHeight() - 1)
+    }
+
+    /// The view that the system gives a press at this point of the surface.
+    private func pressed(at point: CGPoint, in surface: Surface) -> NSView? {
+        let window = NSView(frame: surface.frame)
+        window.addSubview(surface)
+        defer { surface.removeFromSuperview() }
+        return surface.hitTest(surface.convert(point, to: window))
+    }
+
+    // A part over a hosted view has the press; beside it the view has.
+    @Test func aPartOverAHostedViewIsPressed() throws {
+        var presses = 0
+        let view = NSView(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
+        let surface = show {
+            Stack {
+                Hosted("view", view: view).width(.fixed(200)).height(.fixed(100))
+                Button("over") { presses += 1 }
+            }
+        }
+        let button = try find(ButtonNode.self, in: surface)
+        let over = CGPoint(x: button.frame.midX, y: button.frame.midY)
+        let hosted = try find(HostedNode.self, in: surface)
+        let beside = CGPoint(x: hosted.frame.maxX - 5, y: hosted.frame.maxY - 5)
+        #expect(!button.frame.contains(beside))
+        #expect(pressed(at: over, in: surface) === surface)
+        #expect(pressed(at: beside, in: surface)?.isDescendant(of: view) == true)
+    }
+
+    // What stands around a hosted view and takes the pointer itself, as a scrolled area, leaves the press to the view.
+    @Test func aHostedViewInAScrolledAreaIsPressed() throws {
+        let view = NSView(frame: CGRect(x: 0, y: 0, width: 200, height: 600))
+        let surface = show {
+            Scroll { Hosted("view", view: view).width(.fixed(200)).height(.fixed(600)) }.height(.fixed(200))
+        }
+        let hosted = try find(HostedNode.self, in: surface)
+        let inside = CGPoint(x: hosted.frame.minX + 20, y: hosted.frame.minY + 150)
+        #expect(pressed(at: inside, in: surface)?.isDescendant(of: view) == true)
+    }
+}

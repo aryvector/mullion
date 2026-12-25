@@ -44,6 +44,7 @@ public struct ColorField: BuiltIn {
     let tokens: [Token<Color>]
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
+    let refused: Value<Bool>?
 
     /// A field for a colour.
     /// - Parameters:
@@ -53,15 +54,18 @@ public struct ColorField: BuiltIn {
     ///     gives its own, such as `Token<Color>("app.clip.voice")`.
     ///   - mixed: while it reads true the field shows "mixed" for things whose colours differ.
     ///   - enabled: while it reads false the field is off.
+    ///   - refused: set by the field: true while it shows something that it does not take, and the value is still the
+    ///     one before. A button that uses the value is off then: `when: refused.map { !$0 }`.
     public init(
         _ label: String, color: Value<Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? = nil,
-        when enabled: Reading<Bool>? = nil
+        when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil
     ) {
         self.label = label
         self.color = color
         self.tokens = tokens ?? TokenNames.colors.map { Token<Color>($0) }
         self.mixed = mixed
         self.enabled = enabled
+        self.refused = refused
     }
 
     func node() -> Node { ColorFieldNode(self) }
@@ -74,6 +78,7 @@ public struct ColorField: BuiltIn {
     init(_ field: ColorField) {
         self.field = field
         super.init(label: field.label, placeholder: "", mixed: field.mixed, when: field.enabled)
+        refusing = field.refused
         follow(field.color)
     }
 
@@ -137,7 +142,8 @@ public struct ColorField: BuiltIn {
     }
 
     override var endButton: (icon: Icon.Name, name: String, press: () -> Void)? {
-        (.foldArrow, Words.themeColors, { [weak self] in self?.open() })
+        let label = surface?.look.written(field.label) ?? field.label
+        return (.foldArrow, Words.themeColors(of: label), { [weak self] in self?.open() })
     }
 
     // MARK: The menu

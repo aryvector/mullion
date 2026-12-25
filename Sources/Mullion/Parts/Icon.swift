@@ -58,6 +58,10 @@ public struct Icon: BuiltIn {
         case problemMark
         /// Play.
         case play
+        /// One step back, as to the frame before.
+        case stepBack
+        /// One step forward, as to the next frame.
+        case stepForward
         /// Stop.
         case stop
         /// Record.

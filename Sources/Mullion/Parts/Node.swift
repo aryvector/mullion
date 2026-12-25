@@ -92,7 +92,10 @@ enum Pointer: Equatable {
     weak var surface: Surface? {
         didSet {
             for child in children { child.surface = surface }
-            if let surface, surface !== oldValue { joined() }
+            if let surface, surface !== oldValue {
+                joined()
+                askForKeyboard()
+            }
             if surface == nil, let oldValue { oldValue.partLeft(self) }
         }
     }
@@ -213,6 +216,19 @@ enum Pointer: Equatable {
     /// What the area does with something dragged onto it (`Part.takesDrops`): what letting go will do, nil for what it
     /// does not take, and the taking.
     var dropping: (hint: @MainActor (Dragged) -> String?, take: @MainActor (Dragged) -> Void)?
+
+    /// What runs when values of the app's change (`Part.onChange`, `Part.takesKeyboard`), for as long as the part lives.
+    var acting: [Watch] = []
+    /// True asks for the keyboard. Set back once it is there.
+    var askedByValue: Value<Bool>?
+
+    /// The keyboard goes to the first stop in the part, once the part has its place.
+    final func askForKeyboard() {
+        guard let surface, askedByValue?.value == true else { return }
+        surface.asksForKeyboard = self
+        surface.needsLayout = true
+        surface.toldStale = true
+    }
 
     /// What letting go here will do. Nil where it takes nothing, and the part around it is asked.
     func dropHint(_ drop: Drop) -> String? { dropping?.hint(drop.what) }

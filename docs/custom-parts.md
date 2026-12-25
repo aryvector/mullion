@@ -278,6 +278,7 @@ a video frame from the graphics card. Import `AppKit` for `NSView`.
 - `name` is what a screen reader calls the view.
 - The view asks for the size the system says fits it, so give it a width and a height.
 - Mullion draws nothing in the box. What it draws over the box, such as a menu, lies over the view.
+- In a `Stack`, a part over the view that takes the pointer gets the press. Beside it the view does.
 - A view that takes the keyboard is in the focus order. A click into it gives it the keyboard, and Mullion's focus moves to it.
   A dialog takes the keyboard from it.
 - A scrolled area cuts the view off at its edge.

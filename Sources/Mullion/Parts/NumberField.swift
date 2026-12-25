@@ -23,6 +23,7 @@ public struct NumberField: BuiltIn {
     let digits: Int
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
+    let refused: Value<Bool>?
 
     /// A field that reads and writes `number`.
     /// - Parameters:
@@ -34,10 +35,12 @@ public struct NumberField: BuiltIn {
     ///   - digits: how many digits are shown after the decimal sign.
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first number sets all.
     ///   - enabled: while it reads false the field is off.
+    ///   - refused: set by the field: true while it shows something that it does not take, and the value is still the
+    ///     one before. A button that uses the value is off then: `when: refused.map { !$0 }`.
     public init(
         _ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "",
         range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil,
-        when enabled: Reading<Bool>? = nil
+        when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil
     ) {
         self.label = label
         self.number = number
@@ -48,6 +51,7 @@ public struct NumberField: BuiltIn {
         self.digits = digits
         self.mixed = mixed
         self.enabled = enabled
+        self.refused = refused
     }
 
     func node() -> Node { NumberFieldNode(self) }
@@ -68,6 +72,7 @@ public struct NumberField: BuiltIn {
     init(_ field: NumberField) {
         self.field = field
         super.init(label: field.label, placeholder: "", mixed: field.mixed, when: field.enabled)
+        refusing = field.refused
         follow(field.number)
     }
 

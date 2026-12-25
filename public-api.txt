@@ -45,9 +45,13 @@ Button.Style.bare: case bare
 Button.Style.main: case main
 Button.Style.plain: case plain
 Button.Style: enum Style
+Button.init(_:style:icon:key:when:action:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(_:style:icon:key:when:running:stop:action:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stop: (@MainActor @Sendable () -> Void)? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
-Button.init(command:style:icon:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil)
+Button.init(command:style:icon:label:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil)
+Button.init(icon:command:style:): @MainActor init(icon: Icon.Name, command id: String, style: Button.Style = .plain)
+Button.init(icon:name:style:key:when:action:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Button.init(icon:name:style:menu:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, menu: Menu)
 Button: @MainActor struct Button
 CellEdit.init(text:take:): init(text: @escaping @MainActor @Sendable (T) -> String, take: @escaping @MainActor @Sendable (T, String) -> T?)
 CellEdit: struct CellEdit<T>
@@ -69,7 +73,7 @@ ColorField.Pick.color(in:): func color(in theme: Theme) -> Color
 ColorField.Pick.fixed(_:): case fixed(Color)
 ColorField.Pick.token(_:): case token(Token<Color>)
 ColorField.Pick: enum Pick
-ColorField.init(_:color:tokens:mixed:when:): @MainActor init(_ label: String, color: Value<ColorField.Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+ColorField.init(_:color:tokens:mixed:when:refused:): @MainActor init(_ label: String, color: Value<ColorField.Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
 ColorField: @MainActor struct ColorField
 Column.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .start, @Parts _ parts: () -> [any Part])
 Column: @MainActor struct Column
@@ -150,6 +154,8 @@ Icon.Name.problemMark: case problemMark
 Icon.Name.record: case record
 Icon.Name.remove: case remove
 Icon.Name.search: case search
+Icon.Name.stepBack: case stepBack
+Icon.Name.stepForward: case stepForward
 Icon.Name.stop: case stop
 Icon.Name.tick: case tick
 Icon.Name.warningMark: case warningMark
@@ -242,7 +248,7 @@ Meter.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Par
 Meter: @MainActor struct Meter
 Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escaping @MainActor @Sendable (T, CGSize, Theme) -> CGRect, draw: @escaping @MainActor @Sendable (Painter, CGSize) -> Void)
 Mover: @MainActor struct Mover
-NumberField.init(_:number:unit:unitSpoken:range:step:digits:mixed:when:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+NumberField.init(_:number:unit:unitSpoken:range:step:digits:mixed:when:refused:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
 Painter.clipped(to:_:): @MainActor func clipped(to box: CGRect, _ draw: () -> Void)
@@ -268,9 +274,11 @@ Part.height(_:): @MainActor func height(_ wish: Wish) -> any Part
 Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
 Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part
 Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
+Part.onChange(of:_:): @MainActor func onChange<T>(of value: Reading<T>, _ act: @escaping @MainActor @Sendable (T) -> Void) -> any Part
 Part.padding(_:): @MainActor func padding(_ space: Token<Double>) -> any Part
 Part.smallest(width:height:): @MainActor func smallest(width: Double? = nil, height: Double? = nil) -> any Part
 Part.takesDrops(hint:drop:): @MainActor func takesDrops(hint: @escaping @MainActor @Sendable (Dragged) -> String?, drop: @escaping @MainActor @Sendable (Dragged) -> Void) -> any Part
+Part.takesKeyboard(when:): @MainActor func takesKeyboard(when value: Value<Bool>) -> any Part
 Part.width(_:): @MainActor func width(_ wish: Wish) -> any Part
 Part: @MainActor protocol Part
 Parts.buildArray(_:): static func buildArray(_ parts: [[any Part]]) -> [any Part]

@@ -28,6 +28,16 @@ A control shows a [value](values.md) and changes it.
 - **Reduce motion.** With the system's setting on, a control changes state at once.
 - **Names.** Names and labels are looked up in the app's [strings table](text-and-marks.md) and shown in the theme's case.
 
+### `takesKeyboard(when:)`
+
+```swift
+let asksForName = Value(false, undo: false)
+TextField("Name", text: name).takesKeyboard(when: asksForName)
+```
+
+Set the value to true, as in the command that opens a form, and the keyboard goes to the first part in it that the keyboard stops
+at. The value then goes back to false by itself. It may be true already as the part appears. On any part.
+
 ### `labelled(above:)`
 
 `Slider`, `Meter`, `Choice` and `KeyField` do not draw their name; the other controls do. Add `labelled()` to draw it before
@@ -61,6 +71,17 @@ Full form: `Button(_ name: String, style: Button.Style = .plain, icon: Icon.Name
 **From a command.** `Button(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil)` takes its name, key,
 hint, on/off state and action from a [command](commands.md). Its action is one step of undo. If the app has no such command,
 the button is off.
+
+**With a shorter word.** `Button(command: "view.zoomToFit", label: "fit")` shows this word and the command's key. The tooltip and
+a screen reader say the command's name.
+
+**An icon alone.** `Button(icon: .stepForward, name: "Next frame", key: .right) { step(1) }` shows only the picture. Its name and
+key are in its tooltip and are spoken. It takes the same `style` and `when` as other buttons. Also `Button(icon: Icon.Name,
+command: String, style: Button.Style = .plain)` and `Button(icon: Icon.Name, name: String, style: Button.Style = .plain, menu:
+Menu)`; the second, with `.more`, holds what has no room in a title bar.
+
+**A name that follows a value.** `Button(count.map { "Remove \($0) clips" }) { remove() }` takes a `Reading<String>` in place of
+the name.
 
 **With a menu.** `Button(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)` opens a
 [menu](#menu) of commands under itself, such as a "more" button. Without an icon it shows a small arrow after its name.
@@ -322,14 +343,18 @@ An arrow key or a drag starts from what was typed, if that is not taken yet. Esc
 while dragging.
 
 - `range`: a number outside it is not taken. The field keeps what was typed and says which range it needs. Return then does
-  not press the main button. A click on that button, or its own key, still does, with the old number.
+  not press the main button. A click on that button, or its own key, still does, with the old number, unless you turn it off
+  with `refused`.
+- `refused`: a `Value<Bool>` that the field sets: true while it shows something it does not take. Turn off what would work with
+  the old number: `Button("Export", when: refused.map { !$0 }) { export() }`.
 - `digits`: how many digits show after the decimal sign.
 - `unitSpoken`: what a screen reader says for the unit.
 
 Spoken: "height, 30 points, stepper".
 
 Full form: `NumberField(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range:
-ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil)`.
+ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, refused:
+Value<Bool>? = nil)`.
 
 ### Search field
 
@@ -402,7 +427,7 @@ The value is a `ColorField.Pick`:
 Spoken: "fill, colour, accent" or "fill, colour, red 198, green 255, blue 0".
 
 Full form: `ColorField(_ label: String, color: Value<ColorField.Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? =
-nil, when: Reading<Bool>? = nil)`.
+nil, when: Reading<Bool>? = nil, refused: Value<Bool>? = nil)`. `refused` is that of a [number field](#number-field).
 
 ## Ranges
 

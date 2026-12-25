@@ -39,18 +39,23 @@ public struct Button: BuiltIn {
         case bare
     }
 
-    let name: String
+    private(set) var name: String
     let style: Style
-    let icon: Icon.Name?
-    let key: Key?
+    private(set) var icon: Icon.Name?
+    private(set) var key: Key?
     let enabled: Reading<Bool>?
     let running: Reading<Bool>?
     let stop: (@MainActor () -> Void)?
-    let action: @MainActor () -> Void
+    private(set) var action: @MainActor () -> Void
     /// The id of the command it is made from: its name, key and action are that command's.
     private(set) var command: String?
     /// The menu it opens in place of an action.
     private(set) var menu: Menu?
+    /// The name as it is now, for a button whose name follows a value.
+    private(set) var naming: Reading<String>?
+    /// What is shown in place of the name: a shorter word, or nothing beside the icon.
+    private(set) var label: String?
+    var isIconOnly: Bool { label?.isEmpty == true }
 
     /// A button with a name and what it does.
     /// - Parameters:
@@ -85,10 +90,67 @@ public struct Button: BuiltIn {
     /// Button(command: "task.remove")
     /// ```
     ///
+    /// With a `label` it shows this shorter word in place of the command's name, and still its key. A screen reader
+    /// and the tooltip say the name:
+    ///
+    /// ```swift
+    /// Button(command: "view.zoomToFit", label: "fit")
+    /// ```
+    ///
     /// Cost: as a button; it watches the app's commands, so a key that is changed shows at once.
-    public init(command id: String, style: Style = .plain, icon: Icon.Name? = nil) {
+    public init(command id: String, style: Style = .plain, icon: Icon.Name? = nil, label: String? = nil) {
         self.init(id, style: style, icon: icon) {}
         command = id
+        self.label = label.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// A button that shows an icon and no word. Its name is spoken, and stands in its tooltip with its key.
+    ///
+    /// ```swift
+    /// Button(icon: .stepForward, name: "Next frame") { step(1) }
+    /// ```
+    ///
+    /// For an action whose picture everybody knows. A word is plainer wherever there is room for it.
+    ///
+    /// Cost: as a button.
+    /// - Parameters:
+    ///   - icon: the picture.
+    ///   - name: looked up in the app's strings table.
+    ///   - key: the key that presses it from anywhere in the window.
+    ///   - enabled: while it reads false the button is off.
+    public init(
+        icon: Icon.Name, name: String, style: Style = .plain, key: Key? = nil, when enabled: Reading<Bool>? = nil,
+        action: @escaping @MainActor () -> Void
+    ) {
+        self.init(name, style: style, icon: icon, key: key, when: enabled, action: action)
+        label = ""
+    }
+
+    /// A button of a command that shows an icon and no word.
+    ///
+    /// ```swift
+    /// Button(icon: .stepForward, command: "play.nextFrame")
+    /// ```
+    ///
+    /// Cost: as a button; it watches the app's commands.
+    public init(icon: Icon.Name, command id: String, style: Style = .plain) {
+        self.init(command: id, style: style, icon: icon)
+        label = ""
+    }
+
+    /// A button whose name follows a value.
+    ///
+    /// ```swift
+    /// Button(count.map { "Remove \($0) clips" }, icon: .remove) { remove() }
+    /// ```
+    ///
+    /// Cost: as a button; it is laid out again when the name changes.
+    public init(
+        _ name: Reading<String>, style: Style = .plain, icon: Icon.Name? = nil, key: Key? = nil,
+        when enabled: Reading<Bool>? = nil, action: @escaping @MainActor () -> Void
+    ) {
+        self.init(name.value, style: style, icon: icon, key: key, when: enabled, action: action)
+        naming = name
     }
 
     /// A button that opens a menu of commands under itself, such as a "more" button (CONTROLS, "Menu").
@@ -106,10 +168,22 @@ public struct Button: BuiltIn {
         self.menu = menu
     }
 
+    /// A button that shows an icon and no word, and opens a menu of commands under itself.
+    ///
+    /// ```swift
+    /// Button(icon: .more, name: "More", menu: Menu(["task.rename", "task.remove"]))
+    /// ```
+    ///
+    /// Cost: as a button; the menu is built when it opens.
+    public init(icon: Icon.Name, name: String, style: Style = .plain, menu: Menu) {
+        self.init(name, style: style, icon: icon, menu: menu)
+        label = ""
+    }
+
     /// The same button as its command is now.
     func made(from found: Command, key: Key?, run: @escaping @MainActor () -> Void) -> Button {
-        var new = Button(found.name, style: style, icon: icon ?? found.icon, key: key, action: run)
-        new.command = command
+        var new = self
+        (new.name, new.icon, new.key, new.action) = (found.name, icon ?? found.icon, key, run)
         return new
     }
 
@@ -119,6 +193,7 @@ public struct Button: BuiltIn {
 @MainActor final class ButtonNode: ControlNode {
     private var button: Button
     private var bound: Watch?
+    private var named: Watch?
     /// The name as it is spoken and as it is shown, and the height of the drawn box, from the last layout.
     private var written = ""
     private var shown = ""
@@ -132,6 +207,10 @@ public struct Button: BuiltIn {
         self.button = button
         super.init(when: button.enabled)
         if let running = button.running { follow(running) }
+        named = button.naming?.watch { [weak self] in
+            self?.resized()
+            self?.valueChanged()
+        }
     }
 
     override func joined() {
@@ -157,9 +236,17 @@ public struct Button: BuiltIn {
     }
 
     override func told(at point: CGPoint?) -> Told? {
-        guard var told = super.told(at: point) else { return nil }
-        told.key = button.key
+        var told = super.told(at: point)
+        // What the button does not show in full is read here.
+        if told == nil, button.label != nil { told = Told(name: spoken, key: nil, line: "") }
+        told?.key = button.key
         return told
+    }
+
+    /// The whole name, as a screen reader says it.
+    private var spoken: String {
+        let name = button.naming?.value ?? button.name
+        return surface?.look.written(name) ?? name
     }
 
     var isMain: Bool { button.style == .main }
@@ -205,9 +292,15 @@ public struct Button: BuiltIn {
     override func ask(_ pass: LayoutPass) -> Request {
         guard let look = surface?.look else { return Request() }
         let theme = pass.theme
-        written = look.written(button.name)
-        shown = look.shown(written)
+        written = spoken
+        shown = look.shown(button.label.map { look.written($0) } ?? written)
         tall = theme[isMain ? .sizeMain : .sizeControl]
+        if button.isIconOnly {
+            // Square, unless the theme has large icons.
+            let side = max(tall, theme[.sizeIcon] + 2 * theme[.space1], theme[.sizeTarget])
+            let size = CGSize(width: side, height: max(tall, theme[.sizeTarget]))
+            return Request(least: size, wanted: size)
+        }
         var wide = width(shown, theme, bold: isMain)
         if button.icon != nil { wide += theme[.sizeIcon] + theme[.space3] }
         if let key = button.key { wide += theme[.space4] + width(key.signs, theme, size: .textSmall) }
@@ -254,6 +347,13 @@ public struct Button: BuiltIn {
         var x = theme[.space6]
         // Held, its name stands a thin line lower: a state is never shown by colour alone.
         let middle = box.midY + (isPressed && !isOff ? theme[.lineThin] : 0)
+        if button.isIconOnly, let icon = button.icon {
+            let side = theme[.sizeIcon]
+            painter.stroke(
+                icon.strokes, grid: IconShapes.grid,
+                in: CGRect(x: box.midX - side / 2, y: middle - side / 2, width: side, height: side), ink)
+            return
+        }
         let (shown, key, isBold) = (running ? stopShown : shown, shownKey, running || isMain)
         if !running, let icon = button.icon {
             let side = theme[.sizeIcon]

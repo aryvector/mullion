@@ -279,16 +279,22 @@ import Testing
         let surface = show(window())
         func spoken(_ bar: PanelBarNode) -> [String] {
             bar.items.map { item in
-                guard case .tab(let place, let count, let selected) = item.role else { return "?" }
+                guard case .tab(let place, let count, let selected) = item.role else { return item.name }
                 return "\(item.name), tab, \(place) of \(count)" + (selected ? ", selected" : "")
             }
         }
         // No panel is held on to here: a panel that left the window is let go of.
-        #expect(try spoken(panel("stage", surface).bar) == ["stage, tab, 1 of 2, selected", "motion, tab, 2 of 2"])
+        #expect(
+            try spoken(panel("stage", surface).bar) == [
+                "stage, tab, 1 of 2, selected", "motion, tab, 2 of 2", "Fold stage",
+            ])
         #expect(watched.watcherCount == 1)
         click(surface, at: try grip("motion", surface))
         #expect(surface.desk?.panels.map(\.panel.id) == ["kinds", "themes", "motion", "parts"])
-        #expect(try spoken(panel("motion", surface).bar) == ["stage, tab, 1 of 2", "motion, tab, 2 of 2, selected"])
+        #expect(
+            try spoken(panel("motion", surface).bar) == [
+                "stage, tab, 1 of 2", "motion, tab, 2 of 2, selected", "Fold motion",
+            ])
         #expect(try find(TextNode.self, in: panel("motion", surface).body) != nil)
         // The panel behind does no work.
         #expect(watched.watcherCount == 0)
@@ -941,6 +947,68 @@ import Testing
             #expect(book.allows(command, on: surface), "\(id)")
             #expect(!book.allows(command, on: plain), "\(id)")
         }
+    }
+
+    // CONTROLS, "Tabs": a stack folds as one by the arrow at the start of its bar, or by space, and a tab that is
+    // brought to its front opens it.
+    @Test func aStackOfTabsFoldsAndATabOpensIt() throws {
+        let surface = show(window())
+        let stage = try panel("stage", surface)
+        let (bar, tall) = (stage.bar, stage.frame.height)
+        let arrow = middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY))
+        click(surface, at: arrow)
+        #expect(stage.isFolded && now(surface).folded == ["stage"] && watched.watcherCount == 0)
+        #expect(bar.items.last?.name == "Unfold stage")
+        // The same arrow in the same spot opens it.
+        #expect(middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY)) == arrow)
+        click(surface, at: arrow)
+        #expect(!stage.isFolded && now(surface).folded.isEmpty && stage.frame.height == tall)
+        #expect(surface.focused === bar && surface.keyPressed(.space) && stage.isFolded)
+        click(surface, at: try grip("motion", surface))
+        #expect(try !panel("motion", surface).isFolded && now(surface).folded.isEmpty)
+    }
+
+    // Tabs that have no room for their names cut the longest first, the front one last, and each can still be hit.
+    // The whole name is in the tooltip, and the tabs widen no panel.
+    @Test func tabsShrinkToTheRoomTheyHave() throws {
+        let names = ["inspector", "adjustments", "effects", "motion", "audio"]
+        func bar(_ width: Double) throws -> TabBarNode {
+            let surface = Surface(look: look, size: CGSize(width: width, height: 300))
+            surface.commands = CommandBook { [] }
+            surface.adopt(
+                Split {
+                    Tabs { for name in names { Panel(name) { Text(name) } } }
+                    Panel("viewer") { Text("picture") }
+                }.build())
+            surface.layoutSubtreeIfNeeded()
+            let bar = try #require(find(TabBarNode.self, in: surface.root))
+            #expect(abs(bar.frame.width - width / 2) <= 1)
+            #expect(bar.told(at: middle(bar.boxes[1]))?.name == "adjustments")
+            return bar
+        }
+        let wide = try bar(1600).boxes
+        let short = try bar(640)
+        let target = look.theme[.sizeTarget]
+        #expect(short.boxes[0].width == wide[0].width && short.boxes[1].width < wide[1].width)
+        #expect(short.boxes.allSatisfy { $0.width >= target } && (short.boxes.last?.maxX ?? 0) <= short.frame.width)
+        let least = try bar(420)
+        #expect(least.boxes.allSatisfy { $0.width >= target } && (least.boxes.last?.maxX ?? 0) <= least.frame.width)
+    }
+
+    // A panel that is folded beside others keeps the width it had: the arrow of the next one stays where it is.
+    @Test func aFoldedPanelKeepsItsWidth() throws {
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 300))
+        surface.adopt(
+            Split {
+                Area("one", share: 0.1) { Panel("one") { Button("a button with a long name") {} } }
+                Panel("two") { Text("two") }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let one = try #require(find(PanelNode.self, in: surface.root))
+        let wide = one.frame.width
+        one.set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(one.frame.width == wide && one.frame.width > 200)
     }
 
     // CONTROLS, "Panel": "Properties: `id`; title; `count` or `note` *value*". The count or the note of the

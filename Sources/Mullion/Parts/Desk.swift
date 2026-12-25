@@ -93,7 +93,7 @@ import CoreGraphics
             let new = stacked.filter { panels[$0.id] == nil }
             for panel in new {
                 panels[panel.id] = panel
-                if panel.folded?.value == true, new.count == 1 { start.folded.insert(panel.id) }
+                if panel.folded?.value == true, panel.id == new.first?.id { start.folded.insert(panel.id) }
             }
             if new.count < stacked.count { Mistake.found(Words.panelTwice) }
             return new.isEmpty ? nil : Arrangement.Spot(tabs: new.map(\.id), front: new.first?.id)

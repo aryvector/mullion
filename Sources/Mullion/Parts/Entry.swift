@@ -19,6 +19,10 @@ import CoreGraphics
     private(set) var box = CGRect.zero
     /// What is wrong with the text, as the app's check said it. Nil while nothing is, or nothing is shown yet.
     private(set) var problem: String?
+    /// The same, for what is drawn and spoken: a field that is off can not be put right, and shows none.
+    private var shownProblem: String? { isOff ? nil : problem }
+    /// Where the app is told that the field shows something it does not take.
+    var refusing: Value<Bool>?
     /// The text of the mark, which escape puts back also past a return. The mark is set as the focus comes and at
     /// each change from elsewhere after it. Nil for a field that goes back to what stood before the typing.
     private var before: String?
@@ -228,7 +232,7 @@ import CoreGraphics
         // The clear button and the placeholder go with the first letter and come back with the last.
         if endButton != nil || hasLines || isMixed || !placeholder.isEmpty { changed() }
         // A problem that is gone goes at once. One that came waits until the user stops typing.
-        if problem != nil, problem(in: text) == nil { show(problem: nil) }
+        if problem != nil, problem(in: text) == nil { show(problem: nil) } else { tellRefused() }
         guard let surface else { return }
         waiting = surface.beats.after(Self.pause * surface.look.theme[.motionSlow]) { [weak self] in
             guard let self else { return }
@@ -282,7 +286,15 @@ import CoreGraphics
         show(problem: problemNow(in: valueText()))
     }
 
+    /// The app hears of a refused text from the letter on that makes it one, before any message shows.
+    private func tellRefused() {
+        guard let refusing else { return }
+        let refused = !isOff && problemNow(in: editor?.text ?? kept ?? valueText()) != nil
+        if refusing.value != refused { refusing.value = refused }
+    }
+
     private func show(problem new: String?) {
+        defer { tellRefused() }
         guard new != problem else { return }
         problem = new
         if let new, let surface { surface.say(surface.look.written(new)) }
@@ -378,6 +390,7 @@ import CoreGraphics
         if !isChecked {
             isChecked = true
             problem = problem(in: valueText())
+            tellRefused()
         }
         line = theme.lineHeight()
         let least = theme[.sizeTarget] + theme[.sizeTarget]
@@ -385,7 +398,7 @@ import CoreGraphics
         let wide = pass.room.isFinite ? max(pass.room, least) : wanted
         // Measured on a copy: the lines that are drawn are those of the width the field was given.
         var measured = lines
-        measured.lay(problem, width: pass.placed(wide), theme, look)
+        measured.lay(shownProblem, width: pass.placed(wide), theme, look)
         laid = (pass.placed(wide), measured.rows.count)
         boxHeight = boxTall(theme, width: wide)
         let height = top + max(boxHeight, theme[.sizeTarget]) + measured.height(theme)
@@ -396,10 +409,10 @@ import CoreGraphics
         let theme = pass.theme
         let area = max(boxHeight, theme[.sizeTarget])
         box = CGRect(x: 0, y: pass.onPixels(top + (area - boxHeight) / 2), width: frame.width, height: boxHeight)
-        lines.lay(problem, width: frame.width, theme, surface?.look)
+        lines.lay(shownProblem, width: frame.width, theme, surface?.look)
         // Where the field's width makes another number of lines than it asked room for, they are broken at the
         // width they were measured at: they then fill the room under the box, neither over it nor short of it.
-        if lines.rows.count != laid.rows { lines.lay(problem, width: laid.width, theme, surface?.look) }
+        if lines.rows.count != laid.rows { lines.lay(shownProblem, width: laid.width, theme, surface?.look) }
         inset = theme[.space3]
         icon = theme[.sizeIcon]
         lead = leadIcon == nil && !hasSwatch ? 0 : icon + theme[.space2]
@@ -488,7 +501,7 @@ import CoreGraphics
             painter.text(shown, at: .zero, size: .textSmall, isOff ? .off : .muted)
         }
         if isDragged { painter.fill(box, .track) }
-        painter.outline(box, problem != nil ? .bad : (isOff ? .line : (isOver || isDragged ? .ink : .edge)))
+        painter.outline(box, shownProblem != nil ? .bad : (isOff ? .line : (isOver || isDragged ? .ink : .edge)))
         // A placeholder is slanted as well as muted, so that colour is not its only sign (spec section 13).
         func drawOwnLine(at corner: CGPoint) {
             guard let own = ownLine else { return }
@@ -535,7 +548,7 @@ import CoreGraphics
             button.isOff = isOff
             items.append(button)
         }
-        if let problem, let look = surface?.look {
+        if let problem = shownProblem, let look = surface?.look {
             items.append(ProblemLines.item(problem, under: box, in: frame, look))
         }
         return items

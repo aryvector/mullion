@@ -108,8 +108,8 @@ import CoreGraphics
             let front = spot.inFront.flatMap { shown.contains($0) ? $0 : nil } ?? shown.first
             guard let front, let panel = space.panels[front] else { return nil }
             // In a workspace the arrangement says whether a panel is folded: a value of the app's follows
-            // it. A stack does not fold.
-            let folded = shown.count == 1 && now.folded.contains(front)
+            // it. A stack folds with the panel in front.
+            let folded = now.folded.contains(front)
             if panel.folded?.value != folded { panel.folded?.value = folded }
             return PanelNode(panel, folded: folded, desk: desk, tabs: shown)
         }

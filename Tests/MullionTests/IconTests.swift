@@ -39,8 +39,9 @@ import Testing
     @Test func theSetHasEveryIconTheSpecNames() {
         let named = [
             "foldArrow", "foldArrowClosed", "tick", "dash", "close", "minimise", "zoom", "search", "clear", "more",
-            "add", "remove", "layout", "noteMark", "warningMark", "problemMark", "play", "stop", "record", "lock",
-            "hide", "mute", "folder", "file",
+            "add", "remove", "layout", "noteMark", "warningMark", "problemMark", "play", "stepBack", "stepForward",
+            "stop",
+            "record", "lock", "hide", "mute", "folder", "file",
         ]
         #expect(Icon.Name.allCases.map { "\($0)" } == named)
     }

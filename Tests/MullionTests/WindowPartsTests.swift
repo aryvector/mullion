@@ -44,7 +44,7 @@ import Testing
         return try menu(of: app)
     }
 
-    /// The panels that stand alone and fold. The panel in front of a stack is a group too, and does not fold.
+    /// The panels that show, each a group that folds: one of a stack is the panel in front.
     private func groups(of app: DrivenApp) throws -> [String] {
         try app.tree().filter {
             $0.role == "AXGroup" && $0.depth == 2 && !$0.name.isEmpty
@@ -76,11 +76,11 @@ import Testing
             ])
         let parts = try box("AXMenuItem", "parts", in: app)
         try click(parts, in: app)
-        #expect(try groups(of: app) == ["kinds", "themes"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage"])
         #expect(try layout(of: app)[4] == "parts, hidden")
         #expect(try box("AXMenuItem", "parts", in: app) == parts)
         try click(parts, in: app)
-        #expect(try groups(of: app) == ["kinds", "themes", "parts"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage", "parts"])
 
         // Something to reset: the first panel is folded.
         try click(try box("AXButton", "Fold kinds", in: app), in: app)
@@ -122,14 +122,14 @@ import Testing
         let app = try panels()
         try click(try box("AXGroup", "parts", in: app), right: true, in: app)
         try click(try box("AXMenuItem", "Hide", in: app), in: app)
-        #expect(try groups(of: app) == ["kinds", "themes"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage"])
         #expect(
             try layout(of: app).prefix(5) == [
                 "kinds, shown", "themes, folded", "stage, shown", "motion, shown", "parts, hidden",
             ])
         // The reset brings it back where it stood.
         try click(try box("AXMenuItem", "Reset This Workspace", in: app), in: app)
-        #expect(try groups(of: app) == ["kinds", "themes", "parts"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage", "parts"])
         // Another workspace lists its own panels, and the first keeps what was done in it.
         try app.ok("key ⌥⇧1")
         try app.ok("wait")
@@ -139,7 +139,7 @@ import Testing
         try app.ok("key escape")
         try app.ok("key ⌥⇧2")
         try app.ok("wait")
-        #expect(try groups(of: app) == ["kinds", "themes", "parts"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage", "parts"])
     }
 
     // Every page of the demo, left alone while its clock runs, has nothing over its content: no menu, no dialog, no
@@ -489,7 +489,7 @@ import Testing
         }
         let docked = try float()
         #expect(docked.map(\.name) == ["Move To", "Float", "Hide"])
-        #expect(try groups(of: app) == ["kinds", "themes"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage"])
         // The panel's own window: the same three lines, and "Dock" is the second, as "Float" was.
         // (The window's own group has the panel's name too: the panel's title is the last of that name.)
         try app.ok("window parts")
@@ -505,14 +505,14 @@ import Testing
         try click(try #require(floating.first { $0.name == "Dock" }?.box), in: app)
         #expect(try app.send("window parts") == ["error no window has that title"])
         try app.ok("window mullion demo")
-        #expect(try groups(of: app) == ["kinds", "themes", "parts"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage", "parts"])
         // A reset docks it too.
         _ = try float()
-        #expect(try groups(of: app) == ["kinds", "themes"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage"])
         try click(try box("AXMenuButton", "Layout", in: app), in: app)
         try click(try box("AXMenuItem", "Reset This Workspace", in: app), in: app)
         try app.ok("key escape")
-        #expect(try groups(of: app) == ["kinds", "themes", "parts"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage", "parts"])
         #expect(try app.send("window parts") == ["error no window has that title"])
     }
 
@@ -521,11 +521,12 @@ import Testing
     // waits at the edge.
     @Test func aTabPulledOutAndAnAreaFoldedComeBackByWhatMovedThem() throws {
         let app = try panels()
-        // The panel in front of a stack, a group that does not fold, is left out: its name is the front tab's.
         func places() throws -> [String] {
             try app.tree().filter {
                 ["AXRadioButton/AXTabButton", "AXSplitter"].contains($0.role)
                     || $0.role == "AXGroup" && !$0.states.isDisjoint(with: ["expanded", "collapsed"])
+                        // The stack's group has the name of the tab in front: the one dropped last.
+                        && !["stage", "motion"].contains($0.name)
             }
             .map { "\($0.role) \($0.name) \($0.box.map { "\($0)" } ?? "")" }
         }
@@ -545,7 +546,7 @@ import Testing
         let line = try box("AXSplitter", "Between kinds and stage", in: app)
         try app.ok("drag \(Int(line.midX)) 300 2 300")
         try app.ok("wait")
-        #expect(try groups(of: app) == ["parts"])
+        #expect(try groups(of: app) == ["motion", "parts"])
         let folded = try self.line("AXSplitter", "Between kinds and stage", in: app)
         #expect(folded.value == "0 points" && folded.box?.minX == 0)
         try app.ok("drag 3 300 \(Int(line.midX)) 300")
@@ -577,7 +578,7 @@ import Testing
         let app = try panels()
         try click(try box("AXGroup", "parts", in: app), right: true, in: app)
         try click(try box("AXMenuItem", "Hide", in: app), in: app)
-        #expect(try groups(of: app) == ["kinds", "themes"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage"])
         // The other workspace: one of its panels is hidden, then it is reset.
         try app.ok("key ⌥⇧1")
         try app.ok("wait")
@@ -590,10 +591,10 @@ import Testing
         // The first one kept its own: "parts" is still hidden there, and its own reset brings it back.
         try app.ok("key ⌥⇧2")
         try app.ok("wait")
-        #expect(try groups(of: app) == ["kinds", "themes"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage"])
         #expect(try layout(of: app)[4] == "parts, hidden")
         try click(try box("AXMenuItem", "Reset This Workspace", in: app), in: app)
-        #expect(try groups(of: app) == ["kinds", "themes", "parts"])
+        #expect(try groups(of: app) == ["kinds", "themes", "stage", "parts"])
     }
 
     // CONTROLS, "Menu": "Pointer: a menu never opens under a moving pointer by itself." Not over the button

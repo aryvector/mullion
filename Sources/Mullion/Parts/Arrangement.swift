@@ -104,9 +104,10 @@ struct Arrangement: Equatable, Sendable {
     /// it have on average.
     mutating func open(_ id: String) { root = root?.opened(for: id) }
 
-    /// Brings a tab to the front of its stack.
+    /// Brings a tab to the front of its stack, which opens with it where it was folded.
     mutating func bringToFront(_ id: String) {
         root = root?.changing(id) { $0.front = id }
+        folded.subtract(root?.neighbours(of: id) ?? [])
     }
 
     /// The shares of the areas of the split at `path` that show, as the user dragged them: each keeps its

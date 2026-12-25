@@ -122,6 +122,8 @@ public struct Area: BuiltIn {
     override func ask(_ pass: LayoutPass) -> Request {
         guard let content = children.first else { return Request() }
         var asked = content.measure(pass)
+        // A text in it is cut before the area takes room from the one beside it.
+        asked.least.width = min(asked.least.width, content.narrowest(pass.theme))
         isFixed = axis == .down && (content as? PanelNode)?.isFolded == true
         if isFixed {
             least = asked.least[axis]
@@ -147,6 +149,8 @@ public struct Area: BuiltIn {
     /// What each area takes of the room beside the others: its starting share, and once the user moved a
     /// line, the length it had then.
     private var weights: [Double]
+    /// The width each area was measured for, side by side.
+    private var offered: [Int: Double] = [:]
     /// The areas that folded because the split had no room for them. They come back when it has.
     private var squeezed: Set<Int> = []
     /// The areas that have their smallest length, for want of the room their shares would give them.
@@ -205,7 +209,12 @@ public struct Area: BuiltIn {
                 let fair = sum > 0 ? room * weights[index] / sum : room / Double(max(open.count, 1))
                 pass.room = max(fair, holder.area?.smallest ?? 0)
             }
-            let asked = holder.measure(pass)
+            _ = holder.measure(pass)
+            offered[index] = pass.room
+        }
+        if axis == .across { wrapNarrower(in: whole - between, pass) }
+        for holder in holders {
+            let asked = holder.request
             // An area that folds when it is squeezed asks for no room of its own.
             if !holder.folds { request.least[axis] += asked.least[axis] }
             request.wanted[axis] += asked.wanted[axis]
@@ -217,12 +226,39 @@ public struct Area: BuiltIn {
         return request
     }
 
+    /// Where the areas that stay open need more than there is, those with wrapped text wrap it narrower: its lines
+    /// would push the last area out of the split.
+    private func wrapNarrower(in room: Double, _ pass: LayoutPass) {
+        let stay = holders.indices.filter { !holders[$0].isFolded && !holders[$0].folds }
+        let over = stay.reduce(0) { $0 + holders[$1].least } - room
+        guard over > 0 else { return }
+        // A panel holds its parts for itself, and does not say that one of them wraps.
+        func wraps(_ node: Node) -> Bool { node.wraps || node.children.contains(where: wraps) }
+        let soft = stay.filter { wraps(holders[$0]) }
+        let wide = soft.reduce(0) { $0 + holders[$1].least }
+        guard over < wide else { return }
+        for index in soft {
+            pass.room = max(holders[index].least * (1 - over / wide), holders[index].area?.smallest ?? 0)
+            _ = holders[index].measure(pass)
+            offered[index] = pass.room
+        }
+    }
+
     override func arrange(_ pass: LayoutPass) {
         let thin = pass.theme[.lineThin]
         let reach = max(pass.theme[.sizeTarget] - thin, 0) / 2
         let room = max(frame.size[axis] - thin * Double(lines.count), 0)
         squeeze(into: room, pass)
         lengths = shared(room)
+        // An area that got another width than it was offered, as when one beside it folded, wraps its text anew.
+        let asked = pass.room
+        for (index, holder) in holders.enumerated()
+        where axis == .across && !holder.isFolded && abs((offered[index] ?? lengths[index]) - lengths[index]) > 1 {
+            pass.room = lengths[index]
+            _ = holder.measure(pass)
+            offered[index] = lengths[index]
+        }
+        pass.room = asked
         let whole = CGRect(origin: .zero, size: frame.size)
         var along = 0.0
         for (index, holder) in holders.enumerated() {
@@ -255,6 +291,7 @@ public struct Area: BuiltIn {
             let offered = pass.room
             pass.room = axis == .across ? holders[index].least : frame.width
             _ = holders[index].measure(pass)
+            self.offered[index] = pass.room
             pass.room = offered
             need += holders[index].least
         }

@@ -174,6 +174,8 @@ import AppKit
     var movesByKey = false
     /// True while a press gives a part the focus: nothing scrolls before the press has its meaning.
     var focusesByPress = false
+    /// The part that a value of the app's asked the keyboard for, until the layout that places it.
+    weak var asksForKeyboard: Node?
     /// The keys held at the last pointer event.
     var held: Key.Held = []
     /// The shape the pointer was last given.
@@ -220,10 +222,17 @@ import AppKit
         layoutIsStale()
     }
 
-    // While a menu or a dialog lies over the window every press is the surface's own, also over a hosted view.
+    // While a menu or a dialog lies over the window every press is the surface's own, also over a hosted view. So is a
+    // press on a part that lies over the view in a stack.
     package override func hitTest(_ point: NSPoint) -> NSView? {
         let found = super.hitTest(point)
-        return overlay != nil && found != nil ? self : found
+        guard let found, found !== self else { return found }
+        if overlay != nil { return self }
+        // A part that lies over a hosted view and takes the pointer has the press. One around the view has not.
+        guard let host = hosting.allObjects.first(where: { found.isDescendant(of: $0) }) else { return found }
+        func holds(_ node: Node) -> Bool { node.hostedView === host || node.children.contains(where: holds) }
+        let over = control(at: superview.map { convert(point, from: $0) } ?? point)
+        return over.map(holds) == false ? self : found
     }
 
     /// Shows this part, in place of what it showed.
@@ -295,8 +304,21 @@ import AppKit
             let lays = isStale || placesStale || laidOut != bounds.size
             guard lays || toldStale else { break }
             if lays { layOut() }
+            giveAskedKeyboard()
             if toldStale { followWhatIsTold() }
         }
+    }
+
+    /// The keyboard goes where a value of the app's asked for it (`Part.takesKeyboard`): now each part has its place.
+    private func giveAskedKeyboard() {
+        guard let asked = asksForKeyboard else { return }
+        asksForKeyboard = nil
+        guard asked.surface === self else { return }
+        asked.askedByValue?.value = false
+        // An open dialog keeps the keyboard.
+        if let overlay, overlay.isModal, !asked.isInside(overlay) { return }
+        func stop(in node: Node) -> Node? { node.takesFocus ? node : node.children.lazy.compactMap(stop).first }
+        if let stop = stop(in: asked) { focus(stop) }
     }
 
     /// Data, not look: how many layouts one frame runs where each asks for the next.

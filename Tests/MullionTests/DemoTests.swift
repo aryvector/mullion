@@ -454,7 +454,7 @@ extension DemoKeyboard {
         #expect(page.contains { $0.role == "AXStaticText" && $0.name.hasPrefix("A paragraph is set") })
         // Every icon of the set, each with a name here, and four pictures.
         let images = page.filter { $0.role == "AXImage" }
-        #expect(images.count == 24 + 4)
+        #expect(images.count == 26 + 4)
         #expect(images.allSatisfy { !$0.name.isEmpty && $0.box != nil })
         #expect(images.last?.name == "missing file")
         #expect(images.last?.value == "could not be shown")
@@ -1001,16 +1001,16 @@ extension DemoKeyboard {
             try app.tree().filter { $0.role == "AXButton" && $0.name.contains("old ") }.map(\.name)
         }
         #expect(try tabs() == ["edit", "design, selected", "export", "stage, selected", "motion"])
-        #expect(try arrows() == ["Fold kinds", "Unfold themes", "Fold parts"])
+        #expect(try arrows() == ["Fold kinds", "Unfold themes", "Fold stage", "Fold parts"])
         #expect(try app.tree().contains { $0.role == "AXMenuButton" && $0.name == "Layout" })
         // ⌃⇥ goes to the title of the first panel, and space folds it and opens it, in place.
         try app.ok("key ⌃tab")
         try app.ok("key space")
         try app.ok("wait")
-        #expect(try arrows() == ["Unfold kinds", "Unfold themes", "Fold parts"])
+        #expect(try arrows() == ["Unfold kinds", "Unfold themes", "Fold stage", "Fold parts"])
         try app.ok("key space")
         try app.ok("wait")
-        #expect(try arrows() == ["Fold kinds", "Unfold themes", "Fold parts"])
+        #expect(try arrows() == ["Fold kinds", "Unfold themes", "Fold stage", "Fold parts"])
         // On to the tabs of the middle area: right brings the next tab to the front.
         func focused() throws -> [String] {
             try app.tree().filter { $0.states.contains("focused") }.map(\.name)

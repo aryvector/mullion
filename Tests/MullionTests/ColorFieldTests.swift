@@ -223,7 +223,7 @@ import Testing
         #expect(menu.items.first?.name == "bg")
         surface.keyPressed(.escape)
         let button = try #require(field.items.last)
-        #expect(button.name == "Theme colours")
+        #expect(button.name == "Theme colours for Fill")
         button.press?()
         #expect(surface.overlay != nil)
         // The field leaves, and its menu goes with it.

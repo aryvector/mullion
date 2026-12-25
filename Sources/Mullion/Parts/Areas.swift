@@ -148,6 +148,11 @@ public struct Scroll: BuiltIn {
         return request
     }
 
+    override func narrowest(_ theme: Theme) -> Double {
+        axis == .down && wish.width == nil && smallest.width == nil
+            ? children.first?.narrowest(theme) ?? 0 : super.narrowest(theme)
+    }
+
     /// How far the content reaches beyond the view along the axis.
     private var hidden: Double { max((children.first?.request.wanted[axis] ?? 0) - frame.size[axis], 0) }
 

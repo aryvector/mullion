@@ -1,7 +1,7 @@
 import CoreGraphics
 
 /// What the title bar of a panel and the bar of a stack of tabs share inside a workspace: a press that is
-/// dragged takes the panel along, and a right click opens the panel's menu.
+/// dragged takes the panel along, and a right click opens the panel's menu. Both start with the arrow that folds.
 @MainActor class PanelBarNode: ControlNode {
     weak var owner: PanelNode?
     weak var desk: Desk?
@@ -11,6 +11,57 @@ import CoreGraphics
     /// Where the press that acts now was let go. Nil while a key acts.
     private(set) var upAt: CGPoint?
     private var dragged: String?
+    /// Where the arrow is pressed, counted from the bar's corner: the same box, folded or open.
+    private(set) var arrowBox = CGRect.zero
+
+    final var isFolded: Bool { owner?.isFolded ?? false }
+
+    final override func arrange(_ pass: LayoutPass) {
+        let side = max(frame.height, pass.theme[.sizeTarget])
+        arrowBox = CGRect(x: 0, y: (frame.height - side) / 2, width: side, height: side)
+        arrangeRest(pass)
+    }
+
+    /// Places what stands after the arrow.
+    func arrangeRest(_ pass: LayoutPass) {}
+
+    /// True for a press on the arrow, and for a key: space on the bar does what the arrow does.
+    final var actsOnArrow: Bool {
+        upAt.map { arrowBox.contains($0) && downAt.map(arrowBox.contains) == true } ?? true
+    }
+
+    final func drawArrow(_ painter: Painter) {
+        if isPressed, downAt.map(arrowBox.contains) == true { painter.fill(arrowBox, .track) }
+        // CONTROLS, "Panel": folded, "the arrow points along the reading direction". An icon keeps its shape
+        // in a part that is turned round: this one is turned with it.
+        var strokes = (isFolded ? Icon.Name.foldArrowClosed : .foldArrow).strokes
+        if painter.flip != nil { strokes = strokes.map { $0.turned(in: IconShapes.grid) } }
+        let mark = painter.theme[.sizeIcon]
+        painter.stroke(
+            strokes, grid: IconShapes.grid,
+            in: CGRect(x: arrowBox.midX - mark / 2, y: arrowBox.midY - mark / 2, width: mark, height: mark),
+            isOver ? .ink : .muted)
+    }
+
+    /// What the arrow does to the panel with this title. `byKey` where the bar has the keyboard.
+    final func arrowTold(_ title: String, byKey: Bool) -> Told {
+        Told(
+            name: isFolded ? Words.unfold(title) : Words.fold(title),
+            key: byKey ? surface?.commands?.keys(of: Standard.foldPanel).first : nil,
+            line: isFolded ? Words.unfoldHint : Words.foldHint)
+    }
+
+    final func arrowItem(_ title: String) -> Item {
+        Item(
+            .button, name: isFolded ? Words.unfold(title) : Words.fold(title), box: arrowBox,
+            press: { [weak self] in
+                guard let owner = self?.owner else { return }
+                owner.set(folded: !owner.isFolded)
+            })
+    }
+
+    /// As wide as its panel: the count or the note is cut to the room there is.
+    override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .hug) }
 
     /// The panel a press at this point takes hold of.
     func panel(at point: CGPoint) -> String? { owner?.panel.id }
@@ -90,12 +141,14 @@ import CoreGraphics
     }
 }
 
-/// The bar of panels stacked as tabs (CONTROLS, "Tabs"): their names in a row at its start, the front one in
-/// bold with a line of `color.accent` under it; then the count or the note of the front one.
+/// The bar of panels stacked as tabs (CONTROLS, "Tabs"): the arrow that folds the stack, their names in a row, the
+/// front one in bold with a line of `color.accent` under it; then the count or the note of the front one. Where the
+/// names have no room the longest are cut first, and the front one last.
 @MainActor final class TabBarNode: PanelBarNode {
     private let ids: [String]
     private let front: String
-    private var names: [(written: String, shown: String)] = []
+    private var names: [(written: String, shown: String, wide: Double)] = []
+    private var cuts: [FittedText] = []
     /// The box of each tab, counted from the bar's corner.
     private(set) var boxes: [CGRect] = []
     private var after = FittedText()
@@ -115,8 +168,11 @@ import CoreGraphics
 
     // A click brings a tab to the front.
     override func act() {
-        guard let upAt, let tab = boxes.firstIndex(where: { $0.contains(upAt) }) else { return }
-        bring(tab, desk)
+        if actsOnArrow {
+            owner?.set(folded: !isFolded)
+        } else if let upAt, let tab = boxes.firstIndex(where: { $0.contains(upAt) }) {
+            bring(tab, desk)
+        }
     }
 
     private func bring(_ place: Int, _ desk: Desk?) {
@@ -131,6 +187,9 @@ import CoreGraphics
     }
 
     override func told(at point: CGPoint?) -> Told? {
+        if let point, arrowBox.contains(point), names.indices.contains(frontPlace) {
+            return arrowTold(names[frontPlace].written, byKey: false)
+        }
         let place = point.map { point in boxes.firstIndex { $0.contains(point) } } ?? frontPlace
         guard let place, names.indices.contains(place) else { return nil }
         return Told(name: names[place].written, key: nil, line: Words.tabHint)
@@ -141,7 +200,7 @@ import CoreGraphics
         switch key {
         case .left: bring(frontPlace - 1, desk)
         case .right: bring(frontPlace + 1, desk)
-        default: return false
+        default: return super.key(key)
         }
         return true
     }
@@ -151,16 +210,40 @@ import CoreGraphics
         let theme = pass.theme
         names = ids.map {
             let written = look.written(panels[$0]?.title ?? $0)
-            return (written, look.shown(written))
+            let shown = look.shown(written)
+            return (
+                written, shown,
+                max(2 * theme[.space5] + width(shown, theme, bold: true), theme[.sizeTarget])
+            )
         }
-        let (tall, side) = (theme[.sizeHead], theme[.space5])
-        var start = 0.0
-        boxes = names.map { name in
-            let wide = max(2 * side + width(name.shown, theme, bold: true), theme[.sizeTarget])
+        cuts = names.map { _ in FittedText() }
+        let (tall, target) = (theme[.sizeHead], theme[.sizeTarget])
+        let arrow = max(tall, target)
+        return Request(
+            least: CGSize(width: arrow + target * Double(names.count), height: tall),
+            wanted: CGSize(width: names.reduce(arrow) { $0 + $1.wide }, height: tall))
+    }
+
+    override func arrangeRest(_ pass: LayoutPass) {
+        let target = pass.theme[.sizeTarget]
+        let room = max(frame.width - taken - arrowBox.maxX, 0)
+        // The front one keeps its name as long as each of the others can still be hit.
+        let front = min(names[frontPlace].wide, max(room - target * Double(names.count - 1), target))
+        let isShort = names.reduce(0) { $0 + $1.wide } > room
+        let wide =
+            isShort
+            ? Share.out(
+                room,
+                among: names.indices.map {
+                    $0 == frontPlace ? Share.Taker(fixed: front) : Share.Taker(least: target, most: names[$0].wide)
+                }) : names.map(\.wide)
+        var start = arrowBox.maxX
+        let new = wide.map { wide in
             defer { start += wide }
-            return CGRect(x: start, y: 0, width: wide, height: tall)
+            return CGRect(x: start, y: 0, width: wide, height: frame.height)
         }
-        return Request(least: CGSize(width: start, height: tall), wanted: CGSize(width: start, height: tall))
+        if new != boxes { changed() }
+        boxes = new
     }
 
     override var ringBox: CGRect { boxes.indices.contains(frontPlace) ? inside(boxes[frontPlace]) : super.ringBox }
@@ -169,11 +252,16 @@ import CoreGraphics
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)
         let top = whole.midY - painter.lineHeight() / 2
+        drawArrow(painter)
         for (place, box) in boxes.enumerated() where place < names.count {
             let isFront = place == frontPlace
-            let wide = painter.width(of: names[place].shown, bold: isFront)
+            let side = names[place].wide > box.width ? theme[.space2] : theme[.space5]
+            let name = cuts[place](names[place].shown, to: box.width - 2 * side, size: theme[.textBody]) {
+                painter.width(of: $0, bold: true)
+            }
+            let wide = painter.width(of: name, bold: isFront)
             painter.text(
-                names[place].shown, at: CGPoint(x: box.midX - wide / 2, y: top), isFront ? .ink : .muted, bold: isFront)
+                name, at: CGPoint(x: box.midX - wide / 2, y: top), isFront ? .ink : .muted, bold: isFront)
             if isFront {
                 let thick = theme[.lineFocus]
                 painter.fill(CGRect(x: box.minX, y: box.maxY - thick, width: box.width, height: thick), .accent)
@@ -193,12 +281,13 @@ import CoreGraphics
 
     // "Spoken: 'stage, tab, 1 of 2, selected'."
     override var items: [Item] {
-        boxes.indices.filter { $0 < names.count }.map { place in
+        guard names.indices.contains(frontPlace) else { return [] }
+        return boxes.indices.filter { $0 < names.count }.map { place in
             var item = Item(
                 .tab(place: place + 1, count: ids.count, selected: place == frontPlace), name: names[place].written,
                 box: boxes[place], press: { [weak self] in self?.bring(place, self?.desk) })
             item.hasFocus = hasFocus && place == frontPlace
             return item
-        }
+        } + [arrowItem(names[frontPlace].written)]
     }
 }

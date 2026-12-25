@@ -217,7 +217,7 @@ window frame ("Title bar", below). What a user must know:
 - **How the set is made:** stroke paths written in Swift on a 14-point grid. No SF Symbols, no picture files, no
   SVG reading.
 - **The set:** fold arrow (open and closed), tick, dash, close, minimise, zoom, search, clear, more, add, remove, layout, note mark,
-  warning mark, problem mark, play, stop, record, lock, hide, mute, folder, file. An app that needs more draws them
+  warning mark, problem mark, play, step back, step forward, stop, record, lock, hide, mute, folder, file. An app that needs more draws them
   with the painter in the same way.
 - **Spoken:** nothing when it sits beside its name. A name of its own when it stands alone.
 </details>
@@ -633,10 +633,11 @@ True of all three:
 <summary><b>Tabs</b></summary>
 
 - **Use it for** panels that share one area. Only the front one is shown and only it does work.
-- **Look:** names in a row at the start of the title bar. The front one is bold with a line of `color.accent`
-  under it.
-- **Keys:** left and right change the front tab. **Pointer:** click to bring to front; drag a tab out to unstack.
+- **Look:** the fold arrow, then names in a row. The front one is bold with a line of `color.accent` under it. Where
+  the names have no room the longest are cut first, the front one last.
+- **Keys:** left and right change the front tab; space folds the stack and opens it. **Pointer:** click to bring to front; drag a tab out to unstack.
 - **Spoken:** "stage, tab, 1 of 2, selected".
+- **As built:** a stack folds as one, and a tab that is brought to its front opens it.
 - **As built:** a panel dropped onto a stack comes to its front. The drop is a new act, not an
   undo, and the panel just dropped is the one being worked with.
 </details>

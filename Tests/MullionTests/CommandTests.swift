@@ -27,6 +27,56 @@ import os
         return surface
     }
 
+    // An icon says what a well known button does. Its name and its key are in its tooltip, and a screen reader says them.
+    @Test func aButtonOfAnIconAloneHasItsNameInItsTooltipAndForAScreenReader() throws {
+        let runs = Value(0)
+        let commands = { @MainActor @Sendable in
+            [Command("play.next", name: "Next Frame", key: .right) { runs.value += 1 }]
+        }
+        let surface = show(commands) {
+            Button(icon: .stepBack, name: "Previous frame", key: .left) { runs.value -= 1 }
+            Button(icon: .stepForward, command: "play.next")
+        }
+        let (back, next) = (nodes(ButtonNode.self, in: surface)[0], nodes(ButtonNode.self, in: surface)[1])
+        #expect(back.items.map(\.name) == ["Previous frame"] && next.items.map(\.name) == ["Next Frame"])
+        #expect(back.items.first?.value == Key.left.spoken && next.items.first?.value == Key.right.spoken)
+        #expect(back.told(at: nil) == Told(name: "Previous frame", key: .left, line: ""))
+        #expect(next.told(at: nil) == Told(name: "Next Frame", key: .right, line: ""))
+        // As wide as it is tall, and never under the smallest size to hit.
+        let tall = max(look.theme[.sizeControl], look.theme[.sizeTarget])
+        #expect(back.frame.size == CGSize(width: tall, height: tall) && next.frame.size == back.frame.size)
+        #expect(surface.keyPressed(.left) && runs.value == -1)
+        next.act()
+        #expect(runs.value == 0)
+    }
+
+    // A command's button with a shorter word still has the command's key, name and hint.
+    @Test func aCommandsButtonCanShowAShorterWord() throws {
+        let commands = { @MainActor @Sendable in [Command("view.fit", name: "Zoom to Fit", key: .command("0")) {}] }
+        let surface = show(commands) {
+            Button(command: "view.fit")
+            Button(command: "view.fit", label: "fit")
+        }
+        let (long, short) = (nodes(ButtonNode.self, in: surface)[0], nodes(ButtonNode.self, in: surface)[1])
+        #expect(short.items.map(\.name) == long.items.map(\.name) && short.shownKey == .command("0"))
+        let saved = long.width("zoom to fit", look.theme) - long.width("fit", look.theme)
+        #expect(abs(long.frame.width - short.frame.width - saved) < 1.5)
+        #expect(short.told(at: nil) == Told(name: "Zoom to Fit", key: .command("0"), line: ""))
+        #expect(long.told(at: nil) == nil)
+    }
+
+    @Test func theNameOfAButtonFollowsAValue() throws {
+        let count = Value(1)
+        let none = { @MainActor @Sendable in [Command]() }
+        let surface = show(none) { Button(count.map { "Remove \($0) clips" }) {} }
+        let button = nodes(ButtonNode.self, in: surface)[0]
+        let narrow = button.frame.width
+        #expect(button.items.map(\.name) == ["Remove 1 clips"])
+        count.value = 1000
+        surface.layoutSubtreeIfNeeded()
+        #expect(button.items.map(\.name) == ["Remove 1000 clips"] && button.frame.width > narrow)
+    }
+
     private func nodes<Kind: Node>(_ kind: Kind.Type, in surface: Surface) -> [Kind] {
         func all(_ node: Node) -> [Kind] { ((node as? Kind).map { [$0] } ?? []) + node.children.flatMap(all) }
         return surface.root.map(all) ?? []

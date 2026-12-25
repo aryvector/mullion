@@ -406,6 +406,7 @@ extension Words {
     static var colorPicker: String { text("Colour picker…") }
     /// The name of the button that opens the menu of a colour field.
     static var themeColors: String { text("Theme colours") }
+    static func themeColors(of field: String) -> String { text("Theme colours for \(field)") }
     /// A colour in words, each part from 0 to 255.
     static func color(red: Int, green: Int, blue: Int) -> String {
         text("red \(red), green \(green), blue \(blue)")

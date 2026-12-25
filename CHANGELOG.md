@@ -11,6 +11,21 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `dragsOut: true` lets the rows of a list or a table be dragged out where they cannot be moved.
 - New: a drag that starts on one of several selected rows takes them all.
 - New: a custom part is told of a drag again when the held keys change while the pointer rests.
+- New: `Button(icon:name:)` shows an icon alone; its name and key are in the tooltip and are spoken. The same with
+  `command:` or `menu:`. Two icons for it: `stepBack` and `stepForward`.
+- New: `Button(command:label:)` shows a shorter word in place of the command's name and keeps its key.
+- New: the name of a button can follow a value.
+- New: `Part.onChange(of:_:)` runs work when a value changes.
+- New: `Part.takesKeyboard(when:)` puts the keyboard into a part, as into the first field of a form.
+- New: a number field and a colour field tell the app that they show something they do not take, with `refused:`.
+- New: a stack of tabs has the fold arrow of a panel, and folds as one.
+- Fixed: tabs shrink to the room they have, where they pushed the panels beside them away.
+- Fixed: a long text, or a long note, is cut in its panel and no longer widens it.
+- Fixed: a panel that is folded beside others keeps its width.
+- Fixed: a text that wraps kept the lines of another width where its area got more or less room than its share.
+- Fixed: a field that is off shows no problem.
+- Fixed: the button at the end of a colour field is spoken with the name of its field.
+- Fixed: a part that lies over a `Hosted` view gets the press.
 - New: the test driver's `files` command drags files in.
 
 ## 0.1.5
