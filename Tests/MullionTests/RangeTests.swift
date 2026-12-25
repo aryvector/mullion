@@ -333,6 +333,21 @@ import Testing
         #expect((plain.first as? MeterNode)?.items.first?.value == "0 dB")
     }
 
+    // A level may go past the end of the range. The number beside it is then longer than those at the ends, and it is
+    // written whole all the same (SPEC 10: text is not cut without a mark).
+    @Test func aMeterHasTheRoomForANumberPastItsRange() throws {
+        let level = Value(20.0)
+        let (surface, nodes) = show { Meter("Spent", level: level, range: 0...100) { "\(Int($0)) of 100" } }
+        let meter = try #require(nodes.first as? MeterNode)
+        let before = meter.frame.width
+        level.value = 12345
+        surface.layoutSubtreeIfNeeded()
+        func wide(_ text: String) -> Double {
+            look.fonts.width(of: text, family: look.theme[.fontMono], size: look.theme[.textBody], bold: false)
+        }
+        #expect(Double(meter.frame.width - before) == wide("12345 of 100") - wide("100 of 100"))
+    }
+
     // "Cost: one small area redrawn per update, at most once per frame."
     @Test func manyUpdatesOfAMeterAreOneDraw() {
         let level = Value(0.0)

@@ -62,6 +62,20 @@ import Testing
         #expect(Sum.value(of: String(repeating: "(", count: 10_000) + "1") == nil)
     }
 
+    // CONTROLS, "Main button": return in a field "first takes the text, then presses it". A number that the field refuses
+    // is not taken, so the button is not pressed: it would go to work with the old number.
+    @Test(arguments: ["-50", "abc", "12"]) func returnOnARefusedNumberDoesNotPressTheMainButton(typed: String) throws {
+        let presses = Value(0)
+        let (surface, _) = show {
+            NumberField("Amount", number: Value(20.0), range: 1...100)
+            Button("Add", style: .main, key: .return) { presses.value += 1 }
+        }
+        surface.keyPressed(.tab)
+        try type(typed, into: surface)
+        surface.keyPressed(.return)
+        #expect(presses.value == (typed == "12" ? 1 : 0))
+    }
+
     // "Type a number and press return."
     @Test func aTypedNumberOrSumIsTakenOnReturn() throws {
         let height = Value(30.0)

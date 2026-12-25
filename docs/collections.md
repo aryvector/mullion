@@ -127,6 +127,7 @@ with `Value<IndexSet>` or `Value<Set<T>>`, any number.
   selected.
 - A selected row is filled with `color.solid` and bold while the collection has the focus, and `color.tint` with
   accent text while it does not.
+- A row that the app selects is brought into view: set the value to the last place to show the end of a log.
 - A selected place under 0 is a mistake in app code; use nil for no row.
 
 `onOpen` is called on return and on a double click: with the row's place in a list and a table, with the thing in a

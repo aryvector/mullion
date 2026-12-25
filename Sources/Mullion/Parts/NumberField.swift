@@ -105,6 +105,8 @@ public struct NumberField: BuiltIn {
         field.number.set(number, forAll: isMixed)
     }
 
+    override var refuses: Bool { true }
+
     override func problem(in typed: String) -> String? {
         guard let number = number(in: typed) else { return Words.needsNumber }
         guard let range = field.range, !holds(number) else { return nil }

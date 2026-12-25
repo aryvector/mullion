@@ -237,6 +237,9 @@ import CoreGraphics
         }
     }
 
+    /// True for a field that keeps its old value while what is typed has a problem.
+    var refuses: Bool { false }
+
     /// Return and leaving the field: the text is taken for good, and a problem shows without a wait.
     final func commit() {
         waiting = nil
@@ -293,8 +296,9 @@ import CoreGraphics
         case .return, .keypadEnter:
             commit()
             if editor.isFieldEditor { editor.selectAll(nil) }
-            // Not taken: the window's main button is pressed next, if it has one.
-            return false
+            // Not taken: the window's main button is pressed next, if it has one. It is not while the value is an older
+            // one than the field shows.
+            return refuses && problem != nil
         case .escape:
             // A return gave things that differed one text: what it changed goes back. They differ again, or have
             // the one value that a step gave them before the typing.

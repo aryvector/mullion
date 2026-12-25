@@ -27,7 +27,7 @@ struct Hello: App {
                 line.value = "hello, \(name.value)"
             }
         } status: {
-            // verbatim: the line holds what the user typed, which must not be re-cased
+            // verbatim: shown as it was typed, capitals and all
             Text(line, verbatim: true)
         }
     }

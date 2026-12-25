@@ -1097,11 +1097,11 @@ and in every copy the system keeps. A theme's colours are sRGB at 8 bits a chann
 - **Public** means: named in this spec or in `CONTROLS.md`, documented with an example and its cost. Everything
   else is internal and can change.
 - **The public list** is `public-api.txt` in the repository, written by the build from the compiled public
-  interface. A change to it is approved when the three sample apps (section 18) build against it and the review
+  interface. A change to it is approved when the sample apps (section 18) build against it and the review
   passes. The approved list is the committed file; a build whose list differs from it fails.
 - **Versions** follow semantic versioning. A breaking change needs a new major version. A thing to be removed is
   marked first, with its replacement, for at least one minor version.
-- **Before 1.0.** The first version is 0.1.0, and every version is 0.x until the three sample apps pass.
+- **Before 1.0.** The first version is 0.1.0, and every version is 0.x until the sample apps pass.
 - **Each release** has a git tag `v` and its version, such as `v0.1.0`, and a line in `CHANGELOG.md`.
 - **The spec has a version too**, at the top of this file. A library says in its README which spec version
   it follows.
@@ -1125,7 +1125,7 @@ hour and is run on its own.
 | **Long run** | A scripted hour of opening, typing, scrolling, switching themes and closing ends with no more memory in use than at its start, and no leak. As built: it also counts threads, the settings folder and open files, which must end where they started. The open files are those `lsof` lists, less at most one: a unix datagram socket whose peer is the system log (`/var/run/syslog`), found by its family, type and peer, which the system opens once to report a fault of its own and keeps. A second such socket counts, as does every other file. The run that counts lasts 60 minutes; a shorter one says it is a quick check. As built: each pass also makes the window as large as the screen's room allows and gives it back its size, and the start of every count, memory included, is read 5 s after one warm-up pass; the footprint before that pass is printed, with no limit on it. |
 | **Bad file tests** | Each file reader is fed broken input and must not crash, hang or over-read. |
 | **The demo app** | Shows every control in every state and theme. A control missing from it is not finished. |
-| **Three sample apps** | `hello` (section 1), `tasks` (section 2), and `panels`: two panels, a workspace switch, one custom part and one block. Each is a separate package that imports only Mullion's public module and builds on every change. |
+| **Ten sample apps** | `hello` (section 1), `tasks` (section 2), and `panels`: two panels, a workspace switch, one custom part and one block. Seven more, each in a look of its own: `timer`, `recipes`, `budget`, `palette`, `console`, `trip` and `habits`. Each is a separate package that imports only Mullion's public module and the system's, and builds on every change. |
 | **Stranger test** | A newcomer with only the README, in an empty folder, writes and runs the small window of section 1. Its `shot` through the test driver matches the README's picture. |
 
 ## 19. The Mac library
@@ -1146,7 +1146,7 @@ hour and is run on its own.
 - Names carry no prefix (`Button`, not `MButton`). An app that also uses another interface library writes
   `Mullion.Button` where the two collide.
 - Licence: MIT.
-- The demo app and the three sample apps are SwiftPM executables in the repository: `swift run demo` starts the
+- The demo app and the sample apps are SwiftPM executables in the repository: `swift run demo` starts the
   demo. There is no Xcode project: such an executable gets its menu bar and its Dock icon (tried). It has no
   bundle id, so what would be named by one, such as the settings folder, takes the app's name.
 
@@ -1201,7 +1201,7 @@ hour and is run on its own.
 1. The small window of section 1: its code, then real pictures of it in dark and light, drawn offscreen by the
    built library through the test driver (section 23).
 2. The five ideas of section 3, and the diagrams of this spec as mermaid or SVG.
-3. How to add the package, and how to run the demo and the three sample apps.
+3. How to add the package, and how to run the demo and the sample apps.
 4. The spec version it follows, the MIT licence, and the font's OFL licence stated apart.
 
 **Decided by measuring**

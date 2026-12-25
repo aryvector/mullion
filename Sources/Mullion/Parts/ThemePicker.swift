@@ -54,7 +54,8 @@ struct ThemeLine: Equatable {
 
     override func ask(_ pass: LayoutPass) -> Request {
         // The list is as tall as its rows, in the theme that is worn now.
-        list?.wish.height = .points(Double(min(lines.rows.count, Self.mostRows)) * pass.theme[.sizeRow])
+        list?.wish.height = .points(
+            Double(min(lines.rows.count, Self.mostRows)) * max(pass.theme[.sizeRow], pass.theme[.sizeTarget]))
         return children.first?.measure(pass) ?? Request()
     }
 

@@ -424,6 +424,8 @@ window frame ("Title bar", below). What a user must know:
   3. Drag sideways on the field. The pointer shape shows that it will drag. Shift and option work as above.
 - **States:** rest, focus, dragging, problem (out of range: the message names the range), off.
 - **Escape** while typing or dragging puts back the old number.
+- **Return** on a number that is not taken does not press the main button, which would go to work with the old one.
+  A colour field does the same. The button itself and its key still press it.
 - **Spoken:** "height, 30 points, stepper". Changes are read as they happen.
 - **As built.** A text with a problem the user has not been shown yet, left with tab or a
   click, stays in the field with its message, and the reader hears the message; the number stays the old one.
@@ -536,6 +538,7 @@ The picture is with [Selecting](#selecting).
 True of all three:
 
 - **Only the rows in view exist.** 100,000 rows cost what 100 cost (`SPEC.md` section 15).
+- **What the app selects is brought into view**, as what the arrow keys select is.
 - **Rows are `size.row` tall** unless the app gives another height. All rows of one collection have one height, so
   the scroll position never has to be guessed.
 - **Selecting:** `selected` is a *value*: none, one, or many. Click selects. Command-click adds or removes one.

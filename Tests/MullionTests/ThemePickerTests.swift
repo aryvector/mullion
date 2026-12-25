@@ -67,6 +67,17 @@ import Testing
         #expect(try selected(following.surface, following.picker) == ["Follow the system"])
     }
 
+    // A row is never lower than a target for the pointer, and the list has the room for every row then too.
+    @Test func everyThemeShowsWhereTargetsAreTallerThanRows() throws {
+        let file = Data(#"{ "format": 1, "name": "big", "parent": "dark", "base": { "size.target": 40 } }"#.utf8)
+        let look = try #require(
+            Look(tokens: try TokenSet.bundled().adding(theme: file), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("big"))
+        let (_, picker) = try show(look)
+        let rows = try #require(all(RowsNode.self, in: picker).first)
+        #expect(Double(rows.frame.height) == 4 * 40)
+    }
+
     @Test func aClickOnAThemeWearsItAtOnceAndFollowTheSystemTakesADayAndANightTheme() throws {
         let look = try look()
         let names = look.tokens.themeNames

@@ -102,6 +102,14 @@ import Foundation
         return CTLineGetTypographicBounds(line, nil, nil, nil).rounded(.up)
     }
 
+    /// True where bold letters are as wide as plain ones: both faces of the family have one width for every letter.
+    func boldIsAsWide(family: String, size: Double, evenDigits: Bool) -> Bool {
+        [false, true].allSatisfy { bold in
+            CTFontGetSymbolicTraits(face(family: family, size: size, bold: bold, evenDigits: evenDigits))
+                .contains(.traitMonoSpace)
+        }
+    }
+
     /// The text broken into lines no wider than `width`, at the places the system breaks a line: between
     /// words, and inside a word only when the word alone is too wide. A line break in the text is kept. No more
     /// than `most` lines are looked for.

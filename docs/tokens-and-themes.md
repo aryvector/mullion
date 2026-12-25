@@ -122,7 +122,7 @@ plain message and the line.
 | space | `space.0` to `space.9` | `.space0`, `.space1`, `.space2`, `.space3`, `.space4`, `.space5`, `.space6`, `.space7`, `.space8`, `.space9` |
 | size | `size.bar`, `size.head`, `size.status`, `size.row`, `size.control`, `size.main`, `size.tick`, `size.icon`, `size.target` | `.sizeBar`, `.sizeHead`, `.sizeStatus`, `.sizeRow`, `.sizeControl`, `.sizeMain`, `.sizeTick`, `.sizeIcon`, `.sizeTarget` |
 | line | `line.thin`, `line.focus`, `line.icon` | `.lineThin`, `.lineFocus`, `.lineIcon` |
-| corner | `radius` (0 in this look) | `.radius` |
+| corner | `radius` (0 in this look; the kit's own parts do not draw with it yet) | `.radius` |
 | motion | `motion.fast`, `motion.base`, `motion.slow`, `motion.blink` | `.motionFast`, `.motionBase`, `.motionSlow` |
 | colour | see below | `Token<Color>` |
 

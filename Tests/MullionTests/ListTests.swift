@@ -51,6 +51,62 @@ import os
 
     private func rowNodes(_ rows: RowsNode) -> [RowNode] { rows.children.compactMap { $0 as? RowNode } }
 
+    // A row the app selects, as the newest line of a log, is brought into view, as one the arrow keys select is.
+    @Test func aRowSelectedByTheAppIsBroughtIntoView() throws {
+        let lines = ListValue((0..<5).map { "line \($0)" })
+        let selected = Value<Int?>(nil)
+        let (surface, rows) = try show(height: 5 * pitch) {
+            List(lines, selected: selected, named: "Lines") { Text($0) }
+        }
+        lines.set((0..<50).map { "line \($0)" })
+        selected.value = 49
+        surface.layoutSubtreeIfNeeded()
+        #expect(rows.offset == 50 * pitch - rows.frame.height)
+        selected.value = 0
+        surface.layoutSubtreeIfNeeded()
+        #expect(rows.offset == 0)
+        // A selection that is gone leaves the rows where they are.
+        selected.value = 30
+        surface.layoutSubtreeIfNeeded()
+        let there = rows.offset
+        selected.value = nil
+        surface.layoutSubtreeIfNeeded()
+        #expect(rows.offset == there && there > 0)
+    }
+
+    // CONTROLS, "List": a selected row is "filled with `color.solid` and bold", and SPEC 10: "Text that does not fit is
+    // cut" with its mark, never by an edge. In a face whose bold letters are wider, a row that is selected shows its
+    // whole text where the list has the room, and nothing in the row moves.
+    @Test(arguments: ["Leek and potato soup", String(repeating: "Leek and potato soup ", count: 6)])
+    func aSelectedRowHasTheRoomItsBoldTextNeeds(text: String) throws {
+        let file = #"{ "format": 1, "name": "paper", "parent": "light", "base": { "font.mono": "Georgia" } }"#
+        let paper = try #require(
+            Look(
+                tokens: try TokenSet.bundled().adding(theme: Data(file.utf8)), systemIsDark: true,
+                systemWantsContrast: false))
+        paper.choose(.pinned("paper"))
+        let surface = Surface(look: paper, size: CGSize(width: 300, height: 200))
+        let selected = Value<Int?>(nil)
+        let root = Column {
+            List(ListValue([text]), selected: selected, named: "Soups") {
+                Text($0)
+                Text("4")
+            }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        func texts(_ node: Node) -> [TextNode] { (node as? TextNode).map { [$0] } ?? node.children.flatMap(texts) }
+        let before = texts(root).map(\.frame)
+        selected.value = 0
+        surface.layoutSubtreeIfNeeded()
+        let row = try #require(texts(root).first)
+        let shown = try #require(row.rows.first)
+        let bold = paper.fonts.width(
+            of: shown, family: paper.theme[.fontMono], size: paper.theme[.textBody], bold: true)
+        #expect(bold <= row.frame.width, "\(shown)")
+        #expect(texts(root).map(\.frame) == before)
+    }
+
     // Every file reader treats its input as hostile. A theme file may give a row any height above nought. A row is
     // never under one point tall, so a list of 100,000 rows makes the rows its room has points for at most, and a
     // number no `Int` holds is never asked for.

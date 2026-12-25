@@ -352,7 +352,8 @@ nil)`. Three ways to set it:
 
 An arrow key and a drag start from what was typed, when it is not taken yet.
 
-A number outside `range` is not taken: the field keeps what was typed and says which range it needs. Escape puts
+A number outside `range` is not taken: the field keeps what was typed and says which range it needs. Return then
+does not press the main button. A click on the button, or its own key, still does, with the old number. Escape puts
 back the old number, while typing and while dragging. `digits` is how many digits show after the decimal sign.
 `unitSpoken` is what a screen reader says for the unit. Spoken: "height, 30 points, stepper".
 

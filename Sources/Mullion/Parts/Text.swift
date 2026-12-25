@@ -310,9 +310,16 @@ public struct Heading: BuiltIn {
     private func prefix(in theme: Theme) -> String { heading == nil ? "" : theme[.headingPrefix] + " " }
 
     /// How wide that text is in this node's face. `kept: false` is for a text that is only tried.
+    /// A row is bold while it is selected, so a text in one has the room for both: nothing is cut or moves then.
     private func width(_ text: String, _ theme: Theme, _ look: Look, kept: Bool = true) -> Double {
-        look.fonts.width(
-            of: text, family: theme[face.family], size: theme[size], bold: bold, evenDigits: face.isData, kept: kept)
+        let (family, points) = (theme[face.family], theme[size])
+        func wide(_ bold: Bool, kept: Bool) -> Double {
+            look.fonts.width(of: text, family: family, size: points, bold: bold, evenDigits: face.isData, kept: kept)
+        }
+        let own = wide(bold, kept: kept)
+        guard !bold, !look.fonts.boldIsAsWide(family: family, size: points, evenDigits: face.isData), isInRow
+        else { return own }
+        return max(own, wide(true, kept: false))
     }
 
     override func ask(_ pass: LayoutPass) -> Request {

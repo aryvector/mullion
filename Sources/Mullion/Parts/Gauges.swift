@@ -286,7 +286,20 @@ public struct Meter: BuiltIn {
     init(_ meter: Meter) {
         self.meter = meter
         super.init()
-        watching.append(meter.level.watch { [weak self] in self?.changed() })
+        watching.append(meter.level.watch { [weak self] in self?.follow() })
+    }
+
+    /// The level changed. Only a number wider than the room that is kept has the window laid out again.
+    private func follow() {
+        changed()
+        guard meter.shows != nil, let look = surface?.look, numberAt + room(for: word, look) > frame.width else {
+            return
+        }
+        resized()
+    }
+
+    private func room(for text: String, _ look: Look) -> Double {
+        look.fonts.width(of: text, family: look.theme[.fontMono], size: look.theme[.textBody], bold: false)
     }
 
     private var low: Double { meter.range.lowerBound }
@@ -312,10 +325,10 @@ public struct Meter: BuiltIn {
         }
         numberAt = (segments.last?.maxX ?? 0) + theme[.space4]
         // The room of the longest number is kept, so nothing beside the meter moves when the level does.
-        let ends = meter.shows.map { [$0(low), $0(meter.range.upperBound)] } ?? []
-        let widest = ends.map {
-            look.fonts.width(of: $0, family: theme[.fontMono], size: theme[.textBody], bold: false)
-        }.max()
+        // A level past the range may be longer still.
+        let widest = meter.shows.flatMap {
+            [$0(low), $0(meter.range.upperBound), word].map { room(for: $0, look) }.max()
+        }
         let size = CGSize(width: widest.map { numberAt + $0 } ?? (segments.last?.maxX ?? 0), height: height)
         return Request(least: size, wanted: size)
     }

@@ -2,6 +2,27 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.1.1
+
+- Fixed: in a theme whose bold letters are wider than its plain ones, the text of a selected row of a list, a tree
+  or a table was cut at its old width. Such a row now has the room from the start. The bundled themes were not
+  touched by it: their letters are all of one width.
+- Fixed: return on a number or a colour that the field refuses no longer presses the main button, which went to work
+  with the old one.
+- Fixed: a row that the app selects is brought into view in a list, a tree and a table.
+- Fixed: a meter's number longer than those at the ends of its range lost its last digits.
+- Fixed: the theme picker cut its last row in a theme whose `size.target` is larger than its `size.row`.
+- Seven more samples, ten in all: `timer`, `recipes`, `budget`, `palette`, `console`, `trip` and `habits`. They and
+  `panels` each have a look of their own.
+- `Samples/README.md` shows every sample with its picture.
+- The README is shorter and in plainer words.
+- Known: a value that changes outside a command is no step of undo, so an older step that is undone puts back what
+  the value held then, and the newer change is lost. Give such a value `undo: false`, as `habits` does.
+- Known: an app is not told that a field holds a number or a colour it refuses.
+- Known: the button at the end of every colour field has the one spoken name "Theme colours".
+- Known: the token `radius` is read from a theme and checked, but no part draws with it yet. Corners are square
+  whatever it says.
+
 ## 0.1.0
 
 The first version. It follows spec version 1.0, draft, 2026-12-22, on macOS 27. The section numbers are those of

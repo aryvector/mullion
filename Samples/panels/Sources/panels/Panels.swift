@@ -1,6 +1,17 @@
 import CoreGraphics
 import CoreVideo
+import Foundation
 import Mullion
+
+/// A night blue with orange, and large letters for the number in the frame.
+let night = """
+    { "format": 1, "name": "night", "parent": "dark", "scheme": "dark",
+      "base": { "font.mono": "Menlo", "text.large": 150, "text.title": 13, "text.heading.prefix": "::" },
+      "color.bg": "#0d1626", "color.card": "#142036", "color.raised": "#1b2a45", "color.track": "#22334f",
+      "color.ink": "#e6edf7", "color.muted": "#93a7c4", "color.off": "#566985", "color.line": "#24344f",
+      "color.edge": "#6d84a6", "color.accent": "#ff9d45", "color.solid": "#ff9d45", "color.on-solid": "#0d1626",
+      "color.tint": "rgba(255, 157, 69, 0.12)", "color.focus": "#ff9d45" }
+    """
 
 /// The level as it is written: "50", "12.5".
 func written(_ level: Double) -> String {
@@ -85,13 +96,15 @@ struct Frame: CustomPart {
 
     var follows: [Follow] { [Follow(level)] }
 
+    static let tokens = try? TokenSet.bundled().adding(theme: Data(night.utf8))
+
     /// A block of 640 by 360 drawn into a pixel buffer, as a frame of video would be.
     static func picture(of level: Double) -> CGImage? {
-        let block = Block(theme: "dark") {
+        let block = Block(theme: "night", tokens: tokens) {
             Column {
                 Column {
                     Heading("level")
-                    Text(written(level), verbatim: true)
+                    Text(written(level), rank: .accent, size: .textLarge, verbatim: true)
                 }
                 .padding(.space6)
             }
@@ -117,6 +130,9 @@ struct Frame: CustomPart {
 @main
 struct Panels: App {
     let level = Value(50.0)
+
+    var tokens: TokenSet { get throws { try TokenSet.bundled().adding(theme: Data(night.utf8)) } }
+    var theme: ThemeChoice { .pinned("night") }
 
     var window: Window {
         Window("panels", width: 760, height: 480) {

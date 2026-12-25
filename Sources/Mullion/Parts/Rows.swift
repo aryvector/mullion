@@ -377,6 +377,8 @@ import Foundation
         let (selected, focused) = (picked.rows, surface?.focused === self)
         if !selects, let first = selected.first, lead.map({ !selected.contains($0) }) ?? true {
             (anchor, lead) = (first, first)
+            // Not before the first layout: until then no row has a place.
+            if pitch > 0, first < count { reveal(first) }
         }
         for (place, row) in rows {
             row.state = selected.contains(place) ? (focused ? .selected : .marked) : .plain

@@ -121,6 +121,8 @@ public struct ColorField: BuiltIn {
         if done, let pick = pick(in: typed) { field.color.set(pick, forAll: isMixed) }
     }
 
+    override var refuses: Bool { true }
+
     override func problem(in typed: String) -> String? {
         guard pick(in: typed) == nil else { return nil }
         // Three numbers of which one is too large: the message names the range.
