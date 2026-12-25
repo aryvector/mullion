@@ -203,6 +203,30 @@ import Testing
         #expect(field.problem == nil && !field.isRecording && key.value == .command("j"))
     }
 
+    // Spec section 7: the focus ring stands outside the control's edge, and ends above the reason under the field, also
+    // where the two ways on stand under the reason.
+    @Test(arguments: ["dark", "light", "dark-contrast", "light-contrast"], [false, true])
+    func theFocusRingEndsAboveTheReason(theme: String, clashes: Bool) throws {
+        look.choose(.pinned(theme))
+        let (surface, fields) = show {
+            KeyField(
+                "Shortcut for split clip", key: Value(.command("k")),
+                check: { _ in clashes ? nil : "Choose another key." }, clash: { _ in clashes ? "Join clips" : nil })
+        }
+        let field = try #require(fields.first)
+        surface.focus(field)
+        surface.keyPressed(.return)
+        surface.keyPressed(.command("j"))
+        surface.layoutSubtreeIfNeeded()
+        let reason = try #require(field.problem)
+        try #require(surface.focused === field && field.items.count == (clashes ? 4 : 2))
+        var message = ProblemLines()
+        message.lay(reason, width: field.frame.width, look.theme, look)
+        let below = clashes ? 2 * max(look.theme[.sizeControl], look.theme[.sizeTarget]) : 0
+        let lines = Double(message.rows.count) * look.theme.lineHeight(.textSmall)
+        #expect(field.ring(in: look.theme).maxY <= field.frame.maxY - below - lines)
+    }
+
     // CONTROLS, "Key field": "clash (names the command that has the key and offers to take it over or keep the
     // old one)".
     @Test func aKeyAnotherCommandHasIsOfferedToTakeOverOrToKeepTheOldOne() throws {

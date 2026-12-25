@@ -2,6 +2,11 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.1.4
+
+- Fixed: the focus ring of a field with a problem was drawn over the message under it. The message now stands below
+  the ring, and such a field is taller by that room.
+
 ## 0.1.3
 
 - The readme is shorter: what Mullion is, a quick start, one example and links. The five ideas, the help for a build

@@ -702,6 +702,34 @@ import Testing
         #expect(read.name == text && field.items.count == 2)
     }
 
+    // Spec section 7: the focus ring stands outside the control's edge. A message shows under the field that has the
+    // keyboard: the ring ends above its first line, in every theme and round every kind of field.
+    @Test(arguments: ["dark", "light", "dark-contrast", "light-contrast"])
+    func theFocusRingEndsAboveTheMessageUnderAField(theme: String) throws {
+        look.choose(.pinned(theme))
+        let kinds: [any Part] = [
+            TextField("Name", text: Value("a/b")) { _ in "No slash." },
+            TextArea("Note", text: Value("a/b")) { _ in "No slash." },
+            NumberField("Opacity", number: Value(500), range: 0...100),
+            ColorField("Fill", color: Value(.token(.accent))),
+        ]
+        for kind in kinds {
+            let (surface, nodes) = show { kind }
+            let field = try #require(nodes.first as? EntryNode)
+            surface.focus(field)
+            if kind is ColorField {
+                surface.editor?.selectAll(nil)
+                try type("mud", into: surface)
+                surface.keyPressed(.return)
+            }
+            surface.layoutSubtreeIfNeeded()
+            try #require(!field.message.isEmpty && surface.focused === field, "\(theme): \(kind)")
+            let lines = Double(field.message.count) * look.theme.lineHeight(.textSmall)
+            let ring = field.ring(in: look.theme)
+            #expect(ring.maxY <= field.frame.maxY - lines, "\(theme): \(kind)")
+        }
+    }
+
     // Spec section 6: "A text field has its own undo while you type in it." The steps are the system's, kept
     // in the window's undo list, and they end with the typing.
     @Test func typingCanBeUndoneWhileTheFieldHasTheFocusAndNotAfter() throws {

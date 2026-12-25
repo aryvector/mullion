@@ -313,9 +313,11 @@ enum Pointer: Equatable {
     /// The ring's outer edge on the surface (CONTROLS: "outside its edge"): the ring is `line.focus` wide and
     /// stands as far off the edge.
     final func ring(in theme: Theme) -> CGRect {
-        let reach = 2 * theme[.lineFocus]
-        return onSurface(ringBox).insetBy(dx: -reach, dy: -reach)
+        onSurface(ringBox).insetBy(dx: -Self.ringReach(theme), dy: -Self.ringReach(theme))
     }
+
+    /// How far the ring reaches past the edge it goes round.
+    static func ringReach(_ theme: Theme) -> Double { 2 * theme[.lineFocus] }
 
     // MARK: The tree
 

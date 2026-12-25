@@ -27,6 +27,9 @@ import CoreGraphics
         kind == nil ? .zero : CGSize(width: theme[.space4], height: theme[.space3])
     }
 
+    /// The room between a field and the message under it, which the focus ring of the field takes.
+    private func above(_ theme: Theme) -> Double { kind == nil ? Node.ringReach(theme) : 0 }
+
     /// Breaks the message into lines for a control this wide. No problem, no lines. `tail` is the room at
     /// the end that the text leaves free, for the next step of an inline message.
     mutating func lay(_ problem: String?, width: Double, tail: Double = 0, _ theme: Theme, _ look: Look?) {
@@ -61,7 +64,7 @@ import CoreGraphics
 
     /// How tall the message is.
     func height(_ theme: Theme) -> Double {
-        rows.isEmpty ? 0 : Double(rows.count) * theme.lineHeight(size) + 2 * pad(theme).height
+        rows.isEmpty ? 0 : above(theme) + Double(rows.count) * theme.lineHeight(size) + 2 * pad(theme).height
     }
 
     /// Draws the message at the bottom of a control this tall. The mark and the outline say that something
@@ -75,7 +78,7 @@ import CoreGraphics
         if kind != nil { painter.outline(CGRect(x: 0, y: top, width: wide, height: bottom - top), colors.outline) }
         // In an outline taller than the lines need, they stand in its middle, level with what is at its end.
         let spare = max((bottom - top - height(theme)) / 2, 0)
-        let mark = CGRect(x: pad.width, y: top + pad.height + spare, width: tall, height: tall)
+        let mark = CGRect(x: pad.width, y: top + above(theme) + pad.height + spare, width: tall, height: tall)
         painter.stroke(self.mark.strokes, grid: IconShapes.grid, in: mark, colors.ink)
         let start = mark.maxX + theme[.space2]
         if kind != nil {
