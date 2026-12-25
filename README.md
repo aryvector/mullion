@@ -64,7 +64,7 @@ The same program in the dark and the light theme:
 // in Package.swift
 platforms: [.macOS("27.0")],
 dependencies: [
-    .package(url: "https://github.com/aryvector/mullion.git", from: "0.1.4")
+    .package(url: "https://github.com/aryvector/mullion.git", from: "0.1.5")
 ],
 ```
 
@@ -88,7 +88,7 @@ example above from an empty folder.
 
 ## Status
 
-This is version 0.1.4, and names may still change before 1.0. The [changelog](CHANGELOG.md) lists what changed and what
+This is version 0.1.5, and names may still change before 1.0. The [changelog](CHANGELOG.md) lists what changed and what
 does not work yet. Mullion is made for Macs down to a MacBook Air with 8 GB, but has only been measured on a faster one.
 
 ## Licence

@@ -378,7 +378,7 @@ import Foundation
         if !selects, let first = selected.first, lead.map({ !selected.contains($0) }) ?? true {
             (anchor, lead) = (first, first)
             // Not before the first layout: until then no row has a place.
-            if pitch > 0, first < count { reveal(first) }
+            if pitch > 0, first < count, surface?.focusesByPress != true { reveal(first) }
         }
         for (place, row) in rows {
             row.state = selected.contains(place) ? (focused ? .selected : .marked) : .plain
@@ -416,7 +416,7 @@ import Foundation
         if let about, !picked.rows.contains(about) { pick(about, []) }
         // The commands of the menu are about the collection the keyboard is on, "move up" for one: it is
         // put here, as a press of the main button puts it. The menu may be that of the table around the rows.
-        if takesFocus { surface?.focus(self) }
+        if takesFocus { surface?.focus(self, byPress: !byKey) }
         return super.menu(at: point, byKey: byKey)
     }
 

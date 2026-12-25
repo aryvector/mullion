@@ -168,6 +168,8 @@ import AppKit
     var hintWatchers = Watchers<Void>()
     /// True while a key press is handled: a focus that moves then shows its tooltip at once.
     var movesByKey = false
+    /// True while a press gives a part the focus: nothing scrolls before the press has its meaning.
+    var focusesByPress = false
     /// The keys held at the last pointer event.
     var held: Key.Held = []
     /// The shape the pointer was last given.

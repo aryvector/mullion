@@ -152,7 +152,7 @@ extension Surface {
             return false
         }
         pressed = control
-        if control.takesFocus, control.focusesOnPress { focus(control) }
+        if control.takesFocus, control.focusesOnPress { focus(control, byPress: true) }
         control.pointerDown(at: local(point, in: control), clicks: clicks)
         // A part that is held may say what letting go will do.
         hintMayHaveChanged()
@@ -174,6 +174,8 @@ extension Surface {
         answering += 1
         defer {
             answering -= 1
+            // What is typed into comes into view whole, once the press on it is over.
+            if let editing, editing === pressed { editing.revealAround(editing.shownWithFocus) }
             pressed = nil
             // What the press did may have put another part under the pointer, which has not moved.
             self.point(at: bounds.contains(point) ? point : nil)
@@ -467,14 +469,17 @@ extension Surface {
     }
 
     /// Gives the focus to this part, or to none.
-    func focus(_ node: Node?) {
+    /// A press gives the focus and scrolls nothing: what it means is what lies under the pointer.
+    func focus(_ node: Node?, byPress: Bool = false) {
         guard node !== focused else { return }
+        focusesByPress = byPress
+        defer { focusesByPress = false }
         let old = focused
         focused = node
         if let old { (left, leftAt) = (old, old.frame) }
         old?.focusChanged()
         node?.focusChanged()
-        if let node { node.revealAround(node.shownWithFocus) }
+        if let node, !byPress { node.revealAround(node.shownWithFocus) }
         ringMoved()
         itemsChanged()
         focusMoved()

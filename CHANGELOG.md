@@ -2,6 +2,12 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.1.5
+
+- Fixed: a click in a list, a tree or a table that was scrolled away from its selected row, and did not have the
+  keyboard yet, selected another row than the one under the pointer. A press now scrolls nothing before its row is
+  known, and a button cut by the edge of a scrolled area stays under the pointer while it is pressed.
+
 ## 0.1.4
 
 - Fixed: the focus ring of a field with a problem was drawn over the message under it. The message now stands below

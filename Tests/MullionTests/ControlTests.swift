@@ -305,6 +305,30 @@ import Testing
         #expect(try top() == rest)
     }
 
+    // A press is let go where it went down: a button that is cut by the edge of its scrolled area does not move away
+    // from under the pointer meanwhile.
+    @Test func aButtonThatIsCutByTheEdgeOfItsAreaIsPressedWhereItIs() throws {
+        var pressed = 0
+        let surface = Surface(look: look, size: CGSize(width: 200, height: 3 * look.theme[.sizeRow]))
+        let root = Scroll {
+            for name in ["one", "two", "three", "four", "five", "six"] {
+                Button(name) { if name == "one" { pressed += 1 } }
+            }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let area = try #require(root as? ScrollNode)
+        let tall = look.theme[.sizeControl]
+        #expect(area.scroll(by: CGSize(width: 0, height: -(tall - 4))))
+        surface.layoutSubtreeIfNeeded()
+        let point = CGPoint(x: 20, y: 2)
+        #expect(surface.pointerDown(at: point))
+        surface.layoutSubtreeIfNeeded()
+        #expect(area.offset == tall - 4)
+        surface.pointerUp(at: point)
+        #expect(pressed == 1)
+    }
+
     // A control that is scrolled out of view comes into view when the focus reaches it.
     @Test func theFocusBringsAControlIntoView() throws {
         let surface = Surface(look: look, size: CGSize(width: 200, height: 100))

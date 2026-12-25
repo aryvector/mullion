@@ -180,6 +180,41 @@ import os
         #expect(surface.keyPressed(.home) && shows(0))
     }
 
+    // "Click selects": the row under the pointer, also in a list that was scrolled away from its selected row and gets
+    // the keyboard by this click. Nothing scrolls before the row is known.
+    @Test(arguments: ["alone", "in a scrolled area"]) func aClickInAScrolledListSelectsTheRowUnderIt(_ place: String)
+        throws
+    {
+        let numbers = ListValue(Array(0..<19))
+        let selected = Value<Int?>(2)
+        let list = List(numbers, selected: selected, named: "Numbers") { Text("\($0)", verbatim: true) }
+        let (surface, rows) = try show(height: 4 * pitch) {
+            if place == "alone" { list } else { Scroll { list } }
+        }
+        func find(_ node: Node) -> ScrollNode? { node as? ScrollNode ?? node.children.lazy.compactMap(find).first }
+        let area = surface.root.flatMap(find)
+        let down = CGSize(width: 0, height: -7 * pitch)
+        #expect(area?.scroll(by: down) ?? rows.scroll(by: down))
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused == nil)
+        let offset = (rows.offset, area?.offset)
+        let point = CGPoint(x: 20, y: 2.5 * pitch)
+        surface.pointerDown(at: point)
+        #expect(selected.value == 9)
+        surface.pointerUp(at: point)
+        surface.layoutSubtreeIfNeeded()
+        #expect(selected.value == 9 && rows.offset == offset.0 && area?.offset == offset.1)
+        // The keyboard goes on from there, and tab still brings the selected row into view.
+        #expect(surface.keyPressed(.down) && selected.value == 10)
+        surface.focus(nil)
+        #expect(area?.scroll(by: CGSize(width: 0, height: 1e9)) ?? rows.scroll(by: CGSize(width: 0, height: 1e9)))
+        surface.layoutSubtreeIfNeeded()
+        surface.focus(rows)
+        surface.layoutSubtreeIfNeeded()
+        let top = rows.frame.minY + 10 * pitch - rows.offset
+        #expect(area == nil || (top >= 0 && top + pitch <= 4 * pitch))
+    }
+
     // "Only the rows in view exist. 100,000 rows cost what 100 cost."
     // CONTROLS, "Collections": "Its focus ring goes round the rows." A collection fills its column (SPEC 5); the room
     // under its last row is no part of the ring.
