@@ -21,11 +21,13 @@ struct Budget: App {
     let month = Value("december")
     let total = Value(first.reduce(0) { $0 + $1.amount })
     let selected = Value<Int?>(nil)
-    let folded = Value(false, undo: false)
     let sortedBy = Value<TableSort?>(TableSort("amount", ascending: false))
     let name = Value("")
     let kind = Value(1)
-    let amount = Value(20.0)
+    let amount = Value("20")
+
+    /// The amount that is typed, where it is one.
+    static func whole(_ text: String) -> Int? { Int(text).flatMap { (1...10_000).contains($0) ? $0 : nil } }
 
     // A list tells a reading its count and not its sums, so each command that changes the list sets the total too.
     // Both are one step of undo.
@@ -35,7 +37,9 @@ struct Budget: App {
                 "cost.add", name: "add", key: .command("n"), hint: "puts the cost in the table",
                 offHint: "type what a cost is for to add it", when: name.map { $0.contains { !$0.isWhitespace } }
             ) {
-                let cost = Cost(name: name.value, kind: Self.kinds[kind.value], amount: Int(amount.value.rounded()))
+                // The field says what is wrong with another amount.
+                guard let amount = Self.whole(amount.value) else { return }
+                let cost = Cost(name: name.value, kind: Self.kinds[kind.value], amount: amount)
                 costs.append(cost)
                 total.value += cost.amount
                 name.value = ""
@@ -44,8 +48,7 @@ struct Budget: App {
                 "cost.remove", name: "remove", key: .delete, hint: "takes the selected cost out of the table",
                 offHint: "select a cost first", when: selected.map { $0 != nil }
             ) {
-                // Nothing is removed that nobody sees, and a row may be gone since it was selected.
-                guard !folded.value, let row = selected.value, costs.rows.indices.contains(row) else { return }
+                guard let row = selected.value, costs.rows.indices.contains(row) else { return }
                 total.value -= costs.rows[row].amount
                 costs.remove(at: row)
             },
@@ -76,15 +79,23 @@ struct Budget: App {
             {
                 "\(Int($0)) of \(Self.limit)"
             }.labelled()
-            Panel("costs", count: costs.count, folded: folded) {
-                Table(costs, columns: columns, selected: selected, sortedBy: sortedBy, named: "costs")
-            } actions: {
+            Row {
+                Heading("costs")
+                Text(costs.count.map { "\($0)" }, rank: .muted)
+                Spacer()
                 Button(command: "cost.remove", style: .bare)
             }
-            Row(align: .end) {
+            Table(costs, columns: columns, selected: selected, sortedBy: sortedBy, named: "costs")
+            Row(align: .start) {
                 TextField("what", text: name)
                 Select("kind", options: Self.kinds, selected: kind)
-                NumberField("amount", number: amount, range: 1...10_000).width(.fixed(90))
+                TextField("amount", text: amount) {
+                    Self.whole($0) == nil ? "Type a whole number from 1 to 10000." : nil
+                }
+                .width(.fixed(130))
+            }
+            Row {
+                Spacer()
                 Button(command: "cost.add", style: .main)
             }
         } status: {

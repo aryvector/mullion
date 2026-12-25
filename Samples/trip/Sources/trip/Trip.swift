@@ -40,8 +40,8 @@ struct Trip: App {
                 Select("Where to", options: Self.places, selected: place)
             }
             Row(align: .start) {
-                NumberField("People", number: people, range: 1...12)
-                NumberField("Nights", number: nights, range: 1...30)
+                Slider("People", number: people, range: 1...12, step: 1) { "\(Int($0.rounded()))" }.labelled()
+                Slider("Nights", number: nights, range: 1...30, step: 1) { "\(Int($0.rounded()))" }.labelled()
             }
             Choice("Travel by", options: Self.ways, selected: way).labelled()
             Row {
@@ -65,7 +65,7 @@ struct Trip: App {
     func save() {
         saved.value =
             "\(name.value). \(Self.places[place.value]) by \(Self.ways[way.value].lowercased()). "
-            + "People: \(Int(people.value)). Nights: \(Int(nights.value))."
+            + "People: \(Int(people.value.rounded())). Nights: \(Int(nights.value.rounded()))."
             + (breakfast.value ? " With breakfast." : "") + (quiet.value ? " A quiet room." : "")
             + (notes.value.isEmpty ? "" : " Notes: \(notes.value)")
     }

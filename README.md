@@ -8,7 +8,8 @@ it, gives it a theme, and makes it work from the keyboard and with a screen read
 These three are small apps in [Samples](Samples/README.md). There are ten, each with its picture.
 
 - **It is light.** A window nobody touches uses next to no processor time. The smallest Mac it is made for is a
-  MacBook Air with 8 GB of memory. It was measured on a faster Mac, not yet on such an Air.
+  MacBook Air with 8 GB of memory. Its speed and
+  memory were measured on a faster Mac, not yet on such an Air.
 - **It has what an app needs.** Buttons, fields, sliders, lists, trees, tables, menus and undo. Panels the user can
   move. A search that finds every action by its name. An editor for the keys.
 - **It changes its look with a theme.** A theme sets the colours, fonts and sizes. Four are inside, and one of your own

@@ -102,7 +102,7 @@ import Testing
         Use(sample: "timer", commands: ["click 270 162"], name: "Time left", value: "15:00"),
         Use(sample: "recipes", commands: ["key tab", "key ↓"], name: "Tomato soup", value: ""),
         Use(
-            sample: "budget", commands: ["click 100 390", "text \"lamp\"", "key return"], name: "spent",
+            sample: "budget", commands: ["click 100 356", "text \"lamp\"", "key return"], name: "spent",
             value: "1257 of 1500"),
         Use(sample: "budget", commands: ["click 100 142", "key delete"], name: "spent", value: "457 of 1500"),
         Use(
@@ -115,11 +115,12 @@ import Testing
             sample: "trip", commands: ["key tab", "text \"By the sea\"", "key return"],
             name: "Note: By the sea. The island by train. People: 2. Nights: 4. With breakfast.", value: ""),
         Use(
-            sample: "budget", commands: ["click 100 262", "click 26 80", "key delete", "key delete"], name: "spent",
-            value: "1237 of 1500"),
+            // One time more than there are rows.
+            sample: "budget", commands: (0..<7).flatMap { _ in ["click 100 142", "key delete"] },
+            name: "spent", value: "0 of 1500"),
         Use(
             sample: "budget",
-            commands: ["click 100 390", "text \"lamp\"", "click 430 392", "text \"-5\"", "key return"],
+            commands: ["click 100 356", "text \"lamp\"", "click 480 356", "text \"-5\"", "key return"],
             name: "spent", value: "1237 of 1500"),
         Use(
             sample: "console",
@@ -151,6 +152,11 @@ import Testing
         #expect(stopped.hasPrefix("24:5"))
         Thread.sleep(forTimeInterval: 1.5)
         #expect(try left() == stopped)
+        // Escape stops it too, wherever the keys go.
+        try app.ok("key return")
+        #expect(try app.tree().contains { $0.role == "AXButton" && $0.name.lowercased() == "stop" })
+        try app.ok("key escape")
+        #expect(try app.tree().contains { $0.role == "AXButton" && $0.name == "Start" })
     }
 
     // SPEC 9, the contrast floors: a sample is what an app copies, so its theme passes them all.

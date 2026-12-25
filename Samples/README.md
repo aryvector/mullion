@@ -54,7 +54,7 @@ frame on the right is a picture made from ordinary parts. [Its code](panels/Sour
 ## timer
 
 A kitchen timer. Drag round the dial or use the arrow keys to set the minutes, then press "Start". While it runs, the
-main button turns into "Stop". [Its code](timer/Sources/timer/KitchenTimer.swift).
+main button turns into "Stop"; escape stops it too. [Its code](timer/Sources/timer/KitchenTimer.swift).
 
 <img src="../docs/samples/timer.png" width="340" alt="A cream window with a round dial, 25 of its 60 minutes filled in tomato red and 25:00 in the middle, three buttons for tea, eggs and bread, and a red Start button.">
 
@@ -89,7 +89,7 @@ code](console/Sources/console/Console.swift).
 
 ## trip
 
-A form with fields, a choice, a tick box, a switch and notes. "Save the plan" writes the plan into a message in the
+A form with a name, sliders, a choice, a tick box, a switch and notes. "Save the plan" writes the plan into a message in the
 window. It keeps no file. [Its code](trip/Sources/trip/Trip.swift).
 
 <img src="../docs/samples/trip.png" width="560" alt="A pale blue form titled Plan a trip, with the name Summer by the sea, a place, people and nights, a way to travel, and a note that sums up the plan.">

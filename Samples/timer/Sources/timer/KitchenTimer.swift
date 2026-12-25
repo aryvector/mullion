@@ -107,6 +107,14 @@ struct KitchenTimer: App {
     let run = Value(0, undo: false)
     let said = Value("Set the dial, then start", undo: false)
 
+    var commands: [Command] {
+        [
+            Command("timer.stop", name: "Stop", key: .escape, hint: "Stops the countdown.", when: running) {
+                stop("Stopped with \(written(left.value)) left")
+            }
+        ]
+    }
+
     var tokens: TokenSet {
         get throws { try TokenSet.bundled().adding(appTokens: Data(sizes.utf8)).adding(theme: Data(kitchen.utf8)) }
     }

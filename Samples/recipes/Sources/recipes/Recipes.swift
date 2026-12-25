@@ -20,6 +20,10 @@ struct Recipe: Equatable {
 }
 
 let recipes: [String: Recipe] = [
+    "Recipes": Recipe(
+        time: "Two chapters, four recipes",
+        needs: "Nothing yet. Choose a chapter or a recipe on the left.",
+        steps: "Every recipe here is short enough to read once and cook from memory."),
     "Soups": Recipe(
         time: "Chapter one, two recipes",
         needs: "A heavy pan with a lid, a sharp knife and something to blend with.",
@@ -68,7 +72,7 @@ struct Recipes: App {
     var theme: ThemeChoice { .pinned("paper") }
 
     var window: Window {
-        Window("Recipes", width: 760, height: 460) {
+        Window("Recipes", width: 840, height: 460) {
             Split {
                 Area("Contents", smallest: 200) {
                     Tree(
@@ -80,7 +84,7 @@ struct Recipes: App {
                 Area("Recipe", share: 2, smallest: 300) {
                     Scroll {
                         Column(gap: .space6) {
-                            Text(chosen.map { $0 ?? "" }, size: .textLarge, lines: .wrap, verbatim: true)
+                            Text(chosen.map { $0 ?? "Recipes" }, size: .textLarge, lines: .wrap, verbatim: true)
                             Text(shown { $0.time }, rank: .muted, verbatim: true)
                             Heading("You need", level: 2)
                             Text(shown { $0.needs }, face: .prose, lines: .wrap, verbatim: true)
@@ -95,8 +99,8 @@ struct Recipes: App {
         }
     }
 
-    /// One text of the chosen recipe or chapter.
+    /// One text of the chosen recipe or chapter, or of the front page while nothing is chosen.
     func shown(_ text: @escaping (Recipe) -> String) -> Reading<String> {
-        chosen.map { name in name.flatMap { recipes[$0] }.map(text) ?? "" }
+        chosen.map { recipes[$0 ?? "Recipes"].map(text) ?? "" }
     }
 }

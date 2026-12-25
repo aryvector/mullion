@@ -10,7 +10,7 @@ let squares = """
     """
 let meadow = """
     { "format": 1, "name": "meadow", "parent": "light", "scheme": "light",
-      "base": { "font.mono": "Gill Sans", "text.case": "as-written", "text.heading.prefix": "✿", "text.small": 12,
+      "base": { "font.mono": "Gill Sans", "font.prose": "Gill Sans", "text.case": "as-written", "text.heading.prefix": "✿", "text.small": 12,
                 "text.body": 15, "text.title": 20, "size.row": 40, "size.bar": 36, "size.status": 28 },
       "color.bg": "#f3f8ef", "color.card": "#e4efdd", "color.raised": "#ffffff", "color.track": "#d3e3ca",
       "color.ink": "#1d3323", "color.muted": "#4a6650", "color.line": "#c5d8ba", "color.edge": "#6f8f73",

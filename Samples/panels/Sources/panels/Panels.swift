@@ -156,13 +156,13 @@ struct Panels: App {
     var levels: any Part {
         Panel("levels") {
             Slider("level", number: level, range: 0...100, shows: written).labelled()
-            Bars(level: level).width(.fill)
+            Bars(level: level).width(.fill).height(.fill)
         }
     }
 
     var frame: any Part {
         Panel("frame") {
-            Frame(level: level).width(.fill)
+            Frame(level: level).width(.fill).height(.fill)
         }
     }
 }
