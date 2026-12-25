@@ -19,7 +19,7 @@ These three are small apps in [Samples](Samples/README.md). There are ten, each 
 Choose SwiftUI instead if your app must run on an older macOS or on an iPhone, or should look like the system's own
 apps.
 
-This is version 0.1.1. Until 1.0, a new version may change how things are called.
+This is version 0.1.2. Until 1.0, a new version may change how things are called.
 
 ## A small window
 
@@ -118,7 +118,7 @@ If something does not build:
   `.package(name: "mullion", path: "../the-other-name")`.
 
 To use the repository's address in place of a folder, write
-`.package(url: "<address of the repository>", from: "0.1.1")`.
+`.package(url: "https://github.com/aryvector/mullion.git", from: "0.1.2")`.
 
 ## See it run
 
