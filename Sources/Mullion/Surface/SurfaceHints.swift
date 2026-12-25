@@ -7,7 +7,13 @@ extension Surface {
     /// part under the pointer says of itself; else the part with the focus. Nil when none says anything. A hint
     /// says its own line again in its tooltip alone: it never listens to itself.
     var toldNow: Told? {
-        pressed?.toldWhileHeld ?? (pointedBy is HintNode ? nil : pointedTold) ?? focused?.told(at: nil)
+        carriedTold ?? pressed?.toldWhileHeld ?? (pointedBy is HintNode ? nil : pointedTold) ?? focused?.told(at: nil)
+    }
+
+    /// What letting go of something dragged will do, where a part takes it.
+    private var carriedTold: Told? {
+        guard let carried, carried.over != nil else { return nil }
+        return Told(name: "", key: nil, line: look.written(carried.hint))
     }
 
     /// Tells `tell` whenever the hint may say something else, until the watch is let go of.

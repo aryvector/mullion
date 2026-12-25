@@ -87,6 +87,10 @@ import AppKit
     private var laidOut = CGSize.zero
     /// The cells that something drew on in the layout now running.
     private var covered: Set<Cell> = []
+    /// What is dragged over the window now, and the box of the area that is outlined for it (`SurfaceDrops.swift`). Set
+    /// there only.
+    var carried: Carried?
+    var dropBox: CGRect?
     // What the pointer and the keyboard are on (`SurfaceInput.swift`). Set there only.
     weak var pressed: Node?
     weak var over: Node?
@@ -150,12 +154,12 @@ import AppKit
     private var scrolled: [Strips.Kept] = []
     private var pruneAt = 16
     /// True while what moves over a custom part is on its own layer: nothing of the window lies over it.
-    var moversOnLayers: Bool { overlay == nil && tip == nil && !isPictured && desk?.aim == nil }
+    var moversOnLayers: Bool { overlay == nil && tip == nil && !isPictured && desk?.aim == nil && dropBox == nil }
 
     /// True while what the window draws over its parts lies over this box of the surface: a menu, a dialog,
     /// a tooltip, the mark of a panel that is dragged. A layer over the grid there would hide it.
     func liesOver(_ box: CGRect) -> Bool {
-        if isPictured || desk?.aim != nil || overlay?.isModal == true { return true }
+        if isPictured || desk?.aim != nil || dropBox != nil || overlay?.isModal == true { return true }
         if let tip, tip.frame.intersects(box) { return true }
         return overlay?.covering.contains { $0.intersects(box) } == true
     }
@@ -198,6 +202,7 @@ import AppKit
         wantsLayer = true
         layer?.addSublayer(sheet)
         layer?.addSublayer(lifted)
+        registerForDraggedTypes([.fileURL])
         look.watch(self)
         worn = look.theme
         wear(look.theme)

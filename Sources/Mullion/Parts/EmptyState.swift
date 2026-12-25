@@ -17,7 +17,7 @@ public struct EmptyState: BuiltIn {
     let missing: TextNode.Source
     let toDo: String
     let action: [any Part]
-    var drop: (hint: String, take: @MainActor (String, IndexSet) -> Void)?
+    private var drop: (hint: String, take: @MainActor (String, IndexSet) -> Void)?
 
     /// An empty state that says what is missing and what to do about it.
     /// - Parameter action: the button that does it.
@@ -70,20 +70,31 @@ public struct EmptyState: BuiltIn {
         // CONTROLS, "Empty state": "A drag is never the only way: the area keeps its button."
         if drop != nil, action.isEmpty { Mistake.found(Words.dropWithoutButton) }
         let node = EmptyStateNode()
-        node.drop = drop
+        if let drop {
+            node.dropping = (
+                { if case .rows = $0 { drop.hint } else { nil } },
+                { if case .rows(let places, let name) = $0 { drop.take(name, places) } }
+            )
+        }
         node.adopt([lines])
         return node
     }
 }
 
 @MainActor final class EmptyStateNode: Node {
-    /// What the area does with rows that are let go on it. Nil for an area that takes none.
-    var drop: (hint: String, take: @MainActor (String, IndexSet) -> Void)?
-    /// True while rows that the area can take are dragged over it: the outline is in the accent colour. The
-    /// collection the rows are dragged out of sets it (drag and drop between apps is out: spec section 21).
+    /// True while something that the area can take is dragged over it: the outline is in the accent colour.
     var isTarget = false {
         didSet { if isTarget != oldValue { changed() } }
     }
+
+    override func dropEntered() { isTarget = true }
+    override func dropLeft() { isTarget = false }
+    override func dropped(_ drop: Drop) {
+        isTarget = false
+        super.dropped(drop)
+    }
+    /// Its own dashed outline says it.
+    override var outlinesDrop: Bool { false }
 
     override var paints: Bool { true }
     override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .fill) }

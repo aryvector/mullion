@@ -23,6 +23,9 @@ enum Pointer: Equatable {
     case upAndDown
     /// Over text that can be selected.
     case text
+    /// While something is dragged: over what does not take it, and over what does.
+    case carrying
+    case taking
     /// Over an edge or a corner of a drawn frame, which resizes the window.
     case frame(FrameEdges)
 }
@@ -206,6 +209,21 @@ enum Pointer: Equatable {
 
     /// True while tab is a key of its own: in a table's cell that is typed in, tab goes to the next cell.
     var keepsTab: Bool { false }
+
+    /// What the area does with something dragged onto it (`Part.takesDrops`): what letting go will do, nil for what it
+    /// does not take, and the taking.
+    var dropping: (hint: @MainActor (Dragged) -> String?, take: @MainActor (Dragged) -> Void)?
+
+    /// What letting go here will do. Nil where it takes nothing, and the part around it is asked.
+    func dropHint(_ drop: Drop) -> String? { dropping?.hint(drop.what) }
+
+    /// The part that is asked takes what is dragged from now on, until it hears `dropLeft` or `dropped`.
+    func dropEntered() {}
+    func dropLeft() {}
+    func dropped(_ drop: Drop) { dropping?.take(drop.what) }
+
+    /// True for a part whose whole box is outlined while it takes a drop. One that shows it itself says no.
+    var outlinesDrop: Bool { dropping != nil }
 
     /// The menu the app gave the part (`Part.menu`).
     var contextMenu: Menu?

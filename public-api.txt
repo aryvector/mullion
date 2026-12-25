@@ -85,10 +85,18 @@ ContrastFailure.ratio: let ratio: Double
 ContrastFailure: struct ContrastFailure
 CustomPart.body: @MainActor var body: any Part { get }
 CustomPart.draw(_:in:): @MainActor func draw(_ painter: Painter, in size: CGSize)
+CustomPart.drop(_:in:_:): @MainActor func drop(_ drop: Drop, in size: CGSize, _ theme: Theme)
+CustomPart.drop(_:in:_:): @MainActor func drop(_ drop: Drop, in size: CGSize, _ theme: Theme)
+CustomPart.dropHint(_:in:_:): @MainActor func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String?
+CustomPart.dropHint(_:in:_:): @MainActor func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String?
+CustomPart.dropLeft(): @MainActor func dropLeft()
+CustomPart.dropLeft(): @MainActor func dropLeft()
 CustomPart.follows: @MainActor var follows: [Follow] { get }
 CustomPart.follows: @MainActor var follows: [Follow] { get }
 CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
 CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
+CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
+CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.movers: @MainActor var movers: [Mover] { get }
 CustomPart.movers: @MainActor var movers: [Mover] { get }
 CustomPart.reader(in:_:): @MainActor func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
@@ -100,6 +108,15 @@ CustomPart.takesKeys(in:_:): @MainActor func takesKeys(in size: CGSize, _ theme:
 CustomPart: @MainActor protocol CustomPart : Part
 Dialog.init(_:body:safe:act:destroys:shown:action:): @MainActor init(_ title: String, body: String, safe: String, act: String, destroys: Bool = false, shown: Value<Bool>, action: @escaping @MainActor @Sendable () -> Void)
 Dialog: @MainActor struct Dialog
+Dragged.files(_:): case files([URL])
+Dragged.part(_:): case part(String)
+Dragged.rows(_:of:): case rows(IndexSet, of: String)
+Dragged: enum Dragged
+Drop.held: let held: Key.Held
+Drop.init(_:at:held:): init(_ what: Dragged, at point: CGPoint, held: Key.Held = [])
+Drop.point: let point: CGPoint
+Drop.what: let what: Dragged
+Drop: struct Drop
 EmptyState.init(_:_:action:): @MainActor init(_ missing: String, _ toDo: String = "", @Parts action: () -> [any Part] = { [] })
 EmptyState.takesRows(hint:_:): @MainActor func takesRows(hint: String, _ take: @escaping @MainActor @Sendable (String, IndexSet) -> Void) -> EmptyState
 EmptyState: @MainActor struct EmptyState
@@ -194,8 +211,8 @@ KeyField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any 
 KeyField: @MainActor struct KeyField
 Link.init(_:when:action:): @MainActor init(_ name: String, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Link: @MainActor struct Link
-List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
-List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 List: @MainActor struct List<T> where T : Equatable
 ListValue.append(_:): @MainActor func append(_ row: T)
 ListValue.count: @MainActor let count: Reading<Int>
@@ -253,6 +270,7 @@ Part.largest(width:height:): @MainActor func largest(width: Double? = nil, heigh
 Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
 Part.padding(_:): @MainActor func padding(_ space: Token<Double>) -> any Part
 Part.smallest(width:height:): @MainActor func smallest(width: Double? = nil, height: Double? = nil) -> any Part
+Part.takesDrops(hint:drop:): @MainActor func takesDrops(hint: @escaping @MainActor @Sendable (Dragged) -> String?, drop: @escaping @MainActor @Sendable (Dragged) -> Void) -> any Part
 Part.width(_:): @MainActor func width(_ wish: Wish) -> any Part
 Part: @MainActor protocol Part
 Parts.buildArray(_:): static func buildArray(_ parts: [[any Part]]) -> [any Part]
@@ -317,8 +335,8 @@ Stack.init(_:): @MainActor init(@Parts _ parts: () -> [any Part])
 Stack: @MainActor struct Stack
 Switch.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
 Switch: @MainActor struct Switch
-Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts empty: () -> [any Part] = { [] })
-Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts empty: () -> [any Part] = { [] })
+Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
+Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
 Table: @MainActor struct Table<T> where T : Equatable
 TableColumn.init(_:id:align:width:smallest:sorts:edit:cell:): init(_ title: String, id: String? = nil, align: Align = .start, width: Wish = .fill, smallest: Double? = nil, sorts: (@MainActor @Sendable (T, T) -> Bool)? = nil, edit: CellEdit<T>? = nil, @Parts cell: @escaping @MainActor @Sendable (T) -> [any Part])
 TableColumn: struct TableColumn<T>

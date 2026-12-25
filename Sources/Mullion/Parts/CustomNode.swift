@@ -26,6 +26,13 @@ enum Gesture: Equatable {
     private var shows = CGRect.zero
     /// True while a press goes on that the part did not take: the parts around it are asked when it ends.
     private var passed = false
+    /// What a drag takes out of the part, from the press until the button comes up.
+    private var lifted: (name: String, start: CGPoint, stage: Lift)?
+    private enum Lift { case pressed, dragged, calledOff }
+    /// Whether the part itself takes what is over it now, and not the area it was made into (`Part.takesDrops`).
+    private var takesOver = false
+    /// Where the button was held last: a change of the held keys is told as another move to there.
+    private var heldAt: CGPoint?
     #if DEBUG
         /// How often the part and each mover drew, for the test that a mover that moves draws nothing.
         private(set) var drawCount = 0
@@ -265,14 +272,40 @@ enum Gesture: Equatable {
     }
 
     override func pointerDown(at point: CGPoint, clicks: Int) {
+        lifted = surface.flatMap { part.lifts(at: point, in: frame.size, $0.look.theme) }.map { ($0, point, .pressed) }
         passed = !take(.press(at: point, clicks: clicks, held: surface?.held ?? []))
     }
 
+    /// The held keys changed while the button is down and the pointer rests.
+    func heldChanged() {
+        if let heldAt { pointerDragged(to: heldAt, inside: true) }
+    }
+
     override func pointerDragged(to point: CGPoint, inside: Bool) {
+        heldAt = point
+        if let lifted, let surface {
+            let distance = hypot(point.x - lifted.start.x, point.y - lifted.start.y)
+            switch lifted.stage {
+            case .calledOff: return
+            case .pressed where distance < surface.look.theme[.space2]: return
+            case .pressed:
+                // The press is no click any more, neither of the part nor of what holds it.
+                if !passed { _ = take(.cancel) }
+                passed = false
+                self.lifted?.stage = .dragged
+            case .dragged: break
+            }
+            surface.carry(.part(lifted.name), to: onSurface(point))
+            return
+        }
         if !passed { _ = take(.drag(to: point, held: surface?.held ?? [])) }
     }
 
     override func pointerUp(at point: CGPoint, inside: Bool) {
+        let stage = lifted?.stage ?? .pressed
+        (lifted, heldAt) = (nil, nil)
+        if stage == .dragged { surface?.letGo() }
+        guard stage == .pressed else { return }
         guard passed else {
             _ = take(.release(at: point))
             return
@@ -284,7 +317,38 @@ enum Gesture: Equatable {
         _ = sequence(first: parent, next: \.parent).contains { $0.press(at: surface.local(place, in: $0)) }
     }
 
-    override func cancelPress() -> Bool { !passed && take(.cancel) }
+    override func cancelPress() -> Bool {
+        heldAt = nil
+        guard lifted?.stage == .dragged else { return !passed && take(.cancel) }
+        // The part heard `.cancel` when the drag began, and hears no more of this press.
+        lifted?.stage = .calledOff
+        surface?.callOffCarry()
+        return true
+    }
+
+    // MARK: What is dragged onto it
+
+    override func dropHint(_ drop: Drop) -> String? {
+        guard let theme = surface?.look.theme else { return nil }
+        let hint = part.dropHint(drop, in: frame.size, theme)
+        // It took it at the last point and does not at this one, where its area does.
+        if takesOver, hint == nil { part.dropLeft() }
+        takesOver = hint != nil
+        return hint ?? super.dropHint(drop)
+    }
+
+    override var outlinesDrop: Bool { !takesOver && super.outlinesDrop }
+
+    override func dropLeft() {
+        if takesOver { part.dropLeft() }
+        takesOver = false
+    }
+
+    override func dropped(_ drop: Drop) {
+        guard let theme = surface?.look.theme else { return }
+        if takesOver { part.drop(drop, in: frame.size, theme) } else { super.dropped(drop) }
+        takesOver = false
+    }
 
     override func scroll(by distance: CGSize, phase: Input.Phase, momentum: Bool) -> Bool {
         take(.scroll(by: distance, phase: phase, momentum: momentum, held: surface?.held ?? []))

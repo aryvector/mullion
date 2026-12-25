@@ -42,49 +42,47 @@ extension RowsNode {
         return true
     }
 
-    // shortcut: a drag moves the row that was pressed, since a press selects it alone; several rows are
-    // moved together with the commands. Hold the selection on a press on a selected row when that is asked for.
-    // The rows do not scroll under a drag that reaches an edge: the wheel scrolls them meanwhile.
+    // shortcut: the rows do not scroll under a drag that reaches an edge: the wheel scrolls them meanwhile. Rows are
+    // dragged inside their own window: give the drag to the system when a panel that floats has to take them.
     func dragRows(to point: CGPoint) {
-        guard var drag, let moves = source.moves, let surface, pitch > 0 else { return }
-        // CONTROLS, "Empty state": "When the area can take a drop, the whole area takes it, and the outline
-        // turns to `color.accent` while something is dragged over." Over such an area the rows go to no gap.
-        // The rows of a tree are no places in a list of the app's: no area takes them.
-        let pointed = picked.held == nil ? nil : surface.node(at: onSurface(point))
-        let under = pointed.flatMap {
-            sequence(first: $0, next: \.parent).first { ($0 as? EmptyStateNode)?.drop != nil }
+        guard var drag, let surface, pitch > 0 else { return }
+        let spot = onSurface(point)
+        let isInside = CGRect(origin: .zero, size: frame.size).contains(point)
+        // CONTROLS, "Empty state": "When the area can take a drop, the whole area takes it." Over a part that takes
+        // the rows they go to no gap. The rows of a tree are no places in a list of the app's: no part takes them.
+        var isTaken = false
+        let isUnderWay = drag.gap != nil || surface.carried != nil
+        let distance = hypot(point.x - drag.start.x, point.y - drag.start.y)
+        if !isInside, let held = picked.held, isUnderWay || distance >= surface.look.theme[.space2] {
+            isTaken = surface.carry(.rows(held(picked.rows), of: name), to: spot)
+        } else {
+            surface.callOffCarry()
         }
         // A press that barely moves is a click, until the rows went somewhere.
-        let started = drag.gap != nil || dropArea != nil || under != nil
-        if !started, abs(point.y - drag.start.y) < surface.look.theme[.space2] { return }
-        aim(at: under as? EmptyStateNode)
+        if !isUnderWay, !isTaken, abs(point.y - drag.start.y) < surface.look.theme[.space2] { return }
+        pressedOne = nil
         let wanted = Int(((point.y + offset) / pitch).rounded())
-        drag.gap = dropArea == nil ? moves.gap(picked.rows, min(max(wanted, 0), count), 0) : nil
+        drag.gap = isTaken ? nil : source.moves?.gap(picked.rows, min(max(wanted, 0), count), 0)
         self.drag = drag
         showDrop()
     }
 
-    private func aim(at area: EmptyStateNode?) {
-        guard area !== dropArea else { return }
-        dropArea?.isTarget = false
-        area?.isTarget = true
-        dropArea = area
-    }
-
     func dropRows() {
-        let (gap, area) = (drag?.gap, dropArea)
+        let gap = drag?.gap
         drag = nil
-        aim(at: nil)
         showDrop()
-        if let take = area?.drop?.take, let held = picked.held { return take(name, held(picked.rows)) }
-        if let gap, let moves = source.moves { carry(picked.rows, to: gap, moves) }
+        if let place = pressedOne {
+            pressedOne = nil
+            pick(place, [])
+        }
+        if surface?.letGo() != true, let gap, let moves = source.moves { carry(picked.rows, to: gap, moves) }
     }
 
     /// Escape while rows are dragged: they stay where they were. False when none was dragged.
     func callOffDrag() -> Bool {
-        let wasDragged = drag?.gap != nil || dropArea != nil
-        drag = nil
-        aim(at: nil)
+        let wasDragged = drag?.gap != nil || surface?.carried != nil
+        (drag, pressedOne) = (nil, nil)
+        surface?.callOffCarry()
         showDrop()
         return wasDragged
     }

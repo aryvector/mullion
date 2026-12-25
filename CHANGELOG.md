@@ -2,6 +2,17 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.2.0
+
+- New: any part takes what is dragged onto it, with `Part.takesDrops(hint:drop:)`: rows, something out of a custom part,
+  and files from the Finder.
+- New: a custom part says at each move what a drop would do and where (`CustomPart.dropHint`, `dropLeft`, `drop`), and
+  lets something be dragged out of it (`lifts`). The types are `Dragged` and `Drop`.
+- New: `dragsOut: true` lets the rows of a list or a table be dragged out where they cannot be moved.
+- New: a drag that starts on one of several selected rows takes them all.
+- New: a custom part is told of a drag again when the held keys change while the pointer rests.
+- New: the test driver's `files` command drags files in.
+
 ## 0.1.5
 
 - Fixed: a click in a list, a tree or a table that was scrolled away from its selected row, and did not have the

@@ -135,16 +135,20 @@ public struct Table<T: Equatable>: BuiltIn {
     ///     under them is not edited.
     ///   - reorder: true lets the user move rows while the table is in the list's own order: by dragging
     ///     one, and with the commands "move up" and "move down". A move is one step of undo.
+    ///   - dragsOut: true lets the user drag rows, in any order of the table, onto a part that takes them
+    ///     (`Part.takesDrops`, `CustomPart.dropHint`, `EmptyState.takesRows`). Rows that can be moved can be too.
     ///   - empty: what shows under the heading row while the list holds nothing.
     public init(
         _ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>,
         sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow,
         typeToJump: (@MainActor (T) -> String)? = nil, onOpen: (@MainActor (Int) -> Void)? = nil,
-        reorder: Bool = false, @Parts empty: () -> [any Part] = { [] }
+        reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] }
     ) {
         let blank = empty()
         make = {
-            Self.node(rows, .one(selected), sortedBy, name, rowHeight, typeToJump, onOpen, reorder, columns, blank)
+            Self.node(
+                rows, .one(selected), sortedBy, name, rowHeight, typeToJump, onOpen, (reorder, dragsOut), columns, blank
+            )
         }
     }
 
@@ -153,18 +157,20 @@ public struct Table<T: Equatable>: BuiltIn {
         _ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>,
         sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow,
         typeToJump: (@MainActor (T) -> String)? = nil, onOpen: (@MainActor (Int) -> Void)? = nil,
-        reorder: Bool = false, @Parts empty: () -> [any Part] = { [] }
+        reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] }
     ) {
         let blank = empty()
         make = {
-            Self.node(rows, .many(selected), sortedBy, name, rowHeight, typeToJump, onOpen, reorder, columns, blank)
+            Self.node(
+                rows, .many(selected), sortedBy, name, rowHeight, typeToJump, onOpen, (reorder, dragsOut), columns,
+                blank)
         }
     }
 
     private static func node(
         _ list: ListValue<T>, _ held: Picked, _ sortedBy: Value<TableSort?>?, _ name: String,
         _ tall: Token<Double>, _ reads: (@MainActor (T) -> String)?, _ onOpen: (@MainActor (Int) -> Void)?,
-        _ reorder: Bool, _ listed: [TableColumn<T>], _ blank: [any Part]
+        _ moving: (within: Bool, out: Bool), _ listed: [TableColumn<T>], _ blank: [any Part]
     ) -> Node {
         // The order of the rows is how the table looks, and no step of the app's undo.
         let sortedBy = sortedBy ?? Value<TableSort?>(nil, undo: false)
@@ -226,7 +232,8 @@ public struct Table<T: Equatable>: BuiltIn {
                 if columns.boxes.indices.contains(cell) { columns.reveal(columns.boxes[cell].column) }
             })
         // Sorted by a column, a row stands where the column puts it: rows move in the list's own order only.
-        if reorder { source.moves = list.moves { !order.isSorted } }
+        source.drags = moving.out
+        if moving.within { source.moves = list.moves { !order.isSorted } }
         // "Empty: an empty state (see Messages), never a blank box."
         let none: [any Part] = [EmptyState(Words.noRows)]
         let rows = RowsNode(

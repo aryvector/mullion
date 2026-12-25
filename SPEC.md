@@ -367,7 +367,7 @@ It does not exist yet. The plan is a second library with the same parts, tokens 
 
 ## 21. Not there yet
 
-- Drag and drop between apps, printing and a date picker.
+- Dragging something out to another app, printing and a date picker.
 - Not tried: VoiceOver itself, a real trackpad, and keyboards other than the US one.
 
 The [changelog](CHANGELOG.md) lists what is known not to work.
@@ -413,6 +413,7 @@ with `error` and its right form.
 | `drag <x1> <y1> <x2> <y2> [keys]` | Presses, moves and lets go. |
 | `scroll <dx> <dy> [keys]` | Scrolls where the driver's pointer is. |
 | `gesture magnify <amount> <x> <y>`, `gesture smart <x> <y>`, `gesture swipe <left, right, up or down>` | Makes a trackpad gesture. |
+| `files <x> <y> "<path>" ["<path>" ...]` | Drags files in from another app and lets them go there. |
 | `text "<characters>"` | Types into the part with the focus. |
 | `shot <path>` | Saves a picture of the window as a PNG file. |
 | `tree` | Lists what a screen reader is given: roles, names, values and places. |

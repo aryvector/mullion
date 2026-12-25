@@ -1,0 +1,305 @@
+import AppKit
+import Testing
+
+@testable import Mullion
+
+// SPEC 11: a custom part says at each move whether it takes what is dragged over it, and lets something be dragged out
+// of it. An area takes drops as a whole. Files of another app come the same way. In the test's own process.
+
+/// What a track of the tests was asked and told.
+@MainActor final class TrackLog {
+    var asked: [Drop] = []
+    var told: [String] = []
+}
+
+/// A custom part that takes what is dragged onto its left 100 points, and gives its name out from there on.
+struct Track: CustomPart {
+    let log: TrackLog
+    var takesInput = true
+
+    func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 200, height: 100) }
+    func draw(_ painter: Painter, in size: CGSize) {}
+    func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "track") }
+    func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool {
+        switch input {
+        case .press: log.told.append("press")
+        case .drag(let point, let held): log.told.append("drag \(Int(point.x)) \(held.rawValue)")
+        case .release: log.told.append("release")
+        case .cancel: log.told.append("cancel")
+        default: return false
+        }
+        return takesInput
+    }
+    func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String? {
+        log.asked.append(drop)
+        return drop.point.x < 100 ? (drop.held.contains(.command) ? "On top." : "At \(Int(drop.point.x)).") : nil
+    }
+    func dropLeft() { log.told.append("left") }
+    func drop(_ drop: Drop, in size: CGSize, _ theme: Theme) {
+        log.told.append("dropped \(Int(drop.point.x)) \(drop.held.contains(.command) ? "on top" : "in line")")
+    }
+    func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String? { point.x >= 100 ? "tile" : nil }
+}
+
+/// The system's drag of files, as a window is told of it.
+@MainActor final class SystemDrag: NSObject, @preconcurrency NSDraggingInfo {
+    let draggingPasteboard = NSPasteboard(name: NSPasteboard.Name("mullion-tests-\(UUID().uuidString)"))
+    var draggingLocation = CGPoint.zero
+    var draggingDestinationWindow: NSWindow? { nil }
+    var draggingSourceOperationMask: NSDragOperation { [.copy, .move, .generic] }
+    var draggedImageLocation: NSPoint { draggingLocation }
+    var draggedImage: NSImage? { nil }
+    var draggingSource: Any? { nil }
+    var draggingSequenceNumber: Int { 1 }
+    var draggingFormation = NSDraggingFormation.default
+    var animatesToDestination = false
+    var numberOfValidItemsForDrop = 1
+    var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+    func slideDraggedImage(to screenPoint: NSPoint) {}
+    func resetSpringLoading() {}
+    func enumerateDraggingItems(
+        options: NSDraggingItemEnumerationOptions, for view: NSView?, classes: [AnyClass],
+        searchOptions: [NSPasteboard.ReadingOptionKey: Any],
+        using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
+    ) {}
+}
+
+@MainActor @Suite struct Drags {
+    let look: Look
+    let log = TrackLog()
+
+    init() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("dark"))
+        self.look = look
+    }
+
+    private var pitch: Double { look.theme[.sizeRow] }
+
+    private func find<N: Node>(_ kind: N.Type, in node: Node) -> N? {
+        node as? N ?? node.children.lazy.compactMap { self.find(kind, in: $0) }.first
+    }
+
+    /// A collection 200 points wide with the track beside it and the status line's hint below.
+    private func show(_ collection: any Part, _ target: any Part) throws -> (Surface, HintNode, CGPoint) {
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 200))
+        let root = Column(gap: .space0) {
+            Row(gap: .space0) {
+                collection.width(.fixed(200)).height(.fixed(150))
+                target
+            }
+            Hint()
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let track = try #require(find(CustomNode.self, in: root))
+        return (surface, try #require(find(HintNode.self, in: root)), track.frame.origin)
+    }
+
+    private func letters(_ selected: Value<IndexSet>, reorder: Bool = false, dragsOut: Bool = true) -> any Part {
+        List(
+            ListValue(["a", "b", "c", "d"]), selected: selected, named: "Letters", reorder: reorder, dragsOut: dragsOut
+        ) { Text($0, verbatim: true) }
+    }
+
+    @Test func aCustomPartIsAskedAtEachMoveAndToldWhatWasLetGoOnIt() throws {
+        let (surface, hint, track) = try show(letters(Value([])), Track(log: log))
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(log.asked == [Drop(.rows([0], of: "Letters"), at: CGPoint(x: 30, y: 40))])
+        #expect(hint.shown.line == "At 30." && surface.shown == .taking)
+        surface.pointerDragged(to: CGPoint(x: track.x + 50, y: track.y + 40))
+        #expect(hint.shown.line == "At 50." && log.told.isEmpty)
+        // Where it takes nothing it hears that the drag left, once.
+        surface.pointerDragged(to: CGPoint(x: track.x + 150, y: track.y + 40))
+        surface.pointerDragged(to: CGPoint(x: track.x + 160, y: track.y + 40))
+        #expect(log.told == ["left"] && surface.shown == .carrying && hint.shown.line != "At 50.")
+        surface.pointerDragged(to: CGPoint(x: track.x + 60, y: track.y + 40))
+        surface.pointerUp(at: CGPoint(x: track.x + 60, y: track.y + 40))
+        #expect(log.told == ["left", "dropped 60 in line"] && surface.shown != .taking)
+        #expect(surface.carried == nil && hint.shown.line != "At 60.")
+    }
+
+    @Test func escapeAndGoingBackCallTheDropOff() throws {
+        let (surface, _, track) = try show(letters(Value([])), Track(log: log))
+        let over = CGPoint(x: track.x + 30, y: track.y + 40)
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: over)
+        #expect(surface.keyPressed(.escape) && log.told == ["left"])
+        surface.pointerDragged(to: CGPoint(x: over.x + 5, y: over.y))
+        surface.pointerUp(at: over)
+        #expect(log.told == ["left"] && surface.carried == nil)
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: over)
+        surface.pointerDragged(to: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerUp(at: CGPoint(x: 20, y: pitch / 2))
+        #expect(log.told == ["left", "left"])
+    }
+
+    @Test func aKeyThatIsPressedWhileThePointerRestsIsAskedAboutAgain() throws {
+        let (surface, hint, track) = try show(letters(Value([])), Track(log: log))
+        let over = CGPoint(x: track.x + 30, y: track.y + 40)
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: over)
+        surface.heldChanged(to: .command)
+        #expect(hint.shown.line == "On top." && log.asked.count == 2)
+        surface.heldChanged(to: .command)
+        #expect(log.asked.count == 2)
+        surface.pointerUp(at: over)
+        #expect(log.told == ["dropped 30 on top"])
+        // A drag of the part's own is told of it as another move to the same place.
+        log.told = []
+        surface.heldChanged(to: [])
+        surface.pointerDown(at: over)
+        surface.pointerDragged(to: CGPoint(x: over.x + 10, y: over.y))
+        surface.heldChanged(to: .option)
+        surface.pointerUp(at: over)
+        surface.heldChanged(to: [])
+        #expect(log.told == ["press", "drag 40 0", "drag 40 \(Key.Held.option.rawValue)", "release"])
+    }
+
+    // Several selected rows are one drag, in the order of the list. A click on one of them still selects it alone.
+    @Test func theSelectedRowsAreDraggedTogether() throws {
+        let selected = Value<IndexSet>([0, 2, 3])
+        let (surface, _, track) = try show(letters(selected), Track(log: log))
+        let row = CGPoint(x: 20, y: 2.5 * pitch)
+        surface.pointerDown(at: row)
+        #expect(selected.value == [0, 2, 3])
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(log.asked.last?.what == .rows([0, 2, 3], of: "Letters"))
+        surface.pointerUp(at: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(selected.value == [0, 2, 3])
+        surface.pointerDown(at: row)
+        surface.pointerUp(at: row)
+        #expect(selected.value == [2])
+    }
+
+    @Test func rowsAreDraggedOutOnlyWhereTheAppAllowsIt() throws {
+        for (reorder, dragsOut) in [(false, false), (false, true), (true, false)] {
+            log.asked = []
+            let (surface, _, track) = try show(
+                letters(Value([]), reorder: reorder, dragsOut: dragsOut), Track(log: log))
+            surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+            surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+            #expect(log.asked.isEmpty == !(reorder || dragsOut), "\(reorder) \(dragsOut)")
+            surface.pointerUp(at: CGPoint(x: track.x + 30, y: track.y + 40))
+        }
+    }
+
+    // `ListValue` places, whatever the table shows; a sorted table's rows can be dragged out, and not moved.
+    @Test func aSortedTableGivesThePlacesOfTheList() throws {
+        let columns = [TableColumn<String>("Letter", sorts: { $0 < $1 }, cell: { Text($0, verbatim: true) })]
+        let table = Table(
+            ListValue(["c", "a", "b"]), columns: columns, selected: Value<Int?>(nil),
+            sortedBy: Value(TableSort("Letter")), named: "Letters", dragsOut: true)
+        let (surface, _, track) = try show(table, Track(log: log))
+        surface.pointerDown(at: CGPoint(x: 20, y: 1.5 * pitch))
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(log.asked.last?.what == .rows([1], of: "Letters"))
+        surface.pointerUp(at: CGPoint(x: track.x + 30, y: track.y + 40))
+    }
+
+    @Test func somethingIsDraggedOutOfACustomPart() throws {
+        var taken: [Dragged] = []
+        let area = EmptyState("Nothing here", "Drag a tile here.") { Button("Add") {} }
+            .takesDrops {
+                if case .part(let name) = $0 { "Let go to add \(name)." } else { nil }
+            } drop: {
+                taken.append($0)
+            }
+        let (surface, hint, track) = try show(area, Track(log: log))
+        let start = CGPoint(x: track.x + 150, y: track.y + 40)
+        surface.pointerDown(at: start)
+        // A press that barely moves is a click.
+        surface.pointerDragged(to: CGPoint(x: start.x + 1, y: start.y))
+        #expect(log.told == ["press"] && surface.carried == nil)
+        surface.pointerDragged(to: CGPoint(x: 50, y: 40))
+        #expect(log.told == ["press", "cancel"] && hint.shown.line == "Let go to add tile.")
+        surface.pointerUp(at: CGPoint(x: 50, y: 40))
+        #expect(taken == [.part("tile")] && log.told == ["press", "cancel"])
+        // Escape: nothing is taken, and the rest of the press does nothing.
+        surface.pointerDown(at: start)
+        surface.pointerDragged(to: CGPoint(x: 50, y: 40))
+        #expect(surface.keyPressed(.escape))
+        surface.pointerDragged(to: CGPoint(x: 60, y: 40))
+        #expect(surface.carried == nil)
+        surface.pointerUp(at: CGPoint(x: 60, y: 40))
+        #expect(taken.count == 1 && log.told == ["press", "cancel", "press", "cancel"])
+        // Without a drag it is the part's own press.
+        surface.pointerDown(at: start)
+        surface.pointerUp(at: start)
+        #expect(log.told.suffix(2) == ["press", "release"])
+    }
+
+    // The nearest part that takes it does: the part at its own places, the area around it elsewhere. The area is
+    // outlined in the accent colour, and only while it is the one that takes.
+    @Test func anAreaTakesWhatThePartInItDoesNot() throws {
+        var taken: [Dragged] = []
+        let area = Track(log: log).padding(.space4)
+            .takesDrops { _ in
+                "In the panel."
+            } drop: {
+                taken.append($0)
+            }
+        let (surface, hint, track) = try show(letters(Value([])), area)
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(hint.shown.line == "At 30." && surface.dropBox == nil)
+        surface.pointerDragged(to: CGPoint(x: track.x + 150, y: track.y + 40))
+        #expect(hint.shown.line == "In the panel." && log.told == ["left"])
+        let box = try #require(surface.dropBox)
+        #expect(box.contains(CGRect(origin: track, size: CGSize(width: 200, height: 100))))
+        let image = try #require(surface.picture())
+        let picture = try #require(Picture(image))
+        let accent = look.theme[.accent]
+        #expect(
+            picture.pixel(Int(box.minX * 2) + 1, Int(box.midY * 2))
+                == [accent.red, accent.green, accent.blue, 1].map { UInt8(($0 * 255).rounded()) })
+        surface.pointerUp(at: CGPoint(x: track.x + 150, y: track.y + 40))
+        #expect(taken == [.rows([0], of: "Letters")] && surface.dropBox == nil)
+    }
+
+    // The same on the custom part itself: its own answer first, then the area it was made into.
+    @Test func aCustomPartThatIsAnAreaTooHearsOneEndOfEachHover() throws {
+        var taken = 0
+        let both = Track(log: log).takesDrops { _ in
+            "Anywhere."
+        } drop: { _ in
+            taken += 1
+        }
+        let (surface, hint, track) = try show(letters(Value([])), both)
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(surface.dropBox == nil)
+        surface.pointerDragged(to: CGPoint(x: track.x + 150, y: track.y + 40))
+        #expect(log.told == ["left"] && hint.shown.line == "Anywhere." && surface.dropBox != nil)
+        surface.pointerUp(at: CGPoint(x: track.x + 150, y: track.y + 40))
+        #expect(taken == 1 && log.told == ["left"])
+    }
+
+    @Test func filesOfAnotherAppAreKnownWhileTheyAreOverAPart() throws {
+        let (surface, hint, track) = try show(letters(Value([])), Track(log: log))
+        #expect(surface.registeredDraggedTypes.contains(.fileURL))
+        let drag = SystemDrag()
+        defer { drag.draggingPasteboard.releaseGlobally() }
+        let files = ["/Users/you/one.mov", "/Users/you/two.wav"].map { URL(fileURLWithPath: $0) }
+        drag.draggingPasteboard.clearContents()
+        #expect(drag.draggingPasteboard.writeObjects(files as [NSURL]))
+        drag.draggingLocation = surface.convert(CGPoint(x: 20, y: 20), to: nil)
+        #expect(surface.draggingEntered(drag) == [] && log.asked.isEmpty)
+        drag.draggingLocation = surface.convert(CGPoint(x: track.x + 30, y: track.y + 40), to: nil)
+        #expect(surface.draggingUpdated(drag) == .copy)
+        #expect(log.asked.last?.what == .files(files) && log.asked.last?.point == CGPoint(x: 30, y: 40))
+        #expect(hint.shown.line == "At 30.")
+        surface.draggingExited(drag)
+        #expect(log.told == ["left"] && surface.carried == nil)
+        #expect(surface.draggingEntered(drag) == .copy && surface.performDragOperation(drag))
+        surface.draggingEnded(drag)
+        #expect(log.told == ["left", "dropped 30 in line"])
+        // A drag of something else is nothing to the window.
+        drag.draggingPasteboard.clearContents()
+        drag.draggingPasteboard.setString("text", forType: .string)
+        #expect(surface.draggingEntered(drag) == [] && surface.draggingUpdated(drag) == [])
+        #expect(!surface.performDragOperation(drag))
+    }
+}

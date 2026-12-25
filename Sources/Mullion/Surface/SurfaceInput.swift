@@ -181,7 +181,8 @@ extension Surface {
             self.point(at: bounds.contains(point) ? point : nil)
             hintMayHaveChanged()
         }
-        guard let pressed else { return }
+        // The part a drag came from may be gone meanwhile: nothing is dropped.
+        guard let pressed else { return callOffCarry() }
         if pressed.takesPointer {
             return pressed.pointerUp(at: local(point, in: pressed), inside: control(at: point) === pressed)
         }
@@ -214,18 +215,22 @@ extension Surface {
         }
         // shortcut: set where the pointer moves; that the system then keeps the shape was not tried on a screen.
         let edges = point.map(frameEdges(at:)) ?? []
-        let shape = edges.isEmpty ? new?.pointer ?? .arrow : .frame(edges)
-        if shape != shown {
-            shown = shape
-            switch shape {
-            case .arrow: NSCursor.arrow.set()
-            case .sideways: NSCursor.resizeLeftRight.set()
-            case .upAndDown: NSCursor.rowResize.set()
-            case .text: NSCursor.iBeam.set()
-            case .frame(let edges): edges.cursor.set()
-            }
-        }
+        show(edges.isEmpty ? new?.pointer ?? .arrow : .frame(edges))
         if let point, let new { new.pointerAt(local(point, in: new)) }
+    }
+
+    func show(_ shape: Pointer) {
+        guard shape != shown else { return }
+        shown = shape
+        switch shape {
+        case .arrow: NSCursor.arrow.set()
+        case .sideways: NSCursor.resizeLeftRight.set()
+        case .upAndDown: NSCursor.rowResize.set()
+        case .text: NSCursor.iBeam.set()
+        case .carrying: NSCursor.closedHand.set()
+        case .taking: NSCursor.dragCopy.set()
+        case .frame(let edges): edges.cursor.set()
+        }
     }
 
     package override func mouseDown(with event: NSEvent) {
@@ -544,6 +549,7 @@ extension Surface {
     }
 
     func paintRing(_ painter: Painter) {
+        if let dropBox { painter.outline(dropBox, .accent, width: .lineFocus) }
         guard let ring = ring() else { return }
         // A menu beside the part lies over a piece of its ring: that piece is not drawn on the menu, and the
         // rest of the ring stays.

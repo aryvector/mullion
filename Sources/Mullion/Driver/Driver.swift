@@ -290,6 +290,7 @@
             "drag": "drag <x1> <y1> <x2> <y2> [keys]", "scroll": "scroll <dx> <dy> [keys]",
             "key": "key <keys>", "text": "text \"<characters>\"",
             "shot": "shot <path>", "tree": "tree", "wait": "wait", "stats": "stats",
+            "files": "files <x> <y> \"<path>\" [\"<path>\" ...]",
             "quit": "quit", "window": "window <title>", "size": "size <width> <height>",
             "gesture":
                 "gesture magnify <amount> <x> <y>, gesture smart <x> <y> or gesture swipe <left, right, up or down>",
@@ -381,6 +382,10 @@
                 }
                 chosen = found
                 answer("ok")
+            case ("files", 2, 3...):
+                let paths = after.split(separator: " ", maxSplits: 2, omittingEmptySubsequences: true)[2]
+                guard let named = Self.unquoted(paths) else { return wrong() }
+                files(named.components(separatedBy: "\" \""), numbers[0], numbers[1])
             case ("gesture", _, 2...): if !gesture(arguments.map(String.init)) { wrong() }
             case ("quit", _, 0):
                 // `ok` once the app ends; the Quit command is refused while a window may not close, as while a
@@ -393,6 +398,15 @@
                 answer("error the app did not quit: a window may not close now, as while a dialog is open")
             default: wrong()
             }
+        }
+
+        /// Files dragged in from another app and let go, at Mullion's own input layer: only the system starts such a
+        /// drag (spec section 23).
+        private func files(_ paths: [String], _ x: Double, _ y: Double) {
+            guard let surface else { return answer("error there is no window") }
+            guard isInContent(x, y) else { return answer(Self.outside) }
+            surface.carry(.files(paths.map { URL(fileURLWithPath: $0) }), to: CGPoint(x: x, y: y))
+            answer(surface.letGo() ? "ok" : "error nothing there takes these files")
         }
 
         /// A trackpad gesture, at Mullion's own input layer: the system gives no way to make its event up

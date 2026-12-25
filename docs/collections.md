@@ -17,8 +17,8 @@ List(tasks, selected: selected, named: "Tasks") { task in
 ## List
 
 `List(_ rows: ListValue<T>, selected: Value<Int?>, named: String, rowHeight: Token<Double> = .sizeRow,
-typeToJump: ((T) -> String)? = nil, onOpen: ((Int) -> Void)? = nil, reorder: Bool = false, row: (T) -> parts,
-empty: () -> parts = { [] })`, and the same with `selected: Value<IndexSet>`. `T` is `Equatable`.
+typeToJump: ((T) -> String)? = nil, onOpen: ((Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false,
+row: (T) -> parts, empty: () -> parts = { [] })`, and the same with `selected: Value<IndexSet>`. `T` is `Equatable`.
 
 A list shows things in one column. A row is usually a text, with an icon at its start or a note at its end:
 
@@ -80,7 +80,8 @@ Table(clips, columns: [
 
 `Table(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil,
 named: String, rowHeight: Token<Double> = .sizeRow, typeToJump: ((T) -> String)? = nil, onOpen: ((Int) ->
-Void)? = nil, reorder: Bool = false, empty: () -> parts = { [] })`, and the same with `selected: Value<IndexSet>`.
+Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, empty: () -> parts = { [] })`, and the same with
+`selected: Value<IndexSet>`.
 `T` is `Equatable`.
 
 A table compares things by several properties. A screen reader says "clips, table, 3 rows, 2 columns", then
@@ -205,17 +206,20 @@ first, so the menu's commands act on it. With no row under the pointer, the menu
 
 ## Moving rows
 
-With `reorder: true` the user moves rows by dragging one, or moves the selected rows with the library's commands "move up"
+With `reorder: true` the user moves rows by dragging them, or moves the selected rows with the library's commands "move up"
 (`edit.rowsUp`, ⌥⌘↑) and "move down" (`edit.rowsDown`, ⌥⌘↓). A move changes the `ListValue` and is one step of undo.
 
-- A drag moves only the row that was pressed. To move several together, use the commands.
+- A drag that starts on one of several selected rows moves them all, in their order.
 - A table moves rows only while it shows the list's own order (`sortedBy` nil).
 - A tree moves a row among the rows beside it, inside the same parent.
 - A list does not scroll by itself under a row dragged to its edge. The wheel scrolls it meanwhile.
 
 ### Drops
 
-Rows of a list or a table with `reorder: true` can also be dragged onto an `EmptyState` that takes rows:
+Rows of a list or a table can be dragged onto a part that takes them, with `reorder: true` or with `dragsOut: true`, which
+allows only this. A drag that starts on one of several selected rows takes them all.
+
+An `EmptyState` takes rows like this:
 
 ```swift
 EmptyState("No clips on the timeline", "Drag clips here, or add them.") {
@@ -234,7 +238,33 @@ table. The rows stay where they were, and your code does the rest.
 
 A drag is never the only way: give the area a button too. An area that takes rows without a button is a mistake.
 
-Rows of a tree are not taken. There is no drag between apps, no drop of files, and no other part that takes a drop.
+**Any part** becomes an area that takes drops with `takesDrops`. It also takes files from the Finder and what is dragged out of
+a [custom part](custom-parts.md#drag-and-drop):
+
+```swift
+mediaPanel.takesDrops { dragged in
+    guard case .files(let files) = dragged else { return nil }
+    return "Let go to add \(files.count) files."
+} drop: { dragged in
+    if case .files(let files) = dragged { add(files) }
+}
+```
+
+`takesDrops(hint: (Dragged) -> String?, drop: (Dragged) -> Void) -> any Part`
+
+The hint is asked while something is over the area: nil means that the area does not take it. The part under the pointer is asked
+first, then the parts around it.
+
+| `Dragged` | What it is |
+|---|---|
+| `.rows(IndexSet, of: String)` | Rows of the list or table with that name, at these places in its `ListValue`. |
+| `.part(String)` | Something out of a custom part, by the name the part gave it. |
+| `.files([URL])` | Files and folders of another app. They are known while they are still over the window. |
+
+A `switch` over it needs a `default`, since cases may be added.
+
+Not there: rows of a tree are not dragged out, nothing is dragged out to another app, and rows stay inside their own window, so
+a floating panel's rows do not reach the main window.
 
 ## A whole program
 
@@ -331,6 +361,7 @@ struct Library: App {
 
 ## Types on this page
 
-`List`, `Tree`, `Table`, `TableColumn`, `TableSort`, `CellEdit`, and `EmptyState.takesRows(hint:_:)`.
+`List`, `Tree`, `Table`, `TableColumn`, `TableSort`, `CellEdit`, `Dragged`, `Part.takesDrops(hint:drop:)` and
+`EmptyState.takesRows(hint:_:)`.
 
 [Resources](resources.md) says what each part costs.

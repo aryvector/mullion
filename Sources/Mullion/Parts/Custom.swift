@@ -49,6 +49,21 @@ import CoreGraphics
     /// What a screen reader sees: its role, name and value, and the same for each item inside it.
     func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
 
+    /// What letting go of something dragged at this point will do, in one line for the status line. Nil where the part
+    /// takes nothing. Asked at each move of the pointer over the part and when the held keys change, so the part can
+    /// show the place in a value it follows.
+    func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String?
+
+    /// What was dragged over the part, after it answered `dropHint`, left it or was called off with escape.
+    func dropLeft()
+
+    /// Something was let go on the part where it answered `dropHint`. No `dropLeft` follows.
+    func drop(_ drop: Drop, in size: CGSize, _ theme: Theme)
+
+    /// The name of what a drag that starts at this point takes out of the part, for `Dragged.part`. Nil where a drag
+    /// is the part's own input. Asked at a press.
+    func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
+
     /// The values it shows. When one changes, the part is asked to draw again.
     var follows: [Follow] { get }
 
@@ -68,6 +83,18 @@ extension CustomPart {
 
     /// Takes no input.
     public func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool { false }
+
+    /// Takes nothing that is dragged onto it.
+    public func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String? { nil }
+
+    /// Shows nothing of a drag that would have to go.
+    public func dropLeft() {}
+
+    /// Does nothing with it.
+    public func drop(_ drop: Drop, in size: CGSize, _ theme: Theme) {}
+
+    /// Nothing is dragged out of it.
+    public func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String? { nil }
 
     /// Follows nothing.
     public var follows: [Follow] { [] }
@@ -141,11 +168,12 @@ public enum Input {
     /// A button went down on the part: for the second time in a row when `clicks` is 2.
     case press(at: CGPoint, clicks: Int, held: Key.Held)
     /// The pointer moved with the button down. The point may lie outside the part. `held` are the keys held at
-    /// this move, which may be others than at the press.
+    /// this move, which may be others than at the press. Told again when they change while the pointer rests.
     case drag(to: CGPoint, held: Key.Held)
     /// The button came up.
     case release(at: CGPoint)
-    /// Escape while the button is down: what the drag did so far is called off.
+    /// Escape while the button is down, or a drag that takes something out of the part (`CustomPart.lifts`): what
+    /// the press and the drag did so far is called off.
     case cancel
     /// A scroll. `momentum` is true for the distance that comes after the fingers were lifted, and `held` are the
     /// keys held at this event.

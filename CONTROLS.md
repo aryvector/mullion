@@ -735,8 +735,9 @@ There is no toast (`SPEC.md` section 14).
 - As built: a press in it, beside its button, lets the focus go, in an empty collection too.
 - As built: a line wider than the area is cut with "…" and is whole in its tooltip; the button is never cut, so the
   smallest size of the area is the same whatever its two lines say.
-- **As built:** what is dragged inside an app is rows of a collection whose rows can be moved.
-  `takesRows(hint:_:)` makes the area take them; the hint says what letting go will do, and the app is told the
+- **As built:** what is dragged is rows of a collection that allows it, something out of a custom part, or files of
+  another app. Any part takes them with `takesDrops(hint:drop:)`, and its whole box is outlined meanwhile. A custom
+  part shows the place itself. `takesRows(hint:_:)` makes an empty state take rows; the hint says what letting go will do, and the app is told the
   collection's name and the rows' places. A drag is never the only way: the area keeps its button.
 </details>
 

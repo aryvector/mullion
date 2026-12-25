@@ -90,6 +90,7 @@ that is not 0.
 | `gesture magnify <amount> <x> <y>` | A pinch at that place that begins, changes by the amount and ends. |
 | `gesture smart <x> <y>` | A two-finger double tap at that place. |
 | `gesture swipe <left, right, up or down>` | A swipe where the driver's pointer is, and on the title bar before the pointer was moved. |
+| `files <x> <y> "<path>" ["<path>" ...]` | Files dragged in from another app, as the Finder, and let go at that place. An error where nothing takes them. |
 | `shot <path>` | Draws the window to a PNG file ([below](#pictures)). |
 | `tree` | Writes the accessibility tree as text ([below](#the-tree)). |
 | `wait` | Draws what has changed. Answers once every value change has been drawn and every picture that was being read is shown or has failed. |
@@ -101,7 +102,7 @@ that is not 0.
 The driver never moves the real pointer and needs no system permission. Its commands take the same path as real input, with
 three exceptions:
 
-- Gestures enter at Mullion's own input layer, one step below the system's event, which a program cannot make up.
+- Gestures and `files` enter at Mullion's own input layer, one step below the system's event, which a program cannot make up.
 - `scroll` and `move` are handed to the window directly, since the system sends them only to the window under the real pointer.
 - A key press with ⌘ or ⌃, an arrow or a function key is offered to the window before the menus, since a driven window is never
   the front one.

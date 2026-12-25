@@ -32,17 +32,19 @@ public struct List<T: Equatable>: BuiltIn {
     ///   - onOpen: called with the row's place on return and on a double click.
     ///   - reorder: true lets the user move rows: by dragging one, and with the commands "move up" and
     ///     "move down" for the rows that are selected. A move is one step of undo.
+    ///   - dragsOut: true lets the user drag rows onto a part that takes them (`Part.takesDrops`,
+    ///     `CustomPart.dropHint`, `EmptyState.takesRows`). Rows that can be moved can be dragged out too.
     ///   - row: the parts of one row.
     ///   - empty: what shows while the list holds nothing.
     public init(
         _ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow,
         typeToJump: (@MainActor (T) -> String)? = nil, onOpen: (@MainActor (Int) -> Void)? = nil,
-        reorder: Bool = false, @Parts row: @escaping @MainActor (T) -> [any Part],
+        reorder: Bool = false, dragsOut: Bool = false, @Parts row: @escaping @MainActor (T) -> [any Part],
         @Parts empty: () -> [any Part] = { [] }
     ) {
         let blank = empty()
         make = {
-            Self.node(rows, .one(selected), name, rowHeight, typeToJump, onOpen, reorder, row, blank)
+            Self.node(rows, .one(selected), name, rowHeight, typeToJump, onOpen, (reorder, dragsOut), row, blank)
         }
     }
 
@@ -50,18 +52,19 @@ public struct List<T: Equatable>: BuiltIn {
     public init(
         _ rows: ListValue<T>, selected: Value<IndexSet>, named name: String,
         rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor (T) -> String)? = nil,
-        onOpen: (@MainActor (Int) -> Void)? = nil, reorder: Bool = false,
+        onOpen: (@MainActor (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false,
         @Parts row: @escaping @MainActor (T) -> [any Part], @Parts empty: () -> [any Part] = { [] }
     ) {
         let blank = empty()
         make = {
-            Self.node(rows, .many(selected), name, rowHeight, typeToJump, onOpen, reorder, row, blank)
+            Self.node(rows, .many(selected), name, rowHeight, typeToJump, onOpen, (reorder, dragsOut), row, blank)
         }
     }
 
     private static func node(
         _ rows: ListValue<T>, _ picked: Picked, _ name: String, _ tall: Token<Double>,
-        _ reads: (@MainActor (T) -> String)?, _ onOpen: (@MainActor (Int) -> Void)?, _ reorder: Bool,
+        _ reads: (@MainActor (T) -> String)?, _ onOpen: (@MainActor (Int) -> Void)?,
+        _ moving: (within: Bool, out: Bool),
         _ row: @escaping @MainActor (T) -> [any Part], _ blank: [any Part]
     ) -> Node {
         // "Empty: an empty state (see Messages), never a blank box."
@@ -74,7 +77,8 @@ public struct List<T: Equatable>: BuiltIn {
                 for thing in rows.rows.dropFirst(start) { guard take(reads(thing)) else { return } }
             }
         }
-        if reorder { source.moves = rows.moves() }
+        source.drags = moving.out
+        if moving.within { source.moves = rows.moves() }
         let empty = (blank.isEmpty ? none : blank).build()
         let node = RowsNode(named: name, source, picked: picked, tall: tall, empty: empty)
         node.onOpen = onOpen

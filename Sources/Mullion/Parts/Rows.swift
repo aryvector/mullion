@@ -32,6 +32,8 @@ import Foundation
         var cells: Cells?
         /// How its rows are moved by the user. Nil where the app does not allow it.
         var moves: Moves?
+        /// True where the rows can be dragged out, onto a part that takes them. Rows that move can be too.
+        var drags = false
     }
 
     /// The cells of a table's rows (CONTROLS, "Table"), counted from 0 among the columns that show.
@@ -101,8 +103,9 @@ import Foundation
     var draft = ""
     /// A drag of the selected rows that may be under way: where the press was, and the gap it is over now.
     var drag: (start: CGPoint, gap: Int?)?
-    /// The empty area the dragged rows are over, if it takes rows (CONTROLS, "Empty state").
-    weak var dropArea: EmptyStateNode?
+    /// A press on one of several selected rows: it selects that row alone when it ends as a click, and drags them all
+    /// when it does not.
+    var pressedOne: Int?
     /// What was typed to jump by, and the beat that forgets it.
     var typed = ""
     /// The first eight letters of each row's text as far as the rows were asked, for typing to jump, and how
@@ -440,8 +443,13 @@ import Foundation
             if edit(place) { return }
             if let onOpen { return onOpen(place) }
         }
-        pick(place, surface?.held ?? [])
-        if source.moves != nil { drag = (point, nil) }
+        let canDrag = source.moves != nil || source.drags
+        if canDrag, surface?.held.isEmpty != false, picked.rows.count > 1, picked.rows.contains(place) {
+            pressedOne = place
+        } else {
+            pick(place, surface?.held ?? [])
+        }
+        if canDrag { drag = (point, nil) }
     }
 
     override func pointerDragged(to point: CGPoint, inside: Bool) { dragRows(to: point) }
@@ -449,8 +457,7 @@ import Foundation
     override func cancelPress() -> Bool { callOffDrag() }
 
     override var toldWhileHeld: Told? {
-        if let drop = dropArea?.drop { return Told(name: "", key: nil, line: surface?.look.written(drop.hint) ?? "") }
-        return drag?.gap == nil ? nil : Told(name: "", key: nil, line: Words.dropRow)
+        drag?.gap == nil ? nil : Told(name: "", key: nil, line: Words.dropRow)
     }
 
     // "Arrow keys move; with shift they extend. Command-A selects all."

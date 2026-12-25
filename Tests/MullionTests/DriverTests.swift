@@ -182,7 +182,7 @@ import Testing
         }
         // The row of the gestures holds three forms, and has a test of its own below.
         let built = forms.filter { !$0.hasPrefix("gesture") }
-        #expect(built.count == 13, "the table has other rows than this test knows: \(built)")
+        #expect(built.count == 14, "the table has other rows than this test knows: \(built)")
         let app = try DrivenApp()
         for form in built {
             let word = form.replacingOccurrences(of: "[double] ", with: "").prefix { $0 != " " }

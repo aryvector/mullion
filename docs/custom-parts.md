@@ -75,7 +75,8 @@ Points are counted from the part's top left corner.
 | `.smartMagnify(at: CGPoint)` | A two-finger double tap. |
 | `.swipe(Input.Swipe)` | A swipe: `.left`, `.right`, `.up` or `.down`, the way the fingers moved. |
 
-`held` is the keys held at that event, so they can change in the middle of a drag.
+`held` is the keys held at that event. When they change in the middle of a drag while the pointer rests, the part is sent
+another `.drag` to the same point with the new keys.
 
 `Input.Phase` is `.began` (the fingers came down, or the motion started), `.changed` (it goes on) or `.ended`. A mouse wheel
 only ever says `.changed`.
@@ -94,6 +95,39 @@ A swipe on the title bar switches the workspace only when it goes left or right.
 
 Pinch, smart magnify and swipe were not tried on a real trackpad. The [test driver](test-driver.md) sends them one step below
 the system's event.
+
+## Drag and drop
+
+A custom part takes what is dragged onto it, and lets something be dragged out of it, with four more members. All of them are
+optional.
+
+| Member | What it is |
+|---|---|
+| `func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String?` | What letting go here will do, for the status line. Nil: nothing is taken here. |
+| `func dropLeft()` | What was over the part left it, or was called off with escape. |
+| `func drop(_ drop: Drop, in size: CGSize, _ theme: Theme)` | It was let go here. |
+| `func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?` | The name of what a drag from this point takes out of the part. Nil: the drag is the part's own input. |
+
+```swift
+func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String? {
+    guard case .rows = drop.what else { return nil }
+    landing.value = time(at: drop.point)
+    return drop.held.contains(.command) ? "Let go to put it on top." : "Let go to put it in line."
+}
+func dropLeft() { landing.value = nil }
+func drop(_ drop: Drop, in size: CGSize, _ theme: Theme) {
+    landing.value = nil
+    add(drop.what, at: time(at: drop.point), onTop: drop.held.contains(.command))
+}
+```
+
+- A `Drop` holds `what` is dragged ([`Dragged`](collections.md#drops)), the `point` in the part and the keys `held`.
+- `dropHint` is asked at each move over the part and when the held keys change, so the part can show the landing place in a
+  value it follows. Keep it quick.
+- After `dropHint` answered with a line, the part hears either `drop` or `dropLeft`, once.
+- `lifts` is asked at a press. Once the pointer moved, the part gets `.cancel`, and the drag goes to whatever takes
+  `.part(name)`. A press that does not move stays the part's own.
+- A drag is never the only way: give the app a command or a button that does the same.
 
 ## ReaderItem
 
