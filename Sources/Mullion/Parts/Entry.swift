@@ -293,6 +293,16 @@ import CoreGraphics
         if refusing.value != refused { refusing.value = refused }
     }
 
+    override func enabledChanged() {
+        super.enabledChanged()
+        tellRefused()
+    }
+
+    // A field that is gone, as with a panel that folds, refuses nothing: the value holds what it took last.
+    override weak var surface: Surface? {
+        didSet { if surface == nil, oldValue != nil, refusing?.value == true { refusing?.value = false } }
+    }
+
     private func show(problem new: String?) {
         defer { tellRefused() }
         guard new != problem else { return }

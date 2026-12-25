@@ -71,6 +71,13 @@ extension Part {
     public func takesDrops(
         hint: @escaping @MainActor (Dragged) -> String?, drop: @escaping @MainActor (Dragged) -> Void
     ) -> any Part {
-        Shaped(part: self) { $0.dropping = (hint, drop) }
+        Shaped(part: self) { node in
+            // What the part took before, as rows by `EmptyState.takesRows`, it still takes.
+            let before = node.dropping
+            node.dropping = (
+                { hint($0) ?? before?.hint($0) },
+                { if hint($0) != nil || before == nil { drop($0) } else { before?.take($0) } }
+            )
+        }
     }
 }

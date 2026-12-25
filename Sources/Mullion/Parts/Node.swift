@@ -217,14 +217,17 @@ enum Pointer: Equatable {
     /// does not take, and the taking.
     var dropping: (hint: @MainActor (Dragged) -> String?, take: @MainActor (Dragged) -> Void)?
 
-    /// What runs when values of the app's change (`Part.onChange`, `Part.takesKeyboard`), for as long as the part lives.
-    var acting: [Watch] = []
+    /// What runs when values of the app's change (`Part.onChange`, `Part.takesKeyboard`), and the readings it watches:
+    /// one that was worked out from another belongs to nobody else.
+    var acting: [AnyObject] = []
     /// True asks for the keyboard. Set back once it is there.
     var askedByValue: Value<Bool>?
 
     /// The keyboard goes to the first stop in the part, once the part has its place.
     final func askForKeyboard() {
         guard let surface, askedByValue?.value == true else { return }
+        // The last one that asks has it. The one before it is answered too, or it could not ask again.
+        if let other = surface.asksForKeyboard, other !== self { other.askedByValue?.value = false }
         surface.asksForKeyboard = self
         surface.needsLayout = true
         surface.toldStale = true
@@ -488,6 +491,9 @@ enum Pointer: Equatable {
         arrange(pass)
         pass.view = outer
     }
+
+    /// The width that the folded panels in it had while they were open: a split keeps it for them where it has the room.
+    var keptWidth: Double { 0 }
 
     /// The least width it is given in a line that has not even the room its parts ask for, as in a row of a list. A
     /// text of one line is cut there; every other part keeps what it asks for, and is clipped.

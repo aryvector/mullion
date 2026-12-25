@@ -171,7 +171,8 @@ import CoreGraphics
         if actsOnArrow {
             owner?.set(folded: !isFolded)
         } else if let upAt, let tab = boxes.firstIndex(where: { $0.contains(upAt) }) {
-            bring(tab, desk)
+            // The one in front opens the stack that is folded, as any other does.
+            if ids[tab] == front { owner?.set(folded: false) } else { bring(tab, desk) }
         }
     }
 

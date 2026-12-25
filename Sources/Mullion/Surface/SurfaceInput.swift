@@ -161,7 +161,9 @@ extension Surface {
 
     func pointerDragged(to point: CGPoint) {
         if frameHeld != nil { return resizeFrame(to: point) }
-        guard let pressed, pressed.takesPointer else { return }
+        // What was dragged may be gone, as with a panel that folds.
+        guard let pressed else { return callOffCarry() }
+        guard pressed.takesPointer else { return }
         pressed.pointerDragged(to: local(point, in: pressed), inside: control(at: point) === pressed)
         hintMayHaveChanged()
     }

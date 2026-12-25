@@ -46,7 +46,7 @@ struct Track: CustomPart {
     let draggingPasteboard = NSPasteboard(name: NSPasteboard.Name("mullion-tests-\(UUID().uuidString)"))
     var draggingLocation = CGPoint.zero
     var draggingDestinationWindow: NSWindow? { nil }
-    var draggingSourceOperationMask: NSDragOperation { [.copy, .move, .generic] }
+    var draggingSourceOperationMask: NSDragOperation = [.copy, .move, .generic]
     var draggedImageLocation: NSPoint { draggingLocation }
     var draggedImage: NSImage? { nil }
     var draggingSource: Any? { nil }
@@ -301,5 +301,159 @@ struct Track: CustomPart {
         drag.draggingPasteboard.setString("text", forType: .string)
         #expect(surface.draggingEntered(drag) == [] && surface.draggingUpdated(drag) == [])
         #expect(!surface.performDragOperation(drag))
+    }
+
+    // With ⌘ held the system offers a drag as "generic" and with ⌃ as "link". A drag that offers none of these shows no
+    // hint either.
+    @Test func filesAreTakenWithKeysHeldToo() throws {
+        let (surface, _, track) = try show(letters(Value([])), Track(log: log))
+        let drag = SystemDrag()
+        defer { drag.draggingPasteboard.releaseGlobally() }
+        drag.draggingPasteboard.clearContents()
+        #expect(drag.draggingPasteboard.writeObjects([URL(fileURLWithPath: "/Users/you/one.mov") as NSURL]))
+        drag.draggingLocation = surface.convert(CGPoint(x: track.x + 30, y: track.y + 40), to: nil)
+        for word in [NSDragOperation.generic, .link] {
+            drag.draggingSourceOperationMask = word
+            #expect(surface.draggingEntered(drag) == word)
+        }
+        drag.draggingSourceOperationMask = .move
+        #expect(surface.draggingUpdated(drag) == [] && surface.carried == nil)
+    }
+
+    // The rows of a scrolled list reach on under the part below it, where nobody sees them.
+    @Test func rowsInAScrolledAreaAreDroppedOnWhatStandsBesideIt() throws {
+        let list = List(ListValue((0..<60).map(String.init)), selected: Value<Int?>(nil), named: "L", dragsOut: true) {
+            Text($0, verbatim: true)
+        }
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 300))
+        surface.adopt(
+            Column(gap: .space0) {
+                Scroll { list }.height(.fixed(100))
+                Track(log: log)
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let root = try #require(surface.root)
+        let track = try #require(find(CustomNode.self, in: root)).frame
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.minX + 30, y: track.minY + 40))
+        surface.pointerUp(at: CGPoint(x: track.minX + 30, y: track.minY + 40))
+        #expect(log.told == ["dropped 30 in line"])
+    }
+
+    // The app's list changes while a row is held, as when files come in: what is dropped is the row that was taken.
+    @Test func aDragKeepsItsRowsWhenTheListChanges() throws {
+        let list = ListValue(["a", "b", "c", "d"])
+        let selected = Value<IndexSet>([])
+        let (surface, _, track) = try show(
+            List(list, selected: selected, named: "L", dragsOut: true) { Text($0, verbatim: true) }, Track(log: log))
+        let over = CGPoint(x: track.x + 30, y: track.y + 40)
+        surface.pointerDown(at: CGPoint(x: 20, y: 2.5 * pitch))
+        surface.pointerDragged(to: over)
+        list.remove(at: 0)
+        surface.layoutSubtreeIfNeeded()
+        surface.pointerUp(at: over)
+        #expect(selected.value == [1] && log.asked.last?.what == .rows([1], of: "L"))
+        // Its row is gone: nothing is dropped.
+        surface.pointerDown(at: CGPoint(x: 20, y: 1.5 * pitch))
+        surface.pointerDragged(to: over)
+        log.told = []
+        list.remove(at: 1)
+        surface.layoutSubtreeIfNeeded()
+        surface.pointerUp(at: over)
+        #expect(log.told == ["left"] && surface.carried == nil)
+    }
+
+    // A click on one of several selected rows selects that row, also when the list changes before it is let go.
+    @Test func aClickSelectsTheRowThatWasPressedWhenTheListChanges() throws {
+        let list = ListValue(["a", "b", "c", "d"])
+        let selected = Value<IndexSet>([0, 1, 3])
+        let (surface, _, _) = try show(
+            List(list, selected: selected, named: "L", dragsOut: true) { Text($0, verbatim: true) }, Track(log: log))
+        surface.pointerDown(at: CGPoint(x: 20, y: 3.5 * pitch))
+        list.remove(at: 0)
+        surface.layoutSubtreeIfNeeded()
+        surface.pointerUp(at: CGPoint(x: 20, y: 3.5 * pitch))
+        #expect(selected.value == [2])
+    }
+
+    // An empty state that takes rows takes files as well, each with its own answer.
+    @Test func whatAPartTookBeforeItStillTakes() {
+        var (rows, files) = (0, 0)
+        let state = EmptyState("None", "Drag here.") {
+            Button("Add") {}
+        }
+        .takesRows(hint: "Rows.") { _, _ in rows += 1 }
+        .takesDrops {
+            if case .files = $0 { "Files." } else { nil }
+        } drop: { _ in
+            files += 1
+        }
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 200))
+        surface.adopt(state.build())
+        surface.layoutSubtreeIfNeeded()
+        let at = CGPoint(x: 20, y: 20)
+        surface.carry(.rows([0], of: "L"), to: at)
+        #expect(surface.carried?.hint == "Rows." && surface.letGo() && rows == 1 && files == 0)
+        surface.carry(.files([]), to: at)
+        #expect(surface.carried?.hint == "Files." && surface.letGo() && rows == 1 && files == 1)
+    }
+
+    // Escape while something is only pressed: it is not dragged off later in the same press.
+    @Test func escapeBeforeALiftHasMovedCallsItOff() throws {
+        let (surface, _, track) = try show(letters(Value([])), Track(log: log))
+        surface.pointerDown(at: CGPoint(x: track.x + 150, y: track.y + 40))
+        #expect(surface.keyPressed(.escape))
+        surface.pointerDragged(to: CGPoint(x: track.x + 50, y: track.y + 40))
+        #expect(surface.carried == nil)
+        surface.pointerUp(at: CGPoint(x: track.x + 50, y: track.y + 40))
+        #expect(log.told == ["press", "cancel"])
+    }
+
+    // The list that the rows came from is gone, as with a panel that folds: the drag ends at the next move.
+    @Test func aDragEndsWhenWhatItCameFromIsGone() throws {
+        let folded = Value(false)
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 300))
+        surface.adopt(
+            Column(gap: .space0) {
+                Panel("list", folded: folded) { letters(Value([])).height(.fixed(60)) }
+                Track(log: log).takesDrops { _ in
+                    "Here."
+                } drop: { _ in
+                    log.told.append("area")
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let root = try #require(surface.root)
+        let rows = try #require(find(RowsNode.self, in: root)).frame
+        let track = try #require(find(CustomNode.self, in: root)).frame
+        surface.pointerDown(at: CGPoint(x: rows.minX + 20, y: rows.minY + 5))
+        surface.pointerDragged(to: CGPoint(x: track.minX + 150, y: track.minY + 40))
+        #expect(surface.dropBox != nil)
+        folded.value = true
+        surface.layoutSubtreeIfNeeded()
+        surface.pointerDragged(to: CGPoint(x: 490, y: 290))
+        #expect(surface.dropBox == nil && surface.carried == nil)
+        surface.pointerUp(at: CGPoint(x: 490, y: 290))
+        #expect(log.told.isEmpty)
+    }
+
+    // Many selected rows of a sorted table are worked out once for a drag, not at each move of the pointer.
+    @Test func theRowsOfADragAreWorkedOutOnce() throws {
+        let table = Table(
+            ListValue(Array(0..<20)),
+            columns: [TableColumn("N", sorts: { $0 > $1 }, cell: { Text("\($0)", verbatim: true) })],
+            selected: Value<IndexSet>(IndexSet(0..<20)), sortedBy: Value<TableSort?>(TableSort("N")), named: "T",
+            dragsOut: true)
+        let (surface, _, track) = try show(table, Track(log: log))
+        let root = try #require(surface.root)
+        let rows = try #require(find(RowsNode.self, in: root))
+        surface.pointerDown(at: CGPoint(x: 20, y: rows.frame.minY + pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        let held = try #require(rows.carriedRows)
+        #expect(held == IndexSet(0..<20))
+        surface.pointerDragged(to: CGPoint(x: track.x + 40, y: track.y + 40))
+        #expect(rows.carriedRows == held)
+        surface.pointerUp(at: CGPoint(x: track.x + 40, y: track.y + 40))
+        #expect(rows.carriedRows == nil && log.told == ["dropped 40 in line"])
     }
 }

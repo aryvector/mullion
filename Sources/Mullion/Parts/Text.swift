@@ -345,7 +345,8 @@ public struct Heading: BuiltIn {
 
     // "Text that does not fit is cut" (spec section 10), and never to less than the pointer can rest on.
     override func narrowest(_ theme: Theme) -> Double {
-        guard lines == .one, held.width == .hug else { return super.narrowest(theme) }
+        // One that wraps is wrapped anew to the width it gets.
+        guard held.width == .hug || (lines == .wrap && held.width.fills) else { return super.narrowest(theme) }
         return min(smallest.width ?? theme[.sizeTarget], request.wanted.width)
     }
 

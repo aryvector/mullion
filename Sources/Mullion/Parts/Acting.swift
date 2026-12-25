@@ -13,6 +13,7 @@ extension Part {
     /// Cost: nothing between changes.
     public func onChange<T>(of value: Reading<T>, _ act: @escaping @MainActor (T) -> Void) -> any Part {
         Shaped(part: self) { [value] node in
+            node.acting.append(value)
             node.acting.append(
                 value.watch { [weak node, weak value] in
                     guard node?.surface != nil, let value else { return }

@@ -957,7 +957,7 @@ import Testing
         let (bar, tall) = (stage.bar, stage.frame.height)
         let arrow = middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY))
         click(surface, at: arrow)
-        #expect(stage.isFolded && now(surface).folded == ["stage"] && watched.watcherCount == 0)
+        #expect(stage.isFolded && now(surface).folded == ["stage", "motion"] && watched.watcherCount == 0)
         #expect(bar.items.last?.name == "Unfold stage")
         // The same arrow in the same spot opens it.
         #expect(middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY)) == arrow)
@@ -1009,6 +1009,74 @@ import Testing
         one.set(folded: true)
         surface.layoutSubtreeIfNeeded()
         #expect(one.frame.width == wide && one.frame.width > 200)
+    }
+
+    // It keeps that width as far as there is room, gives it up where the user drags the line, and has it also after the
+    // workspace was built anew.
+    @Test func aFoldedPanelPushesNobodyOut() throws {
+        let long = String(repeating: "a word and another ", count: 12)
+        let surface = Surface(look: look, size: CGSize(width: 1200, height: 300))
+        surface.adopt(
+            Split {
+                Panel("one") { Text(long, lines: .wrap) }
+                Panel("two") { Text("two") }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let split = try #require(find(SplitNode.self, in: surface.root))
+        // The line beside a text that wraps moves at once, open and folded.
+        split.set(line: 0, before: 300)
+        surface.layoutSubtreeIfNeeded()
+        #expect(abs(split.lengths[0] - 300) <= 1)
+        split.reset()
+        find(PanelNode.self, in: surface.root)?.set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        surface.setFrameSize(CGSize(width: 500, height: 300))
+        surface.layoutSubtreeIfNeeded()
+        #expect(split.lengths.allSatisfy { abs($0 - 249.5) <= 1 }, "\(split.lengths)")
+        split.set(line: 0, before: 150)
+        surface.layoutSubtreeIfNeeded()
+        #expect(abs(split.lengths[0] - 150) <= 1)
+    }
+
+    @Test func aFoldedPanelKeepsItsWidthWhenTheWorkspaceIsBuiltAnew() throws {
+        let surface = Surface(look: look, size: CGSize(width: 900, height: 400))
+        surface.commands = CommandBook { [] }
+        surface.adopt(
+            Workspaces {
+                Workspace("edit") {
+                    Split {
+                        Area("one", share: 0.1) { Panel("one") { Button("a button with a long name") {} } }
+                        Panel("two") { Text("two") }
+                        Split(.down) {
+                            Panel("three") { Text("three") }
+                            Panel("four") { Text("four") }
+                        }
+                    }
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let desk = try #require(surface.desk)
+        func wide() -> Double { Double(desk.panels.first?.frame.width ?? 0) }
+        let open = wide()
+        desk.panels.first?.set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(wide() == open && open > 200)
+        desk.desk.setHidden("four", true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(wide() == open && desk.panels.first?.isFolded == true)
+    }
+
+    // A folded stack stays folded when the tab in front goes, and a click on the one in front opens it.
+    @Test func aFoldedStackIsFoldedWhicheverTabIsInFront() throws {
+        let surface = show(window())
+        try panel("stage", surface).set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        click(surface, at: try grip("stage", surface))
+        #expect(try !panel("stage", surface).isFolded && now(surface).folded.isEmpty)
+        try panel("stage", surface).set(folded: true)
+        surface.desk?.desk.setHidden("stage", true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(try panel("motion", surface).isFolded)
     }
 
     // CONTROLS, "Panel": "Properties: `id`; title; `count` or `note` *value*". The count or the note of the

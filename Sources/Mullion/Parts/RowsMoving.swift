@@ -47,14 +47,18 @@ extension RowsNode {
     func dragRows(to point: CGPoint) {
         guard var drag, let surface, pitch > 0 else { return }
         let spot = onSurface(point)
-        let isInside = CGRect(origin: .zero, size: frame.size).contains(point)
+        // In a scrolled area the rows reach on under what stands beside it.
+        let isInside = frame.intersection(surface.view(of: self)).contains(spot)
         // CONTROLS, "Empty state": "When the area can take a drop, the whole area takes it." Over a part that takes
         // the rows they go to no gap. The rows of a tree are no places in a list of the app's: no part takes them.
         var isTaken = false
         let isUnderWay = drag.gap != nil || surface.carried != nil
         let distance = hypot(point.x - drag.start.x, point.y - drag.start.y)
-        if !isInside, let held = picked.held, isUnderWay || distance >= surface.look.theme[.space2] {
-            isTaken = surface.carry(.rows(held(picked.rows), of: name), to: spot)
+        let isFar = isUnderWay || distance >= surface.look.theme[.space2]
+        if !isInside, isFar, !picked.rows.isEmpty, let held = picked.held {
+            let places = carriedRows ?? held(picked.rows)
+            carriedRows = places
+            isTaken = surface.carry(.rows(places, of: name), to: spot)
         } else {
             surface.callOffCarry()
         }
@@ -69,7 +73,12 @@ extension RowsNode {
 
     func dropRows() {
         let gap = drag?.gap
-        drag = nil
+        // The list may have changed since the pointer moved.
+        if surface?.carried != nil, carriedRows == nil, let held = picked.held {
+            if picked.rows.isEmpty { surface?.callOffCarry() }
+            surface?.carried?.what = .rows(held(picked.rows), of: name)
+        }
+        (drag, carriedRows) = (nil, nil)
         showDrop()
         if let place = pressedOne {
             pressedOne = nil
@@ -81,7 +90,7 @@ extension RowsNode {
     /// Escape while rows are dragged: they stay where they were. False when none was dragged.
     func callOffDrag() -> Bool {
         let wasDragged = drag?.gap != nil || surface?.carried != nil
-        (drag, pressedOne) = (nil, nil)
+        (drag, pressedOne, carriedRows) = (nil, nil, nil)
         surface?.callOffCarry()
         showDrop()
         return wasDragged

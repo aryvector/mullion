@@ -74,8 +74,7 @@ struct Arrangement: Equatable, Sendable {
             stack.tabs.append(id)
             stack.front = id
         }
-        folded.remove(id)
-        folded.remove(target)
+        folded.subtract(root?.neighbours(of: id) ?? [])
         show(id)
     }
 
@@ -103,6 +102,13 @@ struct Arrangement: Equatable, Sendable {
     /// Gives every area round a panel that its line folded away its room back: as much as the areas beside
     /// it have on average.
     mutating func open(_ id: String) { root = root?.opened(for: id) }
+
+    /// Folds or opens a panel, and with it all those it is stacked with: whichever is in front then, the stack is folded
+    /// or open.
+    mutating func fold(_ id: String, _ isFolded: Bool) {
+        let stack = root?.neighbours(of: id) ?? []
+        if isFolded { folded.formUnion(stack) } else { folded.subtract(stack) }
+    }
 
     /// Brings a tab to the front of its stack, which opens with it where it was folded.
     mutating func bringToFront(_ id: String) {

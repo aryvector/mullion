@@ -63,7 +63,7 @@ public struct Panel: BuiltIn {
     private let actions: Node?
     /// The panel's parts while it is open. Folded, there are none.
     private(set) var body: Node?
-    /// Its smallest width when it was last open.
+    /// Its smallest width when it was last open. A workspace, which builds its panels anew, keeps it for them.
     private var openWidth = 0.0
     private var following: Watch?
     private weak var desk: Desk?
@@ -149,22 +149,24 @@ public struct Panel: BuiltIn {
         var request = Request(
             least: CGSize(width: top.least.width + ends, height: tall),
             wanted: CGSize(width: top.wanted.width + ends, height: tall))
-        guard let body else {
-            // Folded, it keeps the width it had: what stands beside it stays where it is.
-            request.least.width = max(request.least.width, openWidth)
-            request.wanted.width = max(request.wanted.width, openWidth)
-            return request
-        }
+        guard let body else { return request }
         pass.room = offered
         let asked = body.measure(pass)
         // A text in it is cut before the panel takes room from what stands beside it.
         request.least.width = max(
             request.least.width, min(asked.least.width, body.narrowest(pass.theme)), panel.smallest ?? 0)
         openWidth = request.least.width
+        desk?.openWidths[panel.id] = openWidth
         request.least.height = max(tall + asked.least.height, panel.smallest ?? 0)
         request.wanted.width = max(request.wanted.width, asked.wanted.width, request.least.width)
         request.wanted.height = max(tall + asked.wanted.height, request.least.height)
         return request
+    }
+
+    override var keptWidth: Double {
+        guard isFolded else { return 0 }
+        let kept = desk.map { desk in (tabs + [panel.id]).compactMap { desk.openWidths[$0] }.max() ?? 0 }
+        return max(openWidth, kept ?? 0)
     }
 
     override func arrange(_ pass: LayoutPass) {

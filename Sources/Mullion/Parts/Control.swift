@@ -26,7 +26,7 @@ import CoreGraphics
         if isOff != wasOff { enabledChanged() }
     }
 
-    private func enabledChanged() {
+    func enabledChanged() {
         if isOff {
             (isOver, isPressed) = (false, false)
             if hasFocus { surface?.focus(nil) }

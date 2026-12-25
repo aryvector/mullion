@@ -22,7 +22,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: tabs shrink to the room they have, where they pushed the panels beside them away.
 - Fixed: a long text, or a long note, is cut in its panel and no longer widens it.
 - Fixed: a panel that is folded beside others keeps its width.
-- Fixed: a text that wraps kept the lines of another width where its area got more or less room than its share.
+- Fixed: a text that wraps kept the lines of another width where its area got more or less room than its share, and
+  held the line of a split beside it back.
 - Fixed: a field that is off shows no problem.
 - Fixed: the button at the end of a colour field is spoken with the name of its field.
 - Fixed: a part that lies over a `Hosted` view gets the press.

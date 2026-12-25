@@ -16,7 +16,7 @@ import Foundation
 ///
 /// Cost: one node; a few lines are stroked when it is drawn, and nothing is kept.
 public struct Icon: BuiltIn {
-    /// The icons of Mullion's own set.
+    /// The icons of Mullion's own set. A `switch` over it needs a `default`: icons may be added.
     ///
     /// ```swift
     /// Icon(.search, name: "Search")

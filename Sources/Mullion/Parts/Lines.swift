@@ -249,6 +249,9 @@ public struct Rule: BuiltIn {
         }
     }
 
+    // The parts of an area of a split stand in a column.
+    override var keptWidth: Double { axis == .down ? children.map(\.keptWidth).max() ?? 0 : 0 }
+
     /// A line that hugs or fills is as narrow as its parts can be.
     override func narrowest(_ theme: Theme) -> Double {
         guard [.hug, .fill].contains(held.width) else { return super.narrowest(theme) }

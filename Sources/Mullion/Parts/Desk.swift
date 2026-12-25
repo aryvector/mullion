@@ -55,6 +55,8 @@ import CoreGraphics
     private var unfiled: [String: [Saved]] = [:]
     /// Opens a window that is open while its value says so: for a panel that floats.
     var follow: ((Window) -> Void)?
+    /// The smallest width of each panel when it was last open: its place keeps that while it is folded.
+    var openWidths: [String: Double] = [:]
     /// The panels that floated in a window of their own, by workspace and id, each with the value that
     /// keeps its window open, and whether it floats now. A panel has one window and one value, however
     /// often it floats.
@@ -93,8 +95,9 @@ import CoreGraphics
             let new = stacked.filter { panels[$0.id] == nil }
             for panel in new {
                 panels[panel.id] = panel
-                if panel.folded?.value == true, panel.id == new.first?.id { start.folded.insert(panel.id) }
             }
+            // A stack starts as the panel in front says.
+            if new.first?.folded?.value == true { start.folded.formUnion(new.map(\.id)) }
             if new.count < stacked.count { Mistake.found(Words.panelTwice) }
             return new.isEmpty ? nil : Arrangement.Spot(tabs: new.map(\.id), front: new.first?.id)
         }
@@ -197,7 +200,7 @@ import CoreGraphics
     /// A panel was folded or opened by its arrow: noted, and nothing is built again.
     func fold(_ id: String, _ folded: Bool) {
         guard let place, spaces[place].now.folded.contains(id) != folded else { return }
-        if folded { spaces[place].now.folded.insert(id) } else { spaces[place].now.folded.remove(id) }
+        spaces[place].now.fold(id, folded)
         spaces[place].beforeReset = nil
         keep()
     }

@@ -105,9 +105,15 @@ extension Surface {
     private func filesMoved(_ files: [URL], _ drag: any NSDraggingInfo) -> NSDragOperation {
         // The system sends no key press to a window of an app that is not the front one.
         held = Key.Held(NSEvent.modifierFlags)
-        let takes = carry(.files(files), to: convert(drag.draggingLocation, from: nil))
+        // With ⌘ or ⌃ held the system offers another word for it than "copy". The files stay where they are all the same.
+        // A drag that offers none of these is no drop, and no hint speaks of one.
+        let offered = [NSDragOperation.copy, .generic, .link].first(where: drag.draggingSourceOperationMask.contains)
+        guard let offered else {
+            callOffCarry()
+            return []
+        }
         // The pointer is the other app's to draw while it drags.
-        return takes ? drag.draggingSourceOperationMask.intersection(.copy) : []
+        return carry(.files(files), to: convert(drag.draggingLocation, from: nil)) ? offered : []
     }
 
     package override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {

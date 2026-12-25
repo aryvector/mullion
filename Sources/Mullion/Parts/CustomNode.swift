@@ -319,7 +319,11 @@ enum Gesture: Equatable {
 
     override func cancelPress() -> Bool {
         heldAt = nil
-        guard lifted?.stage == .dragged else { return !passed && take(.cancel) }
+        guard lifted?.stage == .dragged else {
+            // What was only pressed is not dragged off later in the same press.
+            lifted?.stage = .calledOff
+            return !passed && take(.cancel)
+        }
         // The part heard `.cancel` when the drag began, and hears no more of this press.
         lifted?.stage = .calledOff
         surface?.callOffCarry()

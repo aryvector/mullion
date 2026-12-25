@@ -106,6 +106,8 @@ import Foundation
     /// A press on one of several selected rows: it selects that row alone when it ends as a click, and drags them all
     /// when it does not.
     var pressedOne: Int?
+    /// The places in the app's list of the rows that are dragged out: worked out once, and again when the rows change.
+    var carriedRows: IndexSet?
     /// What was typed to jump by, and the beat that forgets it.
     var typed = ""
     /// The first eight letters of each row's text as far as the rows were asked, for typing to jump, and how
@@ -299,6 +301,7 @@ import Foundation
         case .replaced(let place): if edited?.place == place { stopEditing(relays: false) }
         case .moved, .all: stopEditing(relays: false)
         }
+        carriedRows = nil
         var selected = picked.rows
         func moved(_ place: Int?, from start: Int, by count: Int) -> Int? {
             place.map { $0 >= start ? $0 + count : $0 }
@@ -306,9 +309,10 @@ import Foundation
         switch change {
         case .added(let range):
             selected.shift(startingAt: range.lowerBound, by: range.count)
-            (anchor, lead) = (
+            (anchor, lead, pressedOne) = (
                 moved(anchor, from: range.lowerBound, by: range.count),
-                moved(lead, from: range.lowerBound, by: range.count)
+                moved(lead, from: range.lowerBound, by: range.count),
+                moved(pressedOne, from: range.lowerBound, by: range.count)
             )
             rows = Dictionary(
                 uniqueKeysWithValues: rows.map {
@@ -319,9 +323,11 @@ import Foundation
             selected.shift(startingAt: range.upperBound, by: -range.count)
             if let place = anchor, range.contains(place) { anchor = nil }
             if let place = lead, range.contains(place) { lead = nil }
-            (anchor, lead) = (
+            if let place = pressedOne, range.contains(place) { pressedOne = nil }
+            (anchor, lead, pressedOne) = (
                 moved(anchor, from: range.upperBound, by: -range.count),
-                moved(lead, from: range.upperBound, by: -range.count)
+                moved(lead, from: range.upperBound, by: -range.count),
+                moved(pressedOne, from: range.upperBound, by: -range.count)
             )
             rows = Dictionary(
                 uniqueKeysWithValues: rows.filter { !range.contains($0.key) }.map {
@@ -332,14 +338,14 @@ import Foundation
             // The rows that show go along with their things, and so does what is selected and the keyboard.
             func went(_ place: Int) -> Int { Change.place(place, after: places, to: at) }
             if !picked.followsThings { selected = IndexSet(selected.map(went)) }
-            (anchor, lead) = (anchor.map(went), lead.map(went))
+            (anchor, lead, pressedOne) = (anchor.map(went), lead.map(went), pressedOne.map(went))
             rows = Dictionary(uniqueKeysWithValues: rows.map { (went($0.key), $0.value) })
             // The same places show as before, with other rows at them: the rows are put in their new order.
             if children.first !== blank { hold(rows.keys.sorted().compactMap { rows[$0] } + [bar]) }
         case .all:
             // shortcut: a list that is set anew keeps the places that were selected, not the things; a table
             // that sorts hands over where each row went.
-            rows = [:]
+            (rows, pressedOne) = ([:], nil)
             selected = selected.filteredIndexSet { $0 < count }
             if let place = anchor, place >= count { anchor = nil }
             if let place = lead, place >= count { lead = nil }

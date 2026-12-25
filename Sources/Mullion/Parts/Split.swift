@@ -89,7 +89,7 @@ public struct Area: BuiltIn {
     let area: Area?
     /// Its smallest length along the split, as it was measured when it was last open.
     private(set) var least = 0.0
-    /// The smallest length it has open: that of a folded panel is its title bar's.
+    /// The smallest length it has open. A panel in it that is folded needs less.
     private(set) var leastOpen = 0.0
 
     init(_ part: any Part, along axis: Axis) {
@@ -104,6 +104,8 @@ public struct Area: BuiltIn {
     var isFolded: Bool { children.isEmpty }
     /// True for a folded panel in a split from the top down: it asks for its title bar and no more.
     private(set) var isFixed = false
+    /// True while a folded panel in it leaves it with less to ask for than it had.
+    var isThin: Bool { leastOpen > least }
     var folds: Bool { area?.folds == true }
 
     /// Lets its parts go. The focus is never left on a part that does not show.
@@ -133,9 +135,12 @@ public struct Area: BuiltIn {
         asked.least[axis] = max(asked.least[axis], area?.smallest ?? 0)
         asked.wanted[axis] = max(asked.wanted[axis], asked.least[axis])
         least = asked.least[axis]
-        leastOpen = least
+        // What stands beside a panel that folds stays where it is.
+        leastOpen = axis == .across ? max(least, content.keptWidth) : least
         return asked
     }
+
+    override var keptWidth: Double { children.first?.keptWidth ?? 0 }
 
     override func arrange(_ pass: LayoutPass) { children.first?.place(in: frame, pass) }
 }
@@ -155,7 +160,7 @@ public struct Area: BuiltIn {
     private var squeezed: Set<Int> = []
     /// The areas that have their smallest length, for want of the room their shares would give them.
     private var short: Set<Int> = []
-    /// The folded panels that the user moved a line of: such a one may be as small as its title bar.
+    /// The areas of folded panels that the user moved a line of: such a one may be as small as the title bar.
     private var slim: Set<Int> = []
     /// What each area has beside its part of the room. A folded panel in a split from the top down is as
     /// tall as its title bar, and the area under it has the rest of its room: so its title stays where it
@@ -212,7 +217,8 @@ public struct Area: BuiltIn {
             _ = holder.measure(pass)
             offered[index] = pass.room
         }
-        if axis == .across { wrapNarrower(in: whole - between, pass) }
+        // One beside an area that needs more than its share has less than it was offered.
+        if axis == .across, whole.isFinite { wrapAnew(to: shared(max(whole - between, 0)), pass) }
         for holder in holders {
             let asked = holder.request
             // An area that folds when it is squeezed asks for no room of its own.
@@ -226,22 +232,22 @@ public struct Area: BuiltIn {
         return request
     }
 
-    /// Where the areas that stay open need more than there is, those with wrapped text wrap it narrower: its lines
-    /// would push the last area out of the split.
-    private func wrapNarrower(in room: Double, _ pass: LayoutPass) {
-        let stay = holders.indices.filter { !holders[$0].isFolded && !holders[$0].folds }
-        let over = stay.reduce(0) { $0 + holders[$1].least } - room
-        guard over > 0 else { return }
-        // A panel holds its parts for itself, and does not say that one of them wraps.
-        func wraps(_ node: Node) -> Bool { node.wraps || node.children.contains(where: wraps) }
-        let soft = stay.filter { wraps(holders[$0]) }
-        let wide = soft.reduce(0) { $0 + holders[$1].least }
-        guard over < wide else { return }
-        for index in soft {
-            pass.room = max(holders[index].least * (1 - over / wide), holders[index].area?.smallest ?? 0)
-            _ = holders[index].measure(pass)
-            offered[index] = pass.room
+    /// Measures again the areas that are not as wide as they were offered, so that their text wraps to what they have.
+    private func wrapAnew(to lengths: [Double], _ pass: LayoutPass) {
+        let room = pass.room
+        for (index, holder) in holders.enumerated()
+        where !holder.isFolded && abs((offered[index] ?? lengths[index]) - lengths[index]) > 1 {
+            pass.room = lengths[index]
+            _ = holder.measure(pass)
+            offered[index] = lengths[index]
         }
+        pass.room = room
+    }
+
+    override var keptWidth: Double {
+        let kept = holders.map(\.keptWidth)
+        guard axis == .across else { return kept.max() ?? 0 }
+        return kept.contains { $0 > 0 } ? zip(kept, holders).reduce(0) { $0 + max($1.0, $1.1.least) } : 0
     }
 
     override func arrange(_ pass: LayoutPass) {
@@ -250,15 +256,8 @@ public struct Area: BuiltIn {
         let room = max(frame.size[axis] - thin * Double(lines.count), 0)
         squeeze(into: room, pass)
         lengths = shared(room)
-        // An area that got another width than it was offered, as when one beside it folded, wraps its text anew.
-        let asked = pass.room
-        for (index, holder) in holders.enumerated()
-        where axis == .across && !holder.isFolded && abs((offered[index] ?? lengths[index]) - lengths[index]) > 1 {
-            pass.room = lengths[index]
-            _ = holder.measure(pass)
-            offered[index] = lengths[index]
-        }
-        pass.room = asked
+        // Another width than it was offered: one beside it folded for want of room.
+        if axis == .across { wrapAnew(to: lengths, pass) }
         let whole = CGRect(origin: .zero, size: frame.size)
         var along = 0.0
         for (index, holder) in holders.enumerated() {
@@ -314,7 +313,7 @@ public struct Area: BuiltIn {
 
     /// The room shared out by weight, no open area under its smallest length.
     private func shared(_ room: Double) -> [Double] {
-        slim = slim.filter { holders[$0].isFixed }
+        slim = slim.filter { holders[$0].isThin }
         let floors = floors(in: room)
         short = []
         var lengths = [Double](repeating: 0, count: holders.count)
@@ -425,7 +424,7 @@ public struct Area: BuiltIn {
         second.folds && before >= total ? second.fold() : second.unfold()
         squeezed.subtract([one, two])
         short.subtract([one, two])
-        slim.formUnion([one, two].filter { holders[$0].isFixed })
+        slim.formUnion([one, two].filter { holders[$0].isThin })
         rearranged()
         if !held { moved?(weights) }
     }

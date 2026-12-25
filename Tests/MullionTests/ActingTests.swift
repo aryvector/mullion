@@ -53,6 +53,55 @@ import Testing
         surface.adopt(nil)
     }
 
+    // A reading that was worked out from another belongs to nobody but the part.
+    @Test func workRunsForAReadingThatNobodyKeeps() {
+        let zoom = Value(1.0)
+        var heard: [Bool] = []
+        let surface = show { Text("text").onChange(of: zoom.map { $0 > 1 }) { heard.append($0) } }
+        zoom.value = 2
+        #expect(heard == [true])
+        surface.adopt(nil)
+        #expect(zoom.watcherCount == 0)
+    }
+
+    @Test func whereTwoPartsAskTheLastHasTheKeyboardAndBothCanAskAgain() throws {
+        let (one, two) = (Value(false, undo: false), Value(false, undo: false))
+        let surface = show {
+            TextField("one", text: Value("")).takesKeyboard(when: one)
+            TextField("two", text: Value("")).takesKeyboard(when: two)
+        }
+        let fields = try #require(surface.root).children
+        one.value = true
+        two.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(!one.value && !two.value && surface.focused === fields[1])
+        one.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(!one.value && surface.focused === fields[0])
+    }
+
+    // A button beside the field goes by what the field shows now: nothing once it is folded away or off.
+    @Test func aFieldThatIsGoneOrOffRefusesNothing() throws {
+        let (folded, on, refused) = (Value(false), Value(true), Value(false))
+        let surface = show {
+            Panel("form", folded: folded) {
+                NumberField("Height", number: Value(30), range: 0...400, when: on, refused: refused)
+            }
+        }
+        surface.focus(try find(NumberFieldNode.self, in: surface))
+        try type("500", into: surface)
+        #expect(refused.value)
+        folded.value = true
+        #expect(!refused.value)
+        let (used, wrong) = (Value(true), Value(false))
+        let other = show { NumberField("Height", number: Value(500), range: 0...400, when: used, refused: wrong) }
+        #expect(wrong.value)
+        used.value = false
+        #expect(!wrong.value)
+        used.value = true
+        #expect(wrong.value && other.focused == nil)
+    }
+
     @Test func aValueBringsTheKeyboardIntoAPart() throws {
         let asks = Value(false, undo: false)
         let folded = Value(true)
