@@ -1,0 +1,215 @@
+import Foundation
+
+/// A number, with or without a unit, set in three ways (CONTROLS, "Number field").
+///
+/// ```swift
+/// let height = Value(30.0)
+/// NumberField("Height", number: height, unit: "pt", range: 0...400, step: 1)
+/// ```
+///
+/// Type a number or a simple sum such as `30+12` and press return. Or press the up and down arrows: one step,
+/// ten with shift, a tenth with option. Or drag sideways on the field. A number outside the range is not
+/// taken: the field keeps what was typed and says which range it needs. Escape puts back the old number,
+/// while typing and while dragging. A screen reader says the label, the number with its unit and "stepper".
+///
+/// Cost: one node. Only the field with the focus holds a text view.
+public struct NumberField: BuiltIn {
+    let label: String
+    let number: Value<Double>
+    let unit: String
+    let unitSpoken: String
+    let range: ClosedRange<Double>?
+    let step: Double
+    let digits: Int
+    let mixed: Reading<Bool>?
+    let enabled: Reading<Bool>?
+
+    /// A field that reads and writes `number`.
+    /// - Parameters:
+    ///   - label: looked up in the app's strings table, shown over the field and spoken as its name.
+    ///   - unit: shown at the end of the field, such as "pt" or "%". It may be typed along.
+    ///   - unitSpoken: what a screen reader says for the unit, such as "points". The unit itself when empty.
+    ///   - range: the numbers it takes. Nil takes any.
+    ///   - step: what one arrow key or a short drag changes.
+    ///   - digits: how many digits are shown after the decimal sign.
+    ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first number sets all.
+    ///   - enabled: while it reads false the field is off.
+    public init(
+        _ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "",
+        range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil,
+        when enabled: Reading<Bool>? = nil
+    ) {
+        self.label = label
+        self.number = number
+        self.unit = unit
+        self.unitSpoken = unitSpoken
+        self.range = range
+        self.step = step
+        self.digits = digits
+        self.mixed = mixed
+        self.enabled = enabled
+    }
+
+    func node() -> Node { NumberFieldNode(self) }
+}
+
+@MainActor final class NumberFieldNode: EntryNode {
+    /// Data, not look: the part of a step that option gives.
+    private static let fine = 0.1
+
+    private let field: NumberField
+    /// A press that may become a drag: the number and the place it started from, whether it moved, and what it
+    /// changed, which escape puts back.
+    private var drag: (from: Double, at: Double, moved: Bool, changes: History.Recording)?
+    /// True after escape ended a drag, until the button is let go.
+    private var isCalledOff = false
+    private var unit = ""
+
+    init(_ field: NumberField) {
+        self.field = field
+        super.init(label: field.label, placeholder: "", mixed: field.mixed, when: field.enabled)
+        follow(field.number)
+    }
+
+    private var decimal: Character { Sum.decimal }
+    /// The number with the field's digits, and one more only for a tenth of a step that they would not show
+    /// (CONTROLS, "Number field": "With option: a tenth of a step").
+    private func written(_ number: Double) -> String {
+        let shown = pow(10, -Double(max(field.digits, 0)))
+        let tenth = Sum.isWhole(number, of: field.step * Self.fine) && Sum.isWhole(number, of: shown / 10)
+        let fine = tenth && !Sum.isWhole(number, of: shown)
+        return Sum.written(number, digits: field.digits + (fine ? 1 : 0))
+    }
+
+    override func valueText() -> String { written(field.number.value) }
+    override var suffix: String { unit }
+
+    /// What was typed without the unit that may stand after it.
+    private func withoutUnit(_ typed: String) -> String {
+        var text = typed.trimmingCharacters(in: .whitespaces)
+        for end in [unit, field.unit] where !end.isEmpty && text.hasSuffix(end) {
+            text.removeLast(end.count)
+            break
+        }
+        return text
+    }
+
+    /// The number that was typed. The unit may stand after it.
+    private func number(in typed: String) -> Double? { Sum.value(of: withoutUnit(typed), decimal: decimal) }
+
+    private func holds(_ number: Double) -> Bool { field.range?.contains(number) ?? true }
+
+    // A number is taken when it is done, never half typed.
+    override func take(_ typed: String, done: Bool) {
+        guard done, let number = number(in: typed), holds(number) else { return }
+        field.number.set(number, forAll: isMixed)
+    }
+
+    override func problem(in typed: String) -> String? {
+        guard let number = number(in: typed) else { return Words.needsNumber }
+        guard let range = field.range, !holds(number) else { return nil }
+        return Words.needsNumber(from: written(range.lowerBound), to: written(range.upperBound))
+    }
+
+    /// How many steps a key or a drag makes of one, with the keys held now.
+    private func pace(_ held: Key.Held) -> Double {
+        field.step * (held.contains(.shift) ? Self.leap : (held.contains(.option) ? Self.fine : 1))
+    }
+
+    private func set(_ number: Double) {
+        guard !isOff, number.isFinite else { return }
+        let new = field.range.map { min(max(number, $0.lowerBound), $0.upperBound) } ?? number
+        step {
+            field.number.set(new, forAll: isMixed)
+            surface?.say(spoken)
+        }
+    }
+
+    /// The number and its unit as a screen reader says them: the unit in words where the app gave them, and
+    /// as it is written, not as the theme's case shows it (spec section 10).
+    private var spoken: String { said(valueText()) }
+
+    private func said(_ number: String) -> String {
+        let unit = surface?.look.written(field.unitSpoken.isEmpty ? field.unit : field.unitSpoken) ?? ""
+        return unit.isEmpty ? number : Words.amount(number, of: unit)
+    }
+
+    // While it is typed in, what was typed with the unit in words: "41 points".
+    override func said(typed text: String) -> String? { said(withoutUnit(text)) }
+
+    /// The number a step starts from: what was typed and not yet taken, or the one the field holds.
+    private var from: Double {
+        editor.flatMap { $0.isEdited ? number(in: $0.text) : nil } ?? field.number.value
+    }
+
+    override func key(_ key: Key) -> Bool {
+        guard !isOff else { return false }
+        let plain = Key(key.base)
+        guard plain == .up || plain == .down, key.held.isDisjoint(with: [.command, .control]) else {
+            return super.key(key)
+        }
+        set(from + (plain == .up ? 1 : -1) * pace(key.held))
+        return true
+    }
+
+    // A press on a number field may become a drag, so the focus waits for the button to be let go.
+    override var focusesOnPress: Bool { false }
+    override var pointer: Pointer { editor == nil ? .sideways : .arrow }
+
+    override func pointerDown(at point: CGPoint, clicks: Int) {
+        super.pointerDown(at: point, clicks: clicks)
+        // A typed number the range refuses would hold the drag at the range's end for as many steps.
+        let start = holds(from) ? from : field.number.value
+        drag = isOff ? nil : (start, point.x, false, History.Recording(ofField: true))
+        isCalledOff = false
+    }
+
+    override func pointerDragged(to point: CGPoint, inside: Bool) {
+        super.pointerDragged(to: point, inside: true)
+        guard !isCalledOff, let start = drag, let surface else { return }
+        // How far the pointer goes for one step. A theme file may set it to nought: then a drag steps nothing.
+        let apart = surface.look.theme[.space2]
+        guard apart > 0 else { return }
+        let steps = ((point.x - start.at) / apart).rounded(.towardZero)
+        guard steps != 0 || start.moved else { return }
+        drag?.moved = true
+        // A drag is a step, as an arrow key is: also in a field that is typed in.
+        History.$recording.withValue(start.changes) { set(start.from + steps * pace(surface.held)) }
+    }
+
+    override func pointerUp(at point: CGPoint, inside: Bool) {
+        let moved = drag?.moved == true || isCalledOff
+        drag = nil
+        isCalledOff = false
+        if moved { changed() }
+        // A drag is not a click: only a click puts the cursor in.
+        super.pointerUp(at: point, inside: inside && !moved)
+    }
+
+    override var isDragged: Bool { drag?.moved == true && !isCalledOff }
+
+    override func cancelPress() -> Bool {
+        guard let start = drag, start.moved else { return false }
+        step { start.changes.putBack() }
+        isCalledOff = true
+        return true
+    }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        if let look = surface?.look { unit = look.shown(look.written(field.unit)) }
+        return super.ask(pass)
+    }
+
+    override var items: [Item] {
+        // The field's own item is the first while no text view speaks for it; a problem line follows.
+        var items = super.items
+        guard case .textField = items.first?.role else { return items }
+        items[0].role = .stepper
+        // A text that was kept is said as it stands.
+        if !isMixed, kept == nil { items[0].value = spoken }
+        if !isOff { items[0].adjust = { [weak self] steps in self?.adjust(by: steps) } }
+        return items
+    }
+
+    private func adjust(by steps: Int) { set(field.number.value + Double(steps) * field.step) }
+}

@@ -1,0 +1,3368 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "\"dark\" or \"light\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"dark\" or \"light\""
+          }
+        }
+      }
+    },
+    "\"lower\" or \"as-written\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"lower\" or \"as-written\""
+          }
+        }
+      }
+    },
+    "\"system\" or \"drawn\"" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"system\" or \"drawn\""
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@"
+          }
+        }
+      }
+    },
+    "%@ and %lld more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ and %lld more"
+          }
+        }
+      }
+    },
+    "%@ cannot change its kind of value in a theme." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cannot change its kind of value in a theme."
+          }
+        }
+      }
+    },
+    "%@ does not give %@. Add it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ does not give %@. Add it."
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in %@"
+          }
+        }
+      }
+    },
+    "%@ is a colour. Write it beside \"base\", not inside it. It was skipped." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is a colour. Write it beside \"base\", not inside it. It was skipped."
+          }
+        }
+      }
+    },
+    "%@ is given in base and in a theme. Keep one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is given in base and in a theme. Keep one."
+          }
+        }
+      }
+    },
+    "%@ is no step of the space scale. A gap or padding takes one, such as space.4." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is no step of the space scale. A gap or padding takes one, such as space.4."
+          }
+        }
+      }
+    },
+    "%@ is one of %@'s own names. An app's file adds names that start with app. and cannot replace others; a theme can." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is one of %@'s own names. An app's file adds names that start with app. and cannot replace others; a theme can."
+          }
+        }
+      }
+    },
+    "%@ is the key for %@ in this set, so %@ does not have it. Choose another key for one of them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the key for %@ in this set, so %@ does not have it. Choose another key for one of them."
+          }
+        }
+      }
+    },
+    "%@ is the key for %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the key for %@."
+          }
+        }
+      }
+    },
+    "%@ is the key for %@. Choose another key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the key for %@. Choose another key."
+          }
+        }
+      }
+    },
+    "%@ is the key for %@. Press return to take it over, or escape to keep the old one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the key for %@. Press return to take it over, or escape to keep the old one."
+          }
+        }
+      }
+    },
+    "%@ is the key for both %@ and %@. It runs %@. Give one of them another key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the key for both %@ and %@. It runs %@. Give one of them another key."
+          }
+        }
+      }
+    },
+    "%@ is the key for each of these: %@. It runs %@. Give the others another key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the key for each of these: %@. It runs %@. Give the others another key."
+          }
+        }
+      }
+    },
+    "%@ is the same for every colour of a theme. Write it inside \"base\". It was skipped." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the same for every colour of a theme. Write it inside \"base\". It was skipped."
+          }
+        }
+      }
+    },
+    "%@ must be %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ must be %@."
+          }
+        }
+      }
+    },
+    "%@ must be a group in curly brackets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ must be a group in curly brackets."
+          }
+        }
+      }
+    },
+    "%@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on %@"
+          }
+        }
+      }
+    },
+    "%@'s own fonts are missing from the app or were refused." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s own fonts are missing from the app or were refused."
+          }
+        }
+      }
+    },
+    "%@'s own tokens file is missing from the app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s own tokens file is missing from the app."
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        }
+      }
+    },
+    "%lld columns" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld column"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld columns"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%lld points" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld point"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld points"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld results" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld rows" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld row"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rows"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A colon is expected after the name %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A colon is expected after the name %@."
+          }
+        }
+      }
+    },
+    "A comma or a closing bracket is expected here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A comma or a closing bracket is expected here."
+          }
+        }
+      }
+    },
+    "A dialog opens only while a press or a key of the user is handled. This one was not shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A dialog opens only while a press or a key of the user is handled. This one was not shown."
+          }
+        }
+      }
+    },
+    "A mover of a part of the app's own stands in a box that is no number or has no end: it is not drawn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A mover of a part of the app's own stands in a box that is no number or has no end: it is not drawn."
+          }
+        }
+      }
+    },
+    "A name in quotes is expected here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A name in quotes is expected here."
+          }
+        }
+      }
+    },
+    "A number is not written as JSON allows." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A number is not written as JSON allows."
+          }
+        }
+      }
+    },
+    "A panel id is given twice in one workspace. The first one is used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A panel id is given twice in one workspace. The first one is used."
+          }
+        }
+      }
+    },
+    "A part of the app's own asked for a size that is no number, has no end or is over 1,000,000,000 points: it is given none." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A part of the app's own asked for a size that is no number, has no end or is over 1,000,000,000 points: it is given none."
+          }
+        }
+      }
+    },
+    "A text in quotes holds a character that is not allowed there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text in quotes holds a character that is not allowed there."
+          }
+        }
+      }
+    },
+    "A text in quotes is not closed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text in quotes is not closed."
+          }
+        }
+      }
+    },
+    "A text in quotes is too long." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text in quotes is too long."
+          }
+        }
+      }
+    },
+    "A theme named %@ is there already. Give this one another name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A theme named %@ is there already. Give this one another name."
+          }
+        }
+      }
+    },
+    "A tool window does not go to full screen. Go to full screen from the main window, and this one floats over it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tool window does not go to full screen. Go to full screen from the main window, and this one floats over it."
+          }
+        }
+      }
+    },
+    "A value is missing or is not written as JSON." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A value is missing or is not written as JSON."
+          }
+        }
+      }
+    },
+    "A window worked by the test driver shows no file panel, so no set is exported or imported here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window worked by the test driver shows no file panel, so no set is exported or imported here."
+          }
+        }
+      }
+    },
+    "A window worked by the test driver stays out of sight, so it does not go to full screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A window worked by the test driver stays out of sight, so it does not go to full screen."
+          }
+        }
+      }
+    },
+    "A workspace holds panels, tabs and splits of them. Another part in it is not shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A workspace holds panels, tabs and splits of them. Another part in it is not shown."
+          }
+        }
+      }
+    },
+    "About %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@"
+          }
+        }
+      }
+    },
+    "Above" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above"
+          }
+        }
+      }
+    },
+    "All Panels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Panels"
+          }
+        }
+      }
+    },
+    "An empty area takes dragged rows and has no button: a drag is never the only way. Give the area a button that does the same." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An empty area takes dragged rows and has no button: a drag is never the only way. Give the area a button that does the same."
+          }
+        }
+      }
+    },
+    "An undo step holds a value of another kind than the value it belongs to. The step changes nothing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An undo step holds a value of another kind than the value it belongs to. The step changes nothing."
+          }
+        }
+      }
+    },
+    "Arrangement %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrangement %lld"
+          }
+        }
+      }
+    },
+    "As a Tab With" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As a Tab With"
+          }
+        }
+      }
+    },
+    "Below" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below"
+          }
+        }
+      }
+    },
+    "Between %@ and %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between %@ and %@"
+          }
+        }
+      }
+    },
+    "Bring All to Front" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring All to Front"
+          }
+        }
+      }
+    },
+    "Brings this panel to the front. Drag it away to make it stand alone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brings this panel to the front. Drag it away to make it stand alone."
+          }
+        }
+      }
+    },
+    "Change shortcut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change shortcut"
+          }
+        }
+      }
+    },
+    "Check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
+    "Check: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check: %@"
+          }
+        }
+      }
+    },
+    "Chooses the set of keys in use." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chooses the set of keys in use."
+          }
+        }
+      }
+    },
+    "Clashes with" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clashes with"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "Clear the search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the search"
+          }
+        }
+      }
+    },
+    "Click or press space, then press the new keys." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click or press space, then press the new keys."
+          }
+        }
+      }
+    },
+    "Click to sort by this column. Drag to move it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to sort by this column. Drag to move it."
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "Close Window" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Window"
+          }
+        }
+      }
+    },
+    "Colour picker…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour picker…"
+          }
+        }
+      }
+    },
+    "Columns" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Columns"
+          }
+        }
+      }
+    },
+    "Command" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        }
+      }
+    },
+    "Command Search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Search"
+          }
+        }
+      }
+    },
+    "Commands" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commands"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "Cut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut"
+          }
+        }
+      }
+    },
+    "Day theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day theme"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "Dialog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dialog"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "Dock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock"
+          }
+        }
+      }
+    },
+    "Drag the title to move the panel. A right click opens its menu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the title to move the panel. A right click opens its menu."
+          }
+        }
+      }
+    },
+    "Drag to change the width of this column." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to change the width of this column."
+          }
+        }
+      }
+    },
+    "Drag to give one side more room. A double click gives the first sizes back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to give one side more room. A double click gives the first sizes back."
+          }
+        }
+      }
+    },
+    "Drag to move this column." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to move this column."
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Edit cell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit cell"
+          }
+        }
+      }
+    },
+    "Enter or Exit Full Screen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter or Exit Full Screen"
+          }
+        }
+      }
+    },
+    "Export…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export…"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "Finds a command by its name and runs it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds a command by its name and runs it."
+          }
+        }
+      }
+    },
+    "Float" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Float"
+          }
+        }
+      }
+    },
+    "Fold %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold %@"
+          }
+        }
+      }
+    },
+    "Fold or Unfold the Panel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold or Unfold the Panel"
+          }
+        }
+      }
+    },
+    "Folds the panel the keyboard is in, or unfolds it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folds the panel the keyboard is in, or unfolds it."
+          }
+        }
+      }
+    },
+    "Folds the panel to its title bar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folds the panel to its title bar."
+          }
+        }
+      }
+    },
+    "Follow the system" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow the system"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group"
+          }
+        }
+      }
+    },
+    "Help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        }
+      }
+    },
+    "Hide %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide %@"
+          }
+        }
+      }
+    },
+    "Hide Others" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Others"
+          }
+        }
+      }
+    },
+    "Hide names" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide names"
+          }
+        }
+      }
+    },
+    "Import…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import…"
+          }
+        }
+      }
+    },
+    "Keep the old one" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the old one"
+          }
+        }
+      }
+    },
+    "Key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key"
+          }
+        }
+      }
+    },
+    "Key for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key for %@"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        }
+      }
+    },
+    "Left Of" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left Of"
+          }
+        }
+      }
+    },
+    "Let go to float it in a window of its own." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to float it in a window of its own."
+          }
+        }
+      }
+    },
+    "Let go to keep the column here. Escape puts it back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to keep the column here. Escape puts it back."
+          }
+        }
+      }
+    },
+    "Let go to keep these sizes. Escape gives the old ones back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to keep these sizes. Escape gives the old ones back."
+          }
+        }
+      }
+    },
+    "Let go to keep this width. Escape gives the old one back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to keep this width. Escape gives the old one back."
+          }
+        }
+      }
+    },
+    "Let go to leave it where it is." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to leave it where it is."
+          }
+        }
+      }
+    },
+    "Let go to move the row here. Escape leaves it where it was." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to move the row here. Escape leaves it where it was."
+          }
+        }
+      }
+    },
+    "Let go to put it above %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it above %@."
+          }
+        }
+      }
+    },
+    "Let go to put it above all panels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it above all panels."
+          }
+        }
+      }
+    },
+    "Let go to put it below %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it below %@."
+          }
+        }
+      }
+    },
+    "Let go to put it below all panels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it below all panels."
+          }
+        }
+      }
+    },
+    "Let go to put it left of %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it left of %@."
+          }
+        }
+      }
+    },
+    "Let go to put it left of all panels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it left of all panels."
+          }
+        }
+      }
+    },
+    "Let go to put it right of %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it right of %@."
+          }
+        }
+      }
+    },
+    "Let go to put it right of all panels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to put it right of all panels."
+          }
+        }
+      }
+    },
+    "Let go to stack it on %@ as a tab." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let go to stack it on %@ as a tab."
+          }
+        }
+      }
+    },
+    "Lists the places the panel with the keyboard can go." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lists the places the panel with the keyboard can go."
+          }
+        }
+      }
+    },
+    "Look" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look"
+          }
+        }
+      }
+    },
+    "Menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu"
+          }
+        }
+      }
+    },
+    "Minimise" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimise"
+          }
+        }
+      }
+    },
+    "More contrast" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More contrast"
+          }
+        }
+      }
+    },
+    "More lines of the shortcut set %@ were not used as written. Notes not shown: %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More lines of the shortcut set %@ were not used as written. Notes not shown: %lld."
+          }
+        }
+      }
+    },
+    "Move Down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Down"
+          }
+        }
+      }
+    },
+    "Move To" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move To"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Up"
+          }
+        }
+      }
+    },
+    "Move rows" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move rows"
+          }
+        }
+      }
+    },
+    "Move the Panel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the Panel"
+          }
+        }
+      }
+    },
+    "Moved to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved to %@"
+          }
+        }
+      }
+    },
+    "Moves the keyboard to the title of the next panel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the keyboard to the title of the next panel."
+          }
+        }
+      }
+    },
+    "Moves the keyboard to the title of the panel before this one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the keyboard to the title of the panel before this one."
+          }
+        }
+      }
+    },
+    "Moves the selected rows of a list one place down." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the selected rows of a list one place down."
+          }
+        }
+      }
+    },
+    "Moves the selected rows of a list one place up." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the selected rows of a list one place up."
+          }
+        }
+      }
+    },
+    "Next Panel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Panel"
+          }
+        }
+      }
+    },
+    "Next Workspace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Workspace"
+          }
+        }
+      }
+    },
+    "Night theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night theme"
+          }
+        }
+      }
+    },
+    "No block was made: there is no theme named %@, or the scale is not above 0 or is over 1,000." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No block was made: there is no theme named %@, or the scale is not above 0 or is over 1,000."
+          }
+        }
+      }
+    },
+    "No command of the library has the id %@, so there is none to take away." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No command of the library has the id %@, so there is none to take away."
+          }
+        }
+      }
+    },
+    "No command of the library has the id %@. Nothing was renamed and no key was changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No command of the library has the id %@. Nothing was renamed and no key was changed."
+          }
+        }
+      }
+    },
+    "No commands match “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commands match “%@”"
+          }
+        }
+      }
+    },
+    "No panel is shown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No panel is shown"
+          }
+        }
+      }
+    },
+    "No tokens file gives a theme that the settings name: %@. It is left out." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tokens file gives a theme that the settings name: %@. It is left out."
+          }
+        }
+      }
+    },
+    "No tokens file gives a theme that the settings name: %@. The app wears its usual theme." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tokens file gives a theme that the settings name: %@. The app wears its usual theme."
+          }
+        }
+      }
+    },
+    "Note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
+    "Note: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note: %@"
+          }
+        }
+      }
+    },
+    "Nothing here yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here yet"
+          }
+        }
+      }
+    },
+    "Nothing to redo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to redo."
+          }
+        }
+      }
+    },
+    "Nothing to undo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to undo."
+          }
+        }
+      }
+    },
+    "Open the Menu for This" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Menu for This"
+          }
+        }
+      }
+    },
+    "Opens the menu of the part that has the keyboard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the menu of the part that has the keyboard."
+          }
+        }
+      }
+    },
+    "Opens the panel again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the panel again."
+          }
+        }
+      }
+    },
+    "Paste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        }
+      }
+    },
+    "Press the new keys" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the new keys"
+          }
+        }
+      }
+    },
+    "Previous Panel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Panel"
+          }
+        }
+      }
+    },
+    "Problem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem"
+          }
+        }
+      }
+    },
+    "Problem: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem: %@"
+          }
+        }
+      }
+    },
+    "Put the keyboard in a panel first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the keyboard in a panel first."
+          }
+        }
+      }
+    },
+    "Puts back the keys every command had at first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts back the keys every command had at first."
+          }
+        }
+      }
+    },
+    "Puts back the keys this command had at first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts back the keys this command had at first."
+          }
+        }
+      }
+    },
+    "Quit %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit %@"
+          }
+        }
+      }
+    },
+    "Reads a set of keys from a file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads a set of keys from a file."
+          }
+        }
+      }
+    },
+    "Redo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redo"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "Reset This Workspace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset This Workspace"
+          }
+        }
+      }
+    },
+    "Reset all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset all"
+          }
+        }
+      }
+    },
+    "Reset this key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset this key"
+          }
+        }
+      }
+    },
+    "Right Of" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right Of"
+          }
+        }
+      }
+    },
+    "Save This Arrangement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save This Arrangement"
+          }
+        }
+      }
+    },
+    "Saves this set of keys as a file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves this set of keys as a file."
+          }
+        }
+      }
+    },
+    "Search commands" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search commands"
+          }
+        }
+      }
+    },
+    "Search shortcuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search shortcuts"
+          }
+        }
+      }
+    },
+    "Second key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Second key"
+          }
+        }
+      }
+    },
+    "Second key for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Second key for %@"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
+          }
+        }
+      }
+    },
+    "Select a row that can move this way." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a row that can move this way."
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Settings…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        }
+      }
+    },
+    "Shortcut set" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut set"
+          }
+        }
+      }
+    },
+    "Shortcuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcuts"
+          }
+        }
+      }
+    },
+    "Show All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All"
+          }
+        }
+      }
+    },
+    "Show names" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show names"
+          }
+        }
+      }
+    },
+    "Shows the workspace after this one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the workspace after this one."
+          }
+        }
+      }
+    },
+    "Shows this workspace." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows this workspace."
+          }
+        }
+      }
+    },
+    "Some values of the settings file could not be read and are left out. They stand under: %@. The other settings are used. The file is kept as %@ when the settings are next saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some values of the settings file could not be read and are left out. They stand under: %@. The other settings are used. The file is kept as %@ when the settings are next saved."
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Switch Theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch Theme"
+          }
+        }
+      }
+    },
+    "Take it over" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take it over"
+          }
+        }
+      }
+    },
+    "Text size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text size"
+          }
+        }
+      }
+    },
+    "The app asks for the theme %@, which no tokens file gives. It wears its usual theme." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app asks for the theme %@, which no tokens file gives. It wears its usual theme."
+          }
+        }
+      }
+    },
+    "The base group" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The base group"
+          }
+        }
+      }
+    },
+    "The block was not drawn: the processor cannot write its texture. Give a two-dimensional texture of one sample, in shared storage and not only for drawing to the screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The block was not drawn: the processor cannot write its texture. Give a two-dimensional texture of one sample, in shared storage and not only for drawing to the screen."
+          }
+        }
+      }
+    },
+    "The button %@ has a running value and no stop, so while it reads stop a press does nothing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The button %@ has a running value and no stop, so while it reads stop a press does nothing."
+          }
+        }
+      }
+    },
+    "The command id %@ is given twice. The first one is used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The command id %@ is given twice. The first one is used."
+          }
+        }
+      }
+    },
+    "The file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file"
+          }
+        }
+      }
+    },
+    "The file could not be read. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be read. %@"
+          }
+        }
+      }
+    },
+    "The file does not say its format. Add \"format\": 1." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file does not say its format. Add \"format\": 1."
+          }
+        }
+      }
+    },
+    "The file holds no theme. Add one under \"themes\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file holds no theme. Add one under \"themes\"."
+          }
+        }
+      }
+    },
+    "The file is not a shortcut set. Choose a file that was exported here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is not a shortcut set. Choose a file that was exported here."
+          }
+        }
+      }
+    },
+    "The file is too large to be a shortcut set. Choose a file that was exported here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is too large to be a shortcut set. Choose a file that was exported here."
+          }
+        }
+      }
+    },
+    "The file is too large to be a tokens file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is too large to be a tokens file."
+          }
+        }
+      }
+    },
+    "The file must hold one group in curly brackets." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file must hold one group in curly brackets."
+          }
+        }
+      }
+    },
+    "The file nests its content too deep to be a tokens file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file nests its content too deep to be a tokens file."
+          }
+        }
+      }
+    },
+    "The keys of %@ are as they were before you changed them. Undo brings yours back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The keys of %@ are as they were before you changed them. Undo brings yours back."
+          }
+        }
+      }
+    },
+    "The list of keys that macOS keeps for itself could not be read. A key of this set that is on it will not work." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list of keys that macOS keeps for itself could not be read. A key of this set that is on it will not work."
+          }
+        }
+      }
+    },
+    "The name %@ is given twice. Keep one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name %@ is given twice. Keep one."
+          }
+        }
+      }
+    },
+    "The name %@ is not known and was skipped." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name %@ is not known and was skipped."
+          }
+        }
+      }
+    },
+    "The parent theme %@ is not known." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The parent theme %@ is not known."
+          }
+        }
+      }
+    },
+    "The part %@ names itself as its body. Name the parts it is made of." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The part %@ names itself as its body. Name the parts it is made of."
+          }
+        }
+      }
+    },
+    "The part that has the keyboard has no use for it now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The part that has the keyboard has no use for it now."
+          }
+        }
+      }
+    },
+    "The selected place %lld is before the first row, so no row is selected. Use nil for no row." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected place %lld is before the first row, so no row is selected. Use nil for no row."
+          }
+        }
+      }
+    },
+    "The settings ask for text size %lld. The theme has sizes 0 to %lld, so the nearest one is used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings ask for text size %lld. The theme has sizes 0 to %lld, so the nearest one is used."
+          }
+        }
+      }
+    },
+    "The settings could not be saved. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings could not be saved. %@"
+          }
+        }
+      }
+    },
+    "The settings file could not be read, so the app starts with its usual settings. The file is kept as %@ when the settings are next saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings file could not be read, so the app starts with its usual settings. The file is kept as %@ when the settings are next saved."
+          }
+        }
+      }
+    },
+    "The settings file was written by a newer version of this app. It is left as it is, and changes to the settings are not kept. Update the app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The settings file was written by a newer version of this app. It is left as it is, and changes to the settings are not kept. Update the app."
+          }
+        }
+      }
+    },
+    "The shortcut set %@ gives %@ more than two keys. The first two are used." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut set %@ gives %@ more than two keys. The first two are used."
+          }
+        }
+      }
+    },
+    "The shortcut set %@ holds a key that cannot be read: %@. That key is left out." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut set %@ holds a key that cannot be read: %@. That key is left out."
+          }
+        }
+      }
+    },
+    "The shortcut set %@ is in use." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut set %@ is in use."
+          }
+        }
+      }
+    },
+    "The shortcut set %@ was written by a newer version of the app. It is used as far as this version reads it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut set %@ was written by a newer version of the app. It is used as far as this version reads it."
+          }
+        }
+      }
+    },
+    "The shortcut set could not be saved. %@ Choose another folder and export it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut set could not be saved. %@ Choose another folder and export it again."
+          }
+        }
+      }
+    },
+    "The shortcut set was written by a newer version of the app. Update the app to use it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shortcut set was written by a newer version of the app. Update the app to use it."
+          }
+        }
+      }
+    },
+    "The system zooms only a window it resizes, and it does not resize a window worked by the test driver. Switch to a theme with the drawn frame to zoom it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The system zooms only a window it resizes, and it does not resize a window worked by the test driver. Switch to a theme with the drawn frame to zoom it."
+          }
+        }
+      }
+    },
+    "The theme %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The theme %@"
+          }
+        }
+      }
+    },
+    "The theme %@ has no token named %@ of this kind." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The theme %@ has no token named %@ of this kind."
+          }
+        }
+      }
+    },
+    "The theme %@ has too little contrast for %@. Choose another theme, or switch on more contrast." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The theme %@ has too little contrast for %@. Choose another theme, or switch on more contrast."
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        }
+      }
+    },
+    "Theme colours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme colours"
+          }
+        }
+      }
+    },
+    "There is more text after the end of the file's content. Remove it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is more text after the end of the file's content. Remove it."
+          }
+        }
+      }
+    },
+    "There is no room for another shortcut set, so this one was not imported." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no room for another shortcut set, so this one was not imported."
+          }
+        }
+      }
+    },
+    "They hold a name or a list that is too long for the settings file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They hold a name or a list that is too long for the settings file."
+          }
+        }
+      }
+    },
+    "This file has format %lld, which is newer than this version of %@ reads. Update the app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file has format %lld, which is newer than this version of %@ reads. Update the app."
+          }
+        }
+      }
+    },
+    "This is not a file that can be read as tokens. Choose a tokens file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a file that can be read as tokens. Choose a tokens file."
+          }
+        }
+      }
+    },
+    "This needs a colour. Type one as #c6ff00 or as 198, 255, 0." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This needs a colour. Type one as #c6ff00 or as 198, 255, 0."
+          }
+        }
+      }
+    },
+    "This needs a number from %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This needs a number from %@ to %@."
+          }
+        }
+      }
+    },
+    "This needs a number. Type one, or a sum such as 30+12." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This needs a number. Type one, or a sum such as 30+12."
+          }
+        }
+      }
+    },
+    "This window has no panels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This window has no panels."
+          }
+        }
+      }
+    },
+    "This window has no workspaces." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This window has no workspaces."
+          }
+        }
+      }
+    },
+    "Tick a panel to show it. Every hidden panel is listed here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick a panel to show it. Every hidden panel is listed here."
+          }
+        }
+      }
+    },
+    "Tick one in the layout menu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tick one in the layout menu."
+          }
+        }
+      }
+    },
+    "Tools" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools"
+          }
+        }
+      }
+    },
+    "Try another name or another key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try another name or another key."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "Undo Reset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo Reset"
+          }
+        }
+      }
+    },
+    "Unfold %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unfold %@"
+          }
+        }
+      }
+    },
+    "View" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        }
+      }
+    },
+    "Wears the next theme." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wears the next theme."
+          }
+        }
+      }
+    },
+    "Window" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window"
+          }
+        }
+      }
+    },
+    "Workspace %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspace %@"
+          }
+        }
+      }
+    },
+    "Workspaces holds workspaces. Another part in it is not shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workspaces holds workspaces. Another part in it is not shown."
+          }
+        }
+      }
+    },
+    "Yours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yours"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
+          }
+        }
+      }
+    },
+    "a colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a colour: #rrggbb, #rrggbbaa or rgba(r, g, b, a)"
+          }
+        }
+      }
+    },
+    "a list of four numbers above 0, up to %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a list of four numbers above 0, up to %lld"
+          }
+        }
+      }
+    },
+    "a number above 0, up to %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a number above 0, up to %lld"
+          }
+        }
+      }
+    },
+    "a number up to %lld, a text or a colour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a number up to %lld, a text or a colour"
+          }
+        }
+      }
+    },
+    "a number from 0 to %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a number from 0 to %lld"
+          }
+        }
+      }
+    },
+    "a plain name in quotes, at most %lld characters" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a plain name in quotes, at most %lld characters"
+          }
+        }
+      }
+    },
+    "a text in quotes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a text in quotes"
+          }
+        }
+      }
+    },
+    "a whole number, 1 or more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a whole number, 1 or more"
+          }
+        }
+      }
+    },
+    "apostrophe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "apostrophe"
+          }
+        }
+      }
+    },
+    "asterisk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "asterisk"
+          }
+        }
+      }
+    },
+    "area %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "area %lld"
+          }
+        }
+      }
+    },
+    "backslash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "backslash"
+          }
+        }
+      }
+    },
+    "column heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "column heading"
+          }
+        }
+      }
+    },
+    "comma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "comma"
+          }
+        }
+      }
+    },
+    "command" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "command"
+          }
+        }
+      }
+    },
+    "control" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "control"
+          }
+        }
+      }
+    },
+    "could not be shown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "could not be shown"
+          }
+        }
+      }
+    },
+    "delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "delete"
+          }
+        }
+      }
+    },
+    "down arrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "down arrow"
+          }
+        }
+      }
+    },
+    "end" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "end"
+          }
+        }
+      }
+    },
+    "enter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enter"
+          }
+        }
+      }
+    },
+    "equals" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "equals"
+          }
+        }
+      }
+    },
+    "escape" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escape"
+          }
+        }
+      }
+    },
+    "finished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finished"
+          }
+        }
+      }
+    },
+    "folded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "folded"
+          }
+        }
+      }
+    },
+    "forward delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "forward delete"
+          }
+        }
+      }
+    },
+    "full stop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "full stop"
+          }
+        }
+      }
+    },
+    "grave accent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "grave accent"
+          }
+        }
+      }
+    },
+    "hidden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hidden"
+          }
+        }
+      }
+    },
+    "home" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "home"
+          }
+        }
+      }
+    },
+    "left arrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left arrow"
+          }
+        }
+      }
+    },
+    "left bracket" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left bracket"
+          }
+        }
+      }
+    },
+    "level %lld, %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "level %lld, %lld of %lld"
+          }
+        }
+      }
+    },
+    "level %lld, collapsed, %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "level %lld, collapsed, %lld of %lld"
+          }
+        }
+      }
+    },
+    "level %lld, expanded, %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "level %lld, expanded, %lld of %lld"
+          }
+        }
+      }
+    },
+    "macOS keeps %@ for itself, so %@ does not have it. Choose another key for it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS keeps %@ for itself, so %@ does not have it. Choose another key for it."
+          }
+        }
+      }
+    },
+    "macOS keeps %@ for itself. Choose another key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS keeps %@ for itself. Choose another key."
+          }
+        }
+      }
+    },
+    "macOS keeps the key that opens a menu for itself. Choose another key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS keeps the key that opens a menu for itself. Choose another key."
+          }
+        }
+      }
+    },
+    "minus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minus"
+          }
+        }
+      }
+    },
+    "mixed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mixed"
+          }
+        }
+      }
+    },
+    "none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        }
+      }
+    },
+    "not selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not selected"
+          }
+        }
+      }
+    },
+    "not ticked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not ticked"
+          }
+        }
+      }
+    },
+    "off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "off"
+          }
+        }
+      }
+    },
+    "on" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "on"
+          }
+        }
+      }
+    },
+    "option" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "option"
+          }
+        }
+      }
+    },
+    "page down" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "page down"
+          }
+        }
+      }
+    },
+    "page up" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "page up"
+          }
+        }
+      }
+    },
+    "paused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paused"
+          }
+        }
+      }
+    },
+    "plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plus"
+          }
+        }
+      }
+    },
+    "progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "progress"
+          }
+        }
+      }
+    },
+    "red %lld, green %lld, blue %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "red %lld, green %lld, blue %lld"
+          }
+        }
+      }
+    },
+    "red %lld, green %lld, blue %lld, opacity %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "red %lld, green %lld, blue %lld, opacity %@"
+          }
+        }
+      }
+    },
+    "return" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "return"
+          }
+        }
+      }
+    },
+    "right arrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "right arrow"
+          }
+        }
+      }
+    },
+    "right bracket" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "right bracket"
+          }
+        }
+      }
+    },
+    "row %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "row %lld of %lld"
+          }
+        }
+      }
+    },
+    "selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "selected"
+          }
+        }
+      }
+    },
+    "semicolon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "semicolon"
+          }
+        }
+      }
+    },
+    "shift" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shift"
+          }
+        }
+      }
+    },
+    "shown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shown"
+          }
+        }
+      }
+    },
+    "slash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slash"
+          }
+        }
+      }
+    },
+    "sorted ascending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sorted ascending"
+          }
+        }
+      }
+    },
+    "sorted descending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sorted descending"
+          }
+        }
+      }
+    },
+    "space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "space"
+          }
+        }
+      }
+    },
+    "tab" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tab"
+          }
+        }
+      }
+    },
+    "ticked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ticked"
+          }
+        }
+      }
+    },
+    "too little contrast in %lld colour pairs" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "too little contrast in %lld colour pair"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "too little contrast in %lld colour pairs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "up arrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up arrow"
+          }
+        }
+      }
+    },
+    "working" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "working"
+          }
+        }
+      }
+    },
+    "written as cubic-bezier(x1, y1, x2, y2), with x1 and x2 from 0 to 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "written as cubic-bezier(x1, y1, x2, y2), with x1 and x2 from 0 to 1"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,143 @@
+import Foundation
+
+/// An app: one per program. Mullion starts it, builds the menu bar, and quits when the last window closes
+/// (spec section 4).
+///
+/// ```swift
+/// import Mullion
+///
+/// @main
+/// struct Hello: App {
+///     var window: Window {
+///         Window("hello", width: 360) {
+///             Rule()
+///         }
+///     }
+/// }
+/// ```
+///
+/// The app wears a theme, follows the system's dark or light setting unless it says otherwise, and keeps its
+/// settings in one readable text file in the user's own folder for app data.
+///
+/// An app with commands, rows of its own in command search, a shipped shortcut set and a second window that
+/// is open while a value says so:
+///
+/// ```swift
+/// @main
+/// struct Tasks: App {
+///     let inspecting = Value(false)
+///     var window: Window { Window("tasks") { Button(command: "task.add") } }
+///     var windows: [Window] {
+///         [Window("inspector", kind: .tool, shown: inspecting) { Text("nothing selected") }]
+///     }
+///     var commands: [Command] {
+///         [Command("task.add", name: "add task", key: .command("n")) { add() }]
+///     }
+///     var searchRows: [SearchRow] { [SearchRow("Adding a task", group: "Help") { openHelp() }] }
+///     var shortcutSets: [ShortcutSet] { [ShortcutSet("Left hand", keys: ["task.add": [Key("a")]])] }
+///     var quitsWithLastWindow: Bool { false }
+/// }
+/// ```
+///
+/// Cost: an app with one empty window stays inside 24 MB, reaches its first frame inside 200 ms, and uses no
+/// processor time while nothing changes (spec section 15).
+@MainActor public protocol App {
+    /// An app is made once, by `main()`.
+    init()
+
+    /// The first window.
+    var window: Window { get }
+
+    /// The app's further windows (spec section 4, "Several windows"). One that has a `shown` value is open
+    /// while it reads true; one without is open from the start. They share the theme and the commands.
+    var windows: [Window] { get }
+
+    /// Whether the app quits when its last window closes. An app that says false stays in the Dock, and a
+    /// click on its icon opens its first window again.
+    var quitsWithLastWindow: Bool { get }
+
+    /// The tokens and themes the app can wear. Mullion's own, unless the app lays its own files over them.
+    var tokens: TokenSet { get throws }
+
+    /// The theme the app starts with, until the user chooses another. It follows the system unless named.
+    var theme: ThemeChoice { get }
+
+    /// Where the app's strings table is (spec section 10): the bundle that holds its `Localizable` table.
+    /// An app built as a Swift package names `.module` here.
+    var words: Bundle { get }
+
+    /// Whether the app keeps settings between runs: the theme, the text size, and where each window was.
+    var settings: Bool { get }
+
+    /// `.builtIn`, or `.own` for an app that keeps its own history (spec section 6).
+    var undo: Undo { get }
+
+    /// The app's commands (spec section 7): each gives the menu bar a line, and buttons, command search and
+    /// the shortcuts editor take their names and keys from them. Mullion's own commands, such as undo and
+    /// quit, are there without being listed.
+    var commands: [Command] { get }
+
+    /// Rows the app adds to command search, under the commands: help pages, recent projects. They are asked
+    /// for each time command search opens.
+    var searchRows: [SearchRow] { get }
+
+    /// The shortcut sets the app ships, beside the commands' own keys (spec section 7). The user chooses one
+    /// in the shortcuts editor.
+    var shortcutSets: [ShortcutSet] { get }
+
+    /// Told of a mistake in the app's code that a release build found and carried on from (spec section 16):
+    /// two commands with one id, a token no file gave. A debug build stops on it instead, at the line. The
+    /// message names the mistake and where it was found; it is also written to the error output. Told on the
+    /// main thread, from the app's start on, and once for each message, however often it is found.
+    ///
+    /// ```swift
+    /// func mistake(_ message: String) { log.append(message) }
+    /// ```
+    ///
+    /// Cost: nothing until a mistake is found; then one line and one call for each new message.
+    func mistake(_ message: String)
+}
+
+extension App {
+    /// Mullion's own tokens and its four themes.
+    public var tokens: TokenSet { get throws { try TokenSet.bundled() } }
+
+    /// Follows the system, with `light` by day and `dark` by night.
+    public var theme: ThemeChoice { .followSystem() }
+
+    /// The app's own bundle.
+    public var words: Bundle { .main }
+
+    /// Settings are kept.
+    public var settings: Bool { true }
+
+    /// Mullion notes what each command changes and puts it back.
+    public var undo: Undo { .builtIn }
+
+    /// No commands of its own: the library's, such as undo and quit, are there all the same.
+    public var commands: [Command] { [] }
+
+    /// No further window.
+    public var windows: [Window] { [] }
+
+    /// It quits with its last window.
+    public var quitsWithLastWindow: Bool { true }
+
+    /// No rows of its own.
+    public var searchRows: [SearchRow] { [] }
+
+    /// No sets beside the commands' own keys.
+    public var shortcutSets: [ShortcutSet] { [] }
+
+    /// Does nothing more: the message is on the error output already.
+    ///
+    /// ```swift
+    /// struct Tasks: App { var window: Window { Window("tasks") { Text("no tasks") } } }   // no mistake(_:) of its own
+    /// ```
+    ///
+    /// Cost: nothing.
+    public func mistake(_ message: String) {}
+
+    /// Starts the app. `@main` on the app's type calls it. It does not return: the program ends when the app quits.
+    public static func main() { Program.run(Self()) }
+}

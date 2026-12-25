@@ -1,0 +1,106 @@
+import AppKit
+
+/// A view of the system's in a box of the layout, for content Mullion cannot draw: a video frame from the
+/// graphics card (spec section 11).
+///
+/// ```swift
+/// Hosted("program viewer", view: videoView)
+///     .width(.fill)
+///     .height(.fill)
+/// ```
+///
+/// Mullion gives the view its box and keeps it in the focus order when the view takes the keyboard. What
+/// Mullion draws over the box, as a menu, lies over the view. The app names it for the screen reader.
+///
+/// Cost: one node and the view. Mullion draws nothing in the box.
+public struct Hosted: BuiltIn {
+    let name: String
+    let view: NSView
+
+    /// - Parameters:
+    ///   - name: what a screen reader calls the view.
+    ///   - view: the view. It asks for the size the system says fits it; give it a width and a height.
+    public init(_ name: String, view: NSView) {
+        self.name = name
+        self.view = view
+    }
+
+    func node() -> Node { HostedNode(self) }
+}
+
+@MainActor final class HostedNode: Node {
+    /// Its view lies under the window's grid, and shows through a hole in it.
+    override var drawsByView: Bool { true }
+
+    private let hosted: Hosted
+    private let cut = CALayer()
+
+    init(_ hosted: Hosted) {
+        self.hosted = hosted
+        super.init()
+        hosted.view.setAccessibilityLabel(hosted.name)
+        // A view of no kind of its own, as a plain one, is told as an area of that name, which is not turned off.
+        if [nil, .unknown].contains(hosted.view.accessibilityRole()) {
+            hosted.view.setAccessibilityElement(true)
+            hosted.view.setAccessibilityRole(.group)
+            hosted.view.setAccessibilityEnabled(true)
+        }
+        cut.backgroundColor = .black
+    }
+
+    override weak var surface: Surface? {
+        didSet {
+            guard surface !== oldValue else { return }
+            oldValue?.hosting.remove(hosted.view)
+            hosted.view.removeFromSuperview()
+            guard let surface else { return }
+            surface.hosting.add(hosted.view)
+            surface.addSubview(hosted.view)
+            hosted.view.wantsLayer = true
+            // Under the window's own layers: Mullion leaves a hole over the view, and what it draws there
+            // later, as a menu, lies over the view.
+            hosted.view.layer?.zPosition = -1
+            hosted.view.layer?.mask = cut
+        }
+    }
+
+    override var paints: Bool { true }
+    override var takesFocus: Bool { hosted.view.acceptsFirstResponder }
+    override var hostedView: AnyObject? { hosted.view }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        let fits = hosted.view.fittingSize
+        return Request(least: .zero, wanted: CGSize(width: max(fits.width, 0), height: max(fits.height, 0)))
+    }
+
+    override func arrange(_ pass: LayoutPass) {
+        hosted.view.frame = frame
+        // What a scrolled area cuts off of the box is cut off of the view.
+        let shows = frame.intersection(pass.view)
+        hosted.view.isHidden = shows.isEmpty
+        // A view that is not flipped counts up from its bottom edge, and so does its layer.
+        let y = hosted.view.isFlipped ? shows.minY - frame.minY : frame.maxY - shows.maxY
+        cut.frame =
+            shows.isEmpty ? .zero : CGRect(x: shows.minX - frame.minX, y: y, width: shows.width, height: shows.height)
+    }
+
+    override func draw(_ painter: Painter) {
+        let whole = CGRect(origin: .zero, size: frame.size)
+        painter.clear(whole)
+        // In a picture of the window the view hands over its own frame, laid in at its box.
+        if surface?.isPictured == true, let layer = hosted.view.layer {
+            painter.lay(layer, flipped: hosted.view.isFlipped, in: whole)
+        }
+    }
+
+    // A click in the view gives it the keyboard by the system's own rules: the surface hears it and moves its
+    // focus here.
+    override func focusChanged() {
+        guard let surface, let window = surface.window else { return }
+        if surface.focused === self {
+            window.makeFirstResponder(hosted.view)
+        } else if let view = window.firstResponder as? NSView, view.isDescendant(of: hosted.view) {
+            window.makeFirstResponder(surface)
+        }
+    }
+}

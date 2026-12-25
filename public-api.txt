@@ -1,0 +1,475 @@
+Align.center: case center
+Align.end: case end
+Align.start: case start
+Align: enum Align
+App.commands: @MainActor var commands: [Command] { get }
+App.commands: @MainActor var commands: [Command] { get }
+App.init(): @MainActor init()
+App.main(): @MainActor static func main()
+App.mistake(_:): @MainActor func mistake(_ message: String)
+App.mistake(_:): @MainActor func mistake(_ message: String)
+App.quitsWithLastWindow: @MainActor var quitsWithLastWindow: Bool { get }
+App.quitsWithLastWindow: @MainActor var quitsWithLastWindow: Bool { get }
+App.searchRows: @MainActor var searchRows: [SearchRow] { get }
+App.searchRows: @MainActor var searchRows: [SearchRow] { get }
+App.settings: @MainActor var settings: Bool { get }
+App.settings: @MainActor var settings: Bool { get }
+App.shortcutSets: @MainActor var shortcutSets: [ShortcutSet] { get }
+App.shortcutSets: @MainActor var shortcutSets: [ShortcutSet] { get }
+App.theme: @MainActor var theme: ThemeChoice { get }
+App.theme: @MainActor var theme: ThemeChoice { get }
+App.tokens: @MainActor var tokens: TokenSet { get throws }
+App.tokens: @MainActor var tokens: TokenSet { get throws }
+App.undo: @MainActor var undo: Undo { get }
+App.undo: @MainActor var undo: Undo { get }
+App.window: @MainActor var window: Window { get }
+App.windows: @MainActor var windows: [Window] { get }
+App.windows: @MainActor var windows: [Window] { get }
+App.words: @MainActor var words: Bundle { get }
+App.words: @MainActor var words: Bundle { get }
+App: @MainActor protocol App
+Area.init(_:share:smallest:folds:_:): @MainActor init(_ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false, @Parts _ parts: () -> [any Part])
+Area: @MainActor struct Area
+Axis.across: case across
+Axis.down: case down
+Axis: enum Axis
+Block.draw(at:into:): func draw(at time: Double, into target: CVPixelBuffer) -> Bool
+Block.draw(at:into:): func draw(at time: Double, into target: any MTLTexture) -> Bool
+Block.init(from:): init(from keys: [(at: Double, block: Block)])
+Block.init(theme:scale:clear:moreContrast:tokens:_:): @MainActor init(theme: String, scale: Double = 1, clear: Bool = false, moreContrast: Bool = false, tokens: TokenSet? = nil, @Parts _ parts: () -> [any Part])
+Block.init(theme:scale:clear:moreContrast:tokens:_:): @MainActor init(theme: String, scale: Double = 1, clear: Bool = false, moreContrast: Bool = false, tokens: TokenSet? = nil, _ window: () -> Window)
+Block.pixels: var pixels: (width: Int, height: Int) { get }
+Block.size: var size: CGSize { get }
+Block: struct Block
+Button.Style.bare: case bare
+Button.Style.main: case main
+Button.Style.plain: case plain
+Button.Style: enum Style
+Button.init(_:style:icon:key:when:running:stop:action:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stop: (@MainActor @Sendable () -> Void)? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Button.init(_:style:icon:menu:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
+Button.init(command:style:icon:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil)
+Button: @MainActor struct Button
+CellEdit.init(text:take:): init(text: @escaping @MainActor @Sendable (T) -> String, take: @escaping @MainActor @Sendable (T, String) -> T?)
+CellEdit: struct CellEdit<T>
+Choice.Shape.list: case list
+Choice.Shape.row: case row
+Choice.Shape: enum Shape
+Choice.init(_:options:selected:shape:mixed:when:hints:): @MainActor init(_ name: String, options: [String], selected: Value<Int>, shape: Choice.Shape = .row, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, hints: [String] = [])
+Choice.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+Choice: @MainActor struct Choice
+Color.alpha: var alpha: Double
+Color.blue: var blue: Double
+Color.contrast(with:): func contrast(with other: Color) -> Double
+Color.green: var green: Double
+Color.init(red:green:blue:alpha:): init(red: Double, green: Double, blue: Double, alpha: Double = 1)
+Color.over(_:): func over(_ surface: Color) -> Color
+Color.red: var red: Double
+Color: struct Color
+ColorField.Pick.color(in:): func color(in theme: Theme) -> Color
+ColorField.Pick.fixed(_:): case fixed(Color)
+ColorField.Pick.token(_:): case token(Token<Color>)
+ColorField.Pick: enum Pick
+ColorField.init(_:color:tokens:mixed:when:): @MainActor init(_ label: String, color: Value<ColorField.Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+ColorField: @MainActor struct ColorField
+Column.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .start, @Parts _ parts: () -> [any Part])
+Column: @MainActor struct Column
+Command.each(_:_:): @MainActor static func each<T>(_ rows: ListValue<T>, _ make: @escaping @MainActor @Sendable (T) -> Command) -> [Command] where T : Equatable
+Command.init(_:name:key:keys:hint:offHint:when:on:group:icon:panel:action:): @MainActor init(_ id: String, name: String, key: Key? = nil, keys: [Key] = [], hint: String = "", offHint: String = "", when enabled: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil, panel: String? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Command.remove(_:): @MainActor static func remove(_ id: String) -> Command
+Command.standard(_:name:keys:): @MainActor static func standard(_ id: String, name: String? = nil, keys: [Key]? = nil) -> Command
+Command: @MainActor struct Command
+ContrastFailure.background: let background: String
+ContrastFailure.floor: let floor: Double
+ContrastFailure.foreground: let foreground: String
+ContrastFailure.ratio: let ratio: Double
+ContrastFailure: struct ContrastFailure
+CustomPart.body: @MainActor var body: any Part { get }
+CustomPart.draw(_:in:): @MainActor func draw(_ painter: Painter, in size: CGSize)
+CustomPart.follows: @MainActor var follows: [Follow] { get }
+CustomPart.follows: @MainActor var follows: [Follow] { get }
+CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
+CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
+CustomPart.movers: @MainActor var movers: [Mover] { get }
+CustomPart.movers: @MainActor var movers: [Mover] { get }
+CustomPart.reader(in:_:): @MainActor func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
+CustomPart.size(in:_:): @MainActor func size(in room: CGSize, _ theme: Theme) -> CGSize
+CustomPart.take(_:in:_:): @MainActor func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool
+CustomPart.take(_:in:_:): @MainActor func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool
+CustomPart.takesKeys(in:_:): @MainActor func takesKeys(in size: CGSize, _ theme: Theme) -> Bool
+CustomPart.takesKeys(in:_:): @MainActor func takesKeys(in size: CGSize, _ theme: Theme) -> Bool
+CustomPart: @MainActor protocol CustomPart : Part
+Dialog.init(_:body:safe:act:destroys:shown:action:): @MainActor init(_ title: String, body: String, safe: String, act: String, destroys: Bool = false, shown: Value<Bool>, action: @escaping @MainActor @Sendable () -> Void)
+Dialog: @MainActor struct Dialog
+EmptyState.init(_:_:action:): @MainActor init(_ missing: String, _ toDo: String = "", @Parts action: () -> [any Part] = { [] })
+EmptyState.takesRows(hint:_:): @MainActor func takesRows(hint: String, _ take: @escaping @MainActor @Sendable (String, IndexSet) -> Void) -> EmptyState
+EmptyState: @MainActor struct EmptyState
+Follow.init(_:resizes:area:): @MainActor init<T>(_ reading: Reading<T>, resizes: Bool = false, area: (@MainActor @Sendable (CGSize, Theme) -> CGRect)? = nil)
+Follow: @MainActor struct Follow
+Grid.init(columns:_:): @MainActor init(columns: Int, @Parts _ cells: () -> [any Part])
+Grid: @MainActor struct Grid
+Heading.init(_:level:): @MainActor init(_ text: String, level: Int = 1)
+Heading: @MainActor struct Heading
+Hint.init(_:): @MainActor init(_ own: Reading<String>? = nil)
+Hint: @MainActor struct Hint
+Hosted.init(_:view:): @MainActor init(_ name: String, view: NSView)
+Hosted: @MainActor struct Hosted
+Icon.Name.add: case add
+Icon.Name.clear: case clear
+Icon.Name.close: case close
+Icon.Name.dash: case dash
+Icon.Name.file: case file
+Icon.Name.foldArrow: case foldArrow
+Icon.Name.foldArrowClosed: case foldArrowClosed
+Icon.Name.folder: case folder
+Icon.Name.hide: case hide
+Icon.Name.layout: case layout
+Icon.Name.lock: case lock
+Icon.Name.minimise: case minimise
+Icon.Name.more: case more
+Icon.Name.mute: case mute
+Icon.Name.noteMark: case noteMark
+Icon.Name.play: case play
+Icon.Name.problemMark: case problemMark
+Icon.Name.record: case record
+Icon.Name.remove: case remove
+Icon.Name.search: case search
+Icon.Name.stop: case stop
+Icon.Name.tick: case tick
+Icon.Name.warningMark: case warningMark
+Icon.Name.zoom: case zoom
+Icon.Name: enum Name
+Icon.init(_:rank:name:): @MainActor init(_ icon: Icon.Name, rank: Rank = .ink, name: String? = nil)
+Icon: @MainActor struct Icon
+Input.Phase.began: case began
+Input.Phase.changed: case changed
+Input.Phase.ended: case ended
+Input.Phase: enum Phase
+Input.Swipe.down: case down
+Input.Swipe.left: case left
+Input.Swipe.right: case right
+Input.Swipe.up: case up
+Input.Swipe: enum Swipe
+Input.cancel: case cancel
+Input.drag(to:held:): case drag(to: CGPoint, held: Key.Held)
+Input.key(_:): case key(Key)
+Input.magnify(by:at:phase:): case magnify(by: Double, at: CGPoint, phase: Input.Phase)
+Input.press(at:clicks:held:): case press(at: CGPoint, clicks: Int, held: Key.Held)
+Input.release(at:): case release(at: CGPoint)
+Input.scroll(by:phase:momentum:held:): case scroll(by: CGSize, phase: Input.Phase, momentum: Bool, held: Key.Held)
+Input.smartMagnify(at:): case smartMagnify(at: CGPoint)
+Input.swipe(_:): case swipe(Input.Swipe)
+Input: enum Input
+Key.Held.command: static let command: Key.Held
+Key.Held.control: static let control: Key.Held
+Key.Held.init(rawValue:): init(rawValue: UInt8)
+Key.Held.option: static let option: Key.Held
+Key.Held.rawValue: let rawValue: UInt8
+Key.Held.shift: static let shift: Key.Held
+Key.Held: struct Held
+Key.command(_:): static func command(_ character: Character) -> Key
+Key.delete: static let delete: Key
+Key.down: static let down: Key
+Key.end: static let end: Key
+Key.escape: static let escape: Key
+Key.forwardDelete: static let forwardDelete: Key
+Key.function(_:): static func function(_ number: Int) -> Key
+Key.holding(_:): func holding(_ more: Key.Held) -> Key
+Key.home: static let home: Key
+Key.init(_:_:): init(_ character: Character, _ held: Key.Held = [])
+Key.keypadEnter: static let keypadEnter: Key
+Key.left: static let left: Key
+Key.pageDown: static let pageDown: Key
+Key.pageUp: static let pageUp: Key
+Key.return: static let `return`: Key
+Key.right: static let right: Key
+Key.space: static let space: Key
+Key.tab: static let tab: Key
+Key.up: static let up: Key
+Key: struct Key
+KeyChip.init(_:): @MainActor init(_ key: Key)
+KeyChip.init(command:): @MainActor init(command id: String)
+KeyChip: @MainActor struct KeyChip
+KeyField.init(_:key:when:check:clash:): @MainActor init(_ name: String, key: Value<Key?>, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (Key) -> String?)? = nil, clash: (@MainActor @Sendable (Key) -> String?)? = nil)
+KeyField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+KeyField: @MainActor struct KeyField
+Link.init(_:when:action:): @MainActor init(_ name: String, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Link: @MainActor struct Link
+List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List: @MainActor struct List<T> where T : Equatable
+ListValue.append(_:): @MainActor func append(_ row: T)
+ListValue.count: @MainActor let count: Reading<Int>
+ListValue.init(_:undo:): @MainActor init(_ rows: [T] = [], undo: Bool = true)
+ListValue.insert(_:at:): @MainActor func insert(_ row: T, at place: Int)
+ListValue.remove(at:): @MainActor func remove(at place: Int)
+ListValue.replace(at:with:): @MainActor func replace(at place: Int, with row: T)
+ListValue.rows: @MainActor var rows: [T] { get }
+ListValue.set(_:): @MainActor func set(_ new: [T])
+ListValue: @MainActor final class ListValue<T> where T : Equatable
+Menu.Item.command(_:): case command(String)
+Menu.Item.divider: case divider
+Menu.Item.init(stringLiteral:): init(stringLiteral id: String)
+Menu.Item.submenu(_:_:): case submenu(String, [Menu.Item])
+Menu.Item: indirect enum Item
+Menu.init(_:): init(_ items: [Menu.Item])
+Menu: struct Menu
+Message.Kind.note: case note
+Message.Kind.problem: case problem
+Message.Kind.warning: case warning
+Message.Kind: enum Kind
+Message.init(_:_:dismissible:next:): @MainActor init(_ kind: Message.Kind, _ text: Reading<String>, dismissible: Bool = false, @Parts next: () -> [any Part] = { [] })
+Message.init(_:_:dismissible:next:): @MainActor init(_ kind: Message.Kind, _ text: String, dismissible: Bool = false, @Parts next: () -> [any Part] = { [] })
+Message: @MainActor struct Message
+Meter.init(_:level:range:warnFrom:badFrom:shows:speaks:): @MainActor init(_ name: String, level: Reading<Double>, range: ClosedRange<Double> = 0...1, warnFrom: Double? = nil, badFrom: Double? = nil, shows: (@MainActor @Sendable (Double) -> String)? = nil, speaks: (@MainActor @Sendable (Double) -> String)? = nil)
+Meter.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+Meter: @MainActor struct Meter
+Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escaping @MainActor @Sendable (T, CGSize, Theme) -> CGRect, draw: @escaping @MainActor @Sendable (Painter, CGSize) -> Void)
+Mover: @MainActor struct Mover
+NumberField.init(_:number:unit:unitSpoken:range:step:digits:mixed:when:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+NumberField: @MainActor struct NumberField
+Painter.area: @MainActor var area: CGRect { get }
+Painter.clipped(to:_:): @MainActor func clipped(to box: CGRect, _ draw: () -> Void)
+Painter.fill(_:_:): @MainActor func fill(_ box: CGRect, _ color: Token<Color>)
+Painter.fill(_:color:): @MainActor func fill(_ box: CGRect, color: Color)
+Painter.fitted(_:to:size:): @MainActor func fitted(_ text: String, to width: Double, size: Token<Double> = .textBody) -> String
+Painter.isRightToLeft: @MainActor var isRightToLeft: Bool { get }
+Painter.line(from:to:_:width:): @MainActor func line(from start: CGPoint, to end: CGPoint, _ color: Token<Color> = .ink, width: Token<Double> = .lineThin)
+Painter.lineHeight(_:): @MainActor func lineHeight(_ size: Token<Double> = .textBody) -> Double
+Painter.moved(by:scale:_:): @MainActor func moved(by offset: CGPoint, scale: Double = 1, _ draw: () -> Void)
+Painter.outline(_:_:width:): @MainActor func outline(_ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin)
+Painter.path(_:fill:line:width:): @MainActor func path(_ path: CGPath, fill: Token<Color>? = nil, line: Token<Color>? = nil, width: Token<Double> = .lineThin)
+Painter.picture(_:in:fit:): @MainActor func picture(_ image: CGImage, in box: CGRect, fit: Picture.Fit = .fit)
+Painter.rule(across:_:width:): @MainActor func rule(across box: CGRect, _ color: Token<Color> = .line, width: Token<Double> = .lineThin)
+Painter.text(_:at:size:_:face:bold:): @MainActor func text(_ text: String, at corner: CGPoint, size: Token<Double> = .textBody, _ color: Token<Color> = .ink, face: Text.Face = .mono, bold: Bool = false)
+Painter.theme: @MainActor let theme: Theme
+Painter.width(of:size:face:bold:): @MainActor func width(of text: String, size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> Double
+Painter: @MainActor struct Painter
+Panel.init(_:id:count:note:folded:smallest:help:_:actions:): @MainActor init(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
+Panel: @MainActor struct Panel
+Part.body: @MainActor var body: any Part { get }
+Part.height(_:): @MainActor func height(_ wish: Wish) -> any Part
+Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
+Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part
+Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
+Part.padding(_:): @MainActor func padding(_ space: Token<Double>) -> any Part
+Part.smallest(width:height:): @MainActor func smallest(width: Double? = nil, height: Double? = nil) -> any Part
+Part.width(_:): @MainActor func width(_ wish: Wish) -> any Part
+Part: @MainActor protocol Part
+Parts.buildArray(_:): static func buildArray(_ parts: [[any Part]]) -> [any Part]
+Parts.buildBlock(_:): static func buildBlock(_ parts: [any Part]...) -> [any Part]
+Parts.buildEither(first:): static func buildEither(first parts: [any Part]) -> [any Part]
+Parts.buildEither(second:): static func buildEither(second parts: [any Part]) -> [any Part]
+Parts.buildExpression(_:): static func buildExpression(_ part: any Part) -> [any Part]
+Parts.buildOptional(_:): static func buildOptional(_ parts: [any Part]?) -> [any Part]
+Parts: @resultBuilder enum Parts
+Picture.Fit.fill: case fill
+Picture.Fit.fit: case fit
+Picture.Fit.trueSize: case trueSize
+Picture.Fit: enum Fit
+Picture.init(_:fit:name:): @MainActor init(_ pixels: CGImage, fit: Picture.Fit = .fit, name: String? = nil)
+Picture.init(file:fit:name:): @MainActor init(file: URL, fit: Picture.Fit = .fit, name: String? = nil)
+Picture: @MainActor struct Picture
+Progress.init(done:note:paused:failed:): @MainActor init(done: Reading<Double?>, note: Reading<String>? = nil, paused: Reading<Bool>? = nil, failed: Reading<String?>? = nil)
+Progress: @MainActor struct Progress
+Rank.accent: case accent
+Rank.ink: case ink
+Rank.muted: case muted
+Rank: enum Rank
+ReaderItem.Role.button: case button
+ReaderItem.Role.group: case group
+ReaderItem.Role.picture: case picture
+ReaderItem.Role.slider(now:in:): case slider(now: Double, in: ClosedRange<Double>)
+ReaderItem.Role.text: case text
+ReaderItem.Role: enum Role
+ReaderItem.init(_:name:value:hint:box:items:focused:selected:press:adjust:): @MainActor init(_ role: ReaderItem.Role = .group, name: String, value: String = "", hint: String = "", box: CGRect? = nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, press: (@MainActor @Sendable () -> Void)? = nil, adjust: (@MainActor @Sendable (Int) -> Void)? = nil)
+ReaderItem: @MainActor struct ReaderItem
+Reading.map(_:): @MainActor func map<U>(_ work: @escaping @MainActor @Sendable (T) -> U) -> Reading<U> where U : Equatable
+Reading.value: @MainActor var value: T { get }
+Reading: @MainActor class Reading<T>
+Row.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .center, @Parts _ parts: () -> [any Part])
+Row: @MainActor struct Row
+Rule.init(): @MainActor init()
+Rule: @MainActor struct Rule
+Scheme.dark: case dark
+Scheme.init(rawValue:): init?(rawValue: String)
+Scheme.light: case light
+Scheme: enum Scheme
+Scroll.init(_:_:): @MainActor init(_ axis: Axis = .down, @Parts _ parts: () -> [any Part])
+Scroll: @MainActor struct Scroll
+SearchField.init(_:text:results:when:): @MainActor init(_ label: String, text: Value<String>, results: Reading<Int>? = nil, when enabled: Reading<Bool>? = nil)
+SearchField: @MainActor struct SearchField
+SearchRow.init(_:group:action:): @MainActor init(_ name: String, group: String, action: @escaping @MainActor @Sendable () -> Void)
+SearchRow: @MainActor struct SearchRow
+Select.init(_:options:selected:mixed:when:): @MainActor init(_ label: String, options: [String], selected: Value<Int>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+Select: @MainActor struct Select
+ShortcutSet.init(_:keys:): init(_ name: String, keys: [String : [Key]])
+ShortcutSet: struct ShortcutSet
+ShortcutsEditor.init(): @MainActor init()
+ShortcutsEditor: @MainActor struct ShortcutsEditor
+Slider.init(_:number:range:step:marks:default:mixed:when:shows:): @MainActor init(_ name: String, number: Value<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil, marks: [Double] = [], default usual: Double? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, shows: (@MainActor @Sendable (Double) -> String)? = nil)
+Slider.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+Slider: @MainActor struct Slider
+Spacer.init(): @MainActor init()
+Spacer: @MainActor struct Spacer
+Split.init(_:_:): @MainActor init(_ axis: Axis = .across, @Parts _ areas: () -> [any Part])
+Split: @MainActor struct Split
+Stack.init(_:): @MainActor init(@Parts _ parts: () -> [any Part])
+Stack: @MainActor struct Stack
+Switch.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+Switch: @MainActor struct Switch
+Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts empty: () -> [any Part] = { [] })
+Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, @Parts empty: () -> [any Part] = { [] })
+Table: @MainActor struct Table<T> where T : Equatable
+TableColumn.init(_:id:align:width:smallest:sorts:edit:cell:): init(_ title: String, id: String? = nil, align: Align = .start, width: Wish = .fill, smallest: Double? = nil, sorts: (@MainActor @Sendable (T, T) -> Bool)? = nil, edit: CellEdit<T>? = nil, @Parts cell: @escaping @MainActor @Sendable (T) -> [any Part])
+TableColumn: struct TableColumn<T>
+TableSort.ascending: var ascending: Bool
+TableSort.column: var column: String
+TableSort.init(_:ascending:): init(_ column: String, ascending: Bool = true)
+TableSort: struct TableSort
+Tabs.init(_:): @MainActor init(@Parts _ panels: () -> [any Part])
+Tabs: @MainActor struct Tabs
+Text.Cut.end: case end
+Text.Cut.middle: case middle
+Text.Cut: enum Cut
+Text.Face.mono: case mono
+Text.Face.prose: case prose
+Text.Face: enum Face
+Text.Lines.one: case one
+Text.Lines.wrap: case wrap
+Text.Lines: enum Lines
+Text.init(_:rank:size:face:lines:cut:verbatim:selectable:): @MainActor init(_ text: Reading<String>, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
+Text.init(_:rank:size:face:lines:cut:verbatim:selectable:): @MainActor init(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
+Text: @MainActor struct Text
+TextArea.init(_:text:placeholder:lines:commit:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextArea: @MainActor struct TextArea
+TextCase.asWritten: case asWritten
+TextCase.init(rawValue:): init?(rawValue: String)
+TextCase.lower: case lower
+TextCase: enum TextCase
+TextField.Commit.everyKey: case everyKey
+TextField.Commit.whenDone: case whenDone
+TextField.Commit: enum Commit
+TextField.init(_:text:placeholder:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextField: @MainActor struct TextField
+Theme.color(named:): func color(named name: String) -> Color?
+Theme.name: let name: String
+Theme.number(named:): func number(named name: String) -> Double?
+Theme.scheme: let scheme: Scheme
+Theme.subscript(_:_:_:): subscript(token: Token<Color>, file: StaticString = #fileID, line: UInt = #line) -> Color { get }
+Theme.subscript(_:_:_:): subscript(token: Token<Double>, file: StaticString = #fileID, line: UInt = #line) -> Double { get }
+Theme.subscript(_:_:_:): subscript(token: Token<String>, file: StaticString = #fileID, line: UInt = #line) -> String { get }
+Theme.text(named:): func text(named name: String) -> String?
+Theme.textCase: let textCase: TextCase
+Theme.windowFrame: let windowFrame: WindowFrame
+Theme: struct Theme
+ThemeChoice.followSystem(day:night:): case followSystem(day: String = "light", night: String = "dark")
+ThemeChoice.pinned(_:): case pinned(String)
+ThemeChoice: enum ThemeChoice
+ThemePicker.init(): @MainActor init()
+ThemePicker: @MainActor struct ThemePicker
+TickBox.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+TickBox: @MainActor struct TickBox
+ToggleButton.init(_:on:when:): @MainActor init(_ name: String, on: Value<Bool>, when enabled: Reading<Bool>? = nil)
+ToggleButton.init(command:): @MainActor init(command id: String)
+ToggleButton: @MainActor struct ToggleButton
+Token.accent: static var accent: Token<Color> { get }
+Token.bad: static var bad: Token<Color> { get }
+Token.bg: static var bg: Token<Color> { get }
+Token.card: static var card: Token<Color> { get }
+Token.edge: static var edge: Token<Color> { get }
+Token.focus: static var focus: Token<Color> { get }
+Token.fontMono: static var fontMono: Token<String> { get }
+Token.fontProse: static var fontProse: Token<String> { get }
+Token.headingPrefix: static var headingPrefix: Token<String> { get }
+Token.init(_:): init(_ name: String)
+Token.ink: static var ink: Token<Color> { get }
+Token.line: static var line: Token<Color> { get }
+Token.lineFocus: static var lineFocus: Token<Double> { get }
+Token.lineHeightFactor: static var lineHeightFactor: Token<Double> { get }
+Token.lineIcon: static var lineIcon: Token<Double> { get }
+Token.lineThin: static var lineThin: Token<Double> { get }
+Token.motionBase: static var motionBase: Token<Double> { get }
+Token.motionFast: static var motionFast: Token<Double> { get }
+Token.motionSlow: static var motionSlow: Token<Double> { get }
+Token.muted: static var muted: Token<Color> { get }
+Token.name: let name: String
+Token.off: static var off: Token<Color> { get }
+Token.onSolid: static var onSolid: Token<Color> { get }
+Token.radius: static var radius: Token<Double> { get }
+Token.raised: static var raised: Token<Color> { get }
+Token.sizeBar: static var sizeBar: Token<Double> { get }
+Token.sizeControl: static var sizeControl: Token<Double> { get }
+Token.sizeHead: static var sizeHead: Token<Double> { get }
+Token.sizeIcon: static var sizeIcon: Token<Double> { get }
+Token.sizeMain: static var sizeMain: Token<Double> { get }
+Token.sizeRow: static var sizeRow: Token<Double> { get }
+Token.sizeStatus: static var sizeStatus: Token<Double> { get }
+Token.sizeTarget: static var sizeTarget: Token<Double> { get }
+Token.sizeTick: static var sizeTick: Token<Double> { get }
+Token.solid: static var solid: Token<Color> { get }
+Token.space0: static var space0: Token<Double> { get }
+Token.space1: static var space1: Token<Double> { get }
+Token.space2: static var space2: Token<Double> { get }
+Token.space3: static var space3: Token<Double> { get }
+Token.space4: static var space4: Token<Double> { get }
+Token.space5: static var space5: Token<Double> { get }
+Token.space6: static var space6: Token<Double> { get }
+Token.space7: static var space7: Token<Double> { get }
+Token.space8: static var space8: Token<Double> { get }
+Token.space9: static var space9: Token<Double> { get }
+Token.textBody: static var textBody: Token<Double> { get }
+Token.textLarge: static var textLarge: Token<Double> { get }
+Token.textProse: static var textProse: Token<Double> { get }
+Token.textSmall: static var textSmall: Token<Double> { get }
+Token.textTitle: static var textTitle: Token<Double> { get }
+Token.tint: static var tint: Token<Color> { get }
+Token.track: static var track: Token<Color> { get }
+Token.warn: static var warn: Token<Color> { get }
+Token: struct Token<Value>
+TokenProblem.line: let line: Int?
+TokenProblem.message: let message: String
+TokenProblem: struct TokenProblem
+TokenSet.adding(appTokens:): func adding(appTokens data: Data) throws(TokenProblem) -> TokenSet
+TokenSet.adding(appTokensAt:): func adding(appTokensAt file: URL) throws(TokenProblem) -> TokenSet
+TokenSet.adding(theme:): func adding(theme data: Data) throws(TokenProblem) -> TokenSet
+TokenSet.adding(themeAt:): func adding(themeAt file: URL) throws(TokenProblem) -> TokenSet
+TokenSet.bundled(): static func bundled() throws(TokenProblem) -> TokenSet
+TokenSet.contrastFailures(in:): func contrastFailures(in name: String) -> [ContrastFailure]
+TokenSet.notes: var notes: [TokenProblem] { get }
+TokenSet.theme(_:moreContrast:): func theme(_ name: String, moreContrast: Bool = false) -> Theme?
+TokenSet.themeNames: var themeNames: [String] { get }
+TokenSet: struct TokenSet
+ToolStrip.init(_:selected:showsNames:_:): @MainActor init(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, _ axis: Axis = .down)
+ToolStrip: @MainActor struct ToolStrip
+Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<Set<T>>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<T?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+Tree: @MainActor struct Tree<T> where T : Hashable
+Undo.builtIn(steps:): static func builtIn(steps: Int) -> Undo
+Undo.builtIn: static let builtIn: Undo
+Undo.own: static let own: Undo
+Undo: struct Undo
+Value.init(_:undo:): @MainActor init(_ value: T, undo: Bool = true)
+Value.value: @MainActor override var value: T { get set }
+Value: @MainActor final class Value<T> where T : Equatable
+Window.Kind.main: case main
+Window.Kind.tool: case tool
+Window.Kind: enum Kind
+Window.Remember.byTitle: static let byTitle: Window.Remember
+Window.Remember.named(_:): static func named(_ name: String) -> Window.Remember
+Window.Remember.off: static let off: Window.Remember
+Window.Remember: struct Remember
+Window.init(_:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:_:bar:status:): @MainActor init(_ title: String, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
+Window: @MainActor struct Window
+WindowFrame.drawn: case drawn
+WindowFrame.init(rawValue:): init?(rawValue: String)
+WindowFrame.system: case system
+WindowFrame: enum WindowFrame
+Wish.fill: static let fill: Wish
+Wish.fixed(_:): static func fixed(_ points: Double) -> Wish
+Wish.fixed(_:): static func fixed(_ token: Token<Double>) -> Wish
+Wish.hug: static let hug: Wish
+Wish: struct Wish
+Workspace.init(_:key:_:): @MainActor init(_ name: String, key: Key? = nil, @Parts _ parts: () -> [any Part])
+Workspace: @MainActor struct Workspace
+Workspaces.init(current:_:): @MainActor init(current: Value<String>? = nil, @Parts _ spaces: () -> [any Part])
+Workspaces: @MainActor struct Workspaces

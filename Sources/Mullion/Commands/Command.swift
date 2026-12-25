@@ -1,0 +1,204 @@
+import Foundation
+
+/// An action with a name, written once and used everywhere: a button, the menu bar, command search and the
+/// shortcuts editor take its name, its keys and whether it can run from it (spec section 7).
+///
+/// ```swift
+/// Command("task.remove", name: "remove", key: .delete, hint: "takes the selected task off the list",
+///         when: selected.map { $0 != nil }) {
+///     if let row = selected.value { tasks.remove(at: row) }
+/// }
+/// ```
+///
+/// What the block changes in values is one step of undo, named after the command.
+///
+/// Cost: the command itself is a few words of memory. A press of a key finds its command in a table by key.
+@MainActor public struct Command {
+    enum Work {
+        /// The app's block.
+        case block(@MainActor () -> Void)
+        /// What the system does for the part that has the keyboard, such as "copy": it is sent down the
+        /// system's own chain, and the menu bar asks that chain whether it can run.
+        case system(Selector)
+        /// Something a window of Mullion does itself, such as opening command search. False when the window
+        /// had nothing to do it on: the key press was then no one's.
+        case window(@MainActor (Surface) -> Bool)
+        /// No command: the entry takes the library's command of this id away.
+        case removed
+        /// No command: the entry gives the library's command of this id another name, other keys or both.
+        case changed(name: String?, keys: [Key]?)
+        /// Stands for the commands of a list's rows, made again when the list changes.
+        case each(make: @MainActor () -> [Command], watch: @MainActor (@escaping @MainActor () -> Void) -> Watch)
+    }
+
+    let id: String
+    private(set) var name: String
+    private(set) var keys: [Key]
+    /// True for a command the library made: in a menu it stands before the app's, and its name is a word of
+    /// the library's unless the app gave it another.
+    let isLibrarys: Bool
+    private var isRenamed = false
+    let hint: String
+    let offHint: String
+    let enabled: Reading<Bool>?
+    let on: Reading<Bool>?
+    let group: String
+    let icon: Icon.Name?
+    /// The id of the panel it belongs to. Nil for a command of the window's.
+    let panel: String?
+    let work: Work
+    /// For a command of the library's that has no value to go by: whether this window has something for it
+    /// now. A menu asks when it opens, command search when it is asked for.
+    let can: (@MainActor (Surface) -> Bool)?
+    /// For a command of the library's that is off for a reason of one kind of window: the reason in this
+    /// window, in place of `offHint`. Empty where the command is off for another reason.
+    let offHintIn: (@MainActor (Surface) -> String)?
+
+    /// - Parameters:
+    ///   - id: A fixed name such as `task.remove`. Settings and shortcut files refer to it.
+    ///   - name: What the user reads.
+    ///   - key: Its shortcut.
+    ///   - keys: A second shortcut, or both where `key` is left out. A command has two at most.
+    ///   - hint: One line on what it does.
+    ///   - offHint: One line on why it cannot run, which command search shows in place of the hint while
+    ///     the command is off.
+    ///   - enabled: False while it cannot run: every control made from it is then off.
+    ///   - on: For a command that toggles, whether it is on: its controls show a tick.
+    ///   - group: Its menu in the menu bar and its group in command search: "file", "edit", "view" or the
+    ///     app's own. Left out, it is the part of the id before its first dot.
+    ///   - icon: Its picture in a tool strip.
+    ///   - panel: The id of the panel it belongs to. It then runs only while the focus is inside that panel, and
+    ///     its keys are asked before the window's: two panels may each have a command on one key, beside the
+    ///     window's (spec section 7). Its line in the menu bar shows no key, so that the key reaches the panel.
+    ///   - action: What it does.
+    public init(
+        _ id: String, name: String, key: Key? = nil, keys: [Key] = [], hint: String = "", offHint: String = "",
+        when enabled: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil,
+        panel: String? = nil, action: @escaping @MainActor () -> Void
+    ) {
+        self.init(
+            id, name: name, keys: (key.map { [$0] } ?? []) + keys, hint: hint, offHint: offHint, when: enabled,
+            on: on, group: group, icon: icon, panel: panel, work: .block(action), isLibrarys: false)
+    }
+
+    init(
+        _ id: String, name: String = "", keys: [Key] = [], hint: String = "", offHint: String = "",
+        when enabled: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil,
+        panel: String? = nil, work: Work,
+        can: (@MainActor (Surface) -> Bool)? = nil, offHintIn: (@MainActor (Surface) -> String)? = nil,
+        isLibrarys: Bool = true
+    ) {
+        self.id = id
+        self.name = name
+        self.keys = Self.two(keys)
+        self.isLibrarys = isLibrarys
+        self.hint = hint
+        self.offHint = offHint
+        self.enabled = enabled
+        self.on = on
+        self.group = group.isEmpty ? Self.group(of: id) : group
+        self.icon = icon
+        self.panel = panel
+        self.work = work
+        self.can = can
+        self.offHintIn = offHintIn
+    }
+
+    /// The name as the user reads it. The library's own names are words already; an app's are looked up in
+    /// its strings table.
+    func named(by written: (String) -> String) -> String { isLibrarys && !isRenamed ? name : written(name) }
+
+    /// "Its default shortcuts: none, one or two": the first two of these, each once.
+    private static func two(_ keys: [Key]) -> [Key] {
+        var two: [Key] = []
+        for key in keys where two.count < mostKeys && !two.contains(key) { two.append(key) }
+        return two
+    }
+
+    /// This command of the library's with the name and the keys an app gave it. What it does stays.
+    func changed(name: String?, keys: [Key]?) -> Command {
+        var new = self
+        if let name { (new.name, new.isRenamed) = (name, true) }
+        if let keys { new.keys = Self.two(keys) }
+        return new
+    }
+
+    /// "Its default shortcuts: none, one or two" (spec section 7).
+    nonisolated static let mostKeys = 2
+
+    /// The group of a command that names none: the part of its id before the first dot, and "file" for an id
+    /// without one.
+    static func group(of id: String) -> String {
+        guard let dot = id.firstIndex(of: "."), dot != id.startIndex else { return Group.file }
+        return String(id[..<dot])
+    }
+
+    /// The groups Mullion knows by name. They are names in code, as an id is: what the user reads for each is
+    /// in the strings table.
+    enum Group {
+        static let file = "file"
+        static let edit = "edit"
+        static let view = "view"
+        /// The app menu, the window menu and the help menu have their fixed places in the menu bar.
+        static let app = "app"
+        static let window = "window"
+        static let help = "help"
+        static let first = [file, edit, view]
+        static let fixed = [app, window, help]
+
+        /// What the user reads for a group: the library's word for one it knows, the app's for its own.
+        @MainActor static func title(of group: String, written: (String) -> String) -> String {
+            switch group {
+            case file: Words.fileMenu
+            case edit: Words.editMenu
+            case view: Words.viewMenu
+            case window: Words.windowMenu
+            case help: Words.helpMenu
+            case app: Program.appName
+            default: written(group)
+            }
+        }
+    }
+
+    /// Takes one of the library's own commands away, such as `Command.remove("view.theme")`.
+    ///
+    /// Cost: none.
+    public static func remove(_ id: String) -> Command { Command(id, work: .removed) }
+
+    /// Gives one of the library's own commands another name, other keys or both (spec section 7: "An app
+    /// can rename, rebind or remove any of them"). What the command does stays: undo still undoes.
+    ///
+    /// ```swift
+    /// var commands: [Command] {
+    ///     [Command.standard("app.search", name: "find a command", keys: [.command("k")])]
+    /// }
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - id: The id of the library's command, such as `edit.undo`.
+    ///   - name: What the user reads. Left out, the library's word stays.
+    ///   - keys: Its shortcuts, two at the most. Left out, the library's keys stay; empty, it has none.
+    ///
+    /// Cost: none.
+    public static func standard(_ id: String, name: String? = nil, keys: [Key]? = nil) -> Command {
+        Command(id, work: .changed(name: name, keys: keys))
+    }
+
+    /// The commands of a list's rows, one for each row: they follow the list, so a row that is put in while
+    /// the app runs has its command, its key and its line in the menu bar at once.
+    ///
+    /// ```swift
+    /// var commands: [Command] {
+    ///     [Command("task.add", name: "add task") { add() }]
+    ///         + Command.each(arrangements) { saved in
+    ///             Command("arrange.\(saved)", name: saved) { show(saved) }
+    ///         }
+    /// }
+    /// ```
+    ///
+    /// Cost: every command of the app is made again when the list changes.
+    public static func each<T>(_ rows: ListValue<T>, _ make: @escaping @MainActor (T) -> Command) -> [Command] {
+        let work = Work.each(make: { rows.rows.map(make) }, watch: { tell in rows.watch { _ in tell() } })
+        return [Command("", work: work)]
+    }
+}

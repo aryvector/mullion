@@ -1,0 +1,284 @@
+import AppKit
+
+/// Every command of a running app: the app's own and the library's, with the keys each has now (spec
+/// section 7). One book serves all the windows of an app.
+@MainActor final class CommandBook {
+    private let source: @MainActor () -> [Command]
+    /// The commands a part of a window brought: one for each workspace (spec section 8), and those of a list
+    /// that changes while the app runs, with the name of the list.
+    private var brought: [(list: String?, command: Command)] = []
+    /// The rows the app adds to command search, asked for when it opens.
+    let searchRows: @MainActor () -> [SearchRow]
+    private(set) var all: [Command] = []
+    private var places: [String: Int] = [:]
+    /// The command of each key, in each place: nil for the window's, a panel's id for that panel's.
+    private var byKey: [String?: [Key: String]] = [:]
+    /// The keys that the set in use or the app gives to commands of workspaces while no workspace was shown yet, which
+    /// brings those commands.
+    private var keysToCome: Set<Key> = []
+    /// The shortcut sets, and what the one in use gives each command.
+    let shortcuts: Shortcuts
+    private(set) var resolved = Shortcuts.Resolved()
+    private var following: [Watch] = []
+    private var watchers = Watchers<Void>()
+    private var ranWatchers = Watchers<String>()
+
+    /// - Parameters:
+    ///   - source: The app's `commands`, asked again when a list they are made from changes.
+    init(
+        rows: @escaping @MainActor () -> [SearchRow] = { [] },
+        shortcuts: Shortcuts = Shortcuts(), _ source: @escaping @MainActor () -> [Command]
+    ) {
+        self.source = source
+        self.shortcuts = shortcuts
+        searchRows = rows
+        shortcuts.changed = { [weak self] in self?.reload() }
+        load()
+    }
+
+    private func load() {
+        following = []
+        var listed: [Command] = []
+        var removed: Set<String> = []
+        var changes: [String: (name: String?, keys: [Key]?)] = [:]
+        for command in source() {
+            switch command.work {
+            case .each(let make, let watch):
+                listed += make()
+                following.append(watch { [weak self] in self?.reload() })
+            case .removed: removed.insert(command.id)
+            case .changed(let name, let keys): changes[command.id] = (name, keys)
+            case .block, .system, .window: listed.append(command)
+            }
+        }
+        // The app's command of an id stands in the place of the library's: renamed, with other keys.
+        let given = Set(listed.map(\.id))
+        listed += (brought.map { $0.command } + Standard.commands).filter { !given.contains($0.id) }.map { command in
+            changes.removeValue(forKey: command.id).map { command.changed(name: $0.name, keys: $0.keys) } ?? command
+        }
+        // What is left names no command of the library's, or one that comes with a window later.
+        for id in changes.keys.sorted() where !Desk.brings(id) { Mistake.found(Words.commandNotLibrarys(id)) }
+        let own = Set((brought.map { $0.command } + Standard.commands).map(\.id))
+        for id in removed.subtracting(own).sorted() where !Desk.brings(id) {
+            Mistake.found(Words.nothingRemoved(id))
+        }
+        all = []
+        places = [:]
+        byKey = [:]
+        for command in listed where !removed.contains(command.id) {
+            // An id written twice is a mistake in the app's list: the first stands.
+            guard places[command.id] == nil else {
+                Mistake.found(Words.commandTwice(command.id))
+                continue
+            }
+            places[command.id] = all.count
+            all.append(command)
+        }
+        let promised = changes.mapValues { $0.keys ?? [] }.merging(shortcuts.current?.keys ?? [:]) { $1 }
+        let toCome = promised.filter { Desk.brings($0.key) && places[$0.key] == nil && !removed.contains($0.key) }
+        keysToCome = Set(toCome.flatMap(\.value))
+        resolved = shortcuts.resolve(all)
+        // "The first that has the key" (spec section 7): a later command with the same key does not take it.
+        for command in all {
+            for key in resolved.keys[command.id] ?? [] where byKey[command.panel]?[key] == nil {
+                byKey[command.panel, default: [:]][key] = command.id
+            }
+        }
+    }
+
+    /// A line names no more commands than this that share a key: it is read in the status line.
+    private static let mostNamed = 8
+
+    /// What the set in use could not do, a line each: a key that macOS keeps, and a key that two commands
+    /// have ("a clash is never silent", spec section 7). `written` looks a name up in the app's strings table.
+    func problems(written: (String) -> String) -> [String] {
+        func name(_ id: String) -> String { find(id)?.named(by: written) ?? id }
+        let refused = resolved.refused.map { Words.setKeyKept($0.key.signs, for: name($0.id)) }
+        let clashes = resolved.clashes.sorted {
+            ($0.key.key.written, $0.key.panel ?? "") < ($1.key.key.written, $1.key.panel ?? "")
+        }
+        let taken = resolved.taken.map { Words.keyTaken($0.key.signs, by: name($0.by), from: name($0.from)) }
+        let clashing = clashes.map { spot, ids in
+            let (key, runs) = (spot.key.signs, name(ids[0]))
+            guard ids.count > 2 else { return Words.keyClash(key, runs: runs, not: name(ids[1])) }
+            let named = ids.prefix(Self.mostNamed).map(name).joined(separator: ", ")
+            let more = ids.count - Self.mostNamed
+            return Words.keyClash(key, runs: runs, of: more > 0 ? Words.settingsMore(named, more) : named)
+        }
+        return refused + clashing + taken + (resolved.systemUnread ? [Words.systemKeysUnread] : [])
+    }
+
+    /// Adds commands that belong to a part of a window. One that is there already, by its id, stays.
+    func add(_ commands: [Command]) {
+        let new = commands.filter { command in !brought.contains { $0.command.id == command.id } }
+        guard !new.isEmpty else { return }
+        brought += new.map { (nil, $0) }
+        reload()
+    }
+
+    /// Puts the commands of each of these lists in the place of those the list had: for a list that changes
+    /// while the app runs, as the kept arrangements of a workspace. A list that is as it was costs no reload.
+    func bring(_ lists: [(name: String, commands: [Command])]) {
+        let changed = lists.filter { list in
+            let now = brought.filter { $0.list == list.name }
+            return now.map { $0.command.id } != list.commands.map(\.id)
+        }
+        guard !changed.isEmpty else { return }
+        brought.removeAll { old in changed.contains { $0.name == old.list } }
+        brought += changed.flatMap { list in list.commands.map { (list.name, $0) } }
+        reload()
+    }
+
+    private func reload() {
+        load()
+        watchers.tell(())
+    }
+
+    /// Tells when the commands or their keys changed. It ends when the watch is let go.
+    func watch(_ tell: @escaping @MainActor () -> Void) -> Watch {
+        let key = watchers.add { tell() }
+        return Watch { [weak self] in self?.watchers.remove(key) }
+    }
+
+    /// Tells the id of each command of the app that ran, from wherever it was run: a tool strip follows the
+    /// tool taken in a menu. It ends when the watch is let go.
+    func watchRuns(_ tell: @escaping @MainActor (String) -> Void) -> Watch {
+        let key = ranWatchers.add(tell)
+        return Watch { [weak self] in self?.ranWatchers.remove(key) }
+    }
+
+    func find(_ id: String) -> Command? { places[id].map { all[$0] } }
+
+    /// The keys a command has with the shortcut set in use.
+    func keys(of id: String) -> [Key] { resolved.keys[id] ?? [] }
+
+    /// The command that has the key in the first of these places that has one: a panel's id, or nil for the
+    /// window.
+    func command(for key: Key, in places: [String?] = [nil]) -> Command? {
+        places.lazy.compactMap { self.byKey[$0]?[key] }.first.flatMap(find)
+    }
+
+    /// The groups of the menu bar between the app menu and the window menu: "file", "edit" and "view" where
+    /// they have a command, then the app's own in the order it first names them.
+    var groups: [String] {
+        var named: [String] = []
+        for command in all where !Command.Group.fixed.contains(command.group) && !named.contains(command.group) {
+            named.append(command.group)
+        }
+        return Command.Group.first.filter(named.contains) + named.filter { !Command.Group.first.contains($0) }
+    }
+
+    func commands(in group: String) -> [Command] { all.filter { $0.group == group } }
+
+    /// False for a command that would do nothing in this window now, and has no value of the app's that
+    /// says so. One of the system's chain, as the menu bar shows it: undo with nothing to take back, copy
+    /// with nothing selected; the part that would take the command says so. One of the library's own: "next
+    /// panel" in a window without panels.
+    func allows(_ command: Command, on surface: Surface) -> Bool {
+        if let panel = command.panel, !surface.hasFocus(in: panel) { return false }
+        if let can = command.can { return can(surface) }
+        guard case .system(let selector) = command.work else { return true }
+        var next: NSResponder? = first(on: surface)
+        while let responder = next {
+            if responder.responds(to: selector) {
+                let asked = Asked(action: selector)
+                return (responder as? any NSUserInterfaceValidations)?.validateUserInterfaceItem(asked) ?? true
+            }
+            next = responder.nextResponder
+        }
+        return NSApplication.shared.responds(to: selector)
+    }
+
+    /// The first part of the system's chain, from `first`, that does a command now. A part that has the action
+    /// but says it cannot, as a text field's own undo with nothing in it, hands it on, so that the part that
+    /// listed it does it.
+    private func doer(of selector: Selector, from first: NSResponder) -> NSResponder? {
+        var next: NSResponder? = first
+        while let responder = next {
+            let asked = Asked(action: selector)
+            let does = (responder as? any NSUserInterfaceValidations)?.validateUserInterfaceItem(asked)
+            if responder.responds(to: selector), does ?? true { return responder }
+            next = responder.nextResponder
+        }
+        return nil
+    }
+
+    /// The part of the system's chain a command is offered to first: what has the keyboard in the window the
+    /// command was asked in, which need not be the front one. The field of command search has the keyboard
+    /// only to be typed in: while it is open the window itself is asked, as it is once the field has closed.
+    // shortcut: where a text field had the keyboard before the search, the window answers for "can undo", and
+    // the run passes the field's emptied undo by. Ask the part behind the search when an app shows the difference.
+    private func first(on surface: Surface) -> NSResponder {
+        surface.overlay is CommandSearchNode ? surface : surface.window?.firstResponder ?? surface
+    }
+
+    /// What a part of the system's chain is asked about: one action, as a line of a menu would be.
+    private final class Asked: NSObject, NSValidatedUserInterfaceItem {
+        let action: Selector?
+        let tag = 0
+        init(action: Selector) { self.action = action }
+    }
+
+    /// Runs a command, if it can run now. What its block changes in values is one step of the window's undo.
+    @discardableResult func run(_ id: String, on surface: Surface?) -> Bool {
+        guard let command = find(id), command.enabled?.value != false else { return false }
+        // A panel's command is the panel's while the focus is inside it (spec section 7).
+        if let panel = command.panel, surface?.hasFocus(in: panel) != true { return false }
+        // A dialog is answered first: the window behind it takes no input, from the menu bar neither.
+        if surface?.overlay?.isModal == true { return false }
+        // A command is run by a press or a key of the user: what it opens, it may open.
+        surface?.answering += 1
+        defer { surface?.answering -= 1 }
+        switch command.work {
+        case .block(let action):
+            // Inside the step: what a watcher changes because the command ran, a strip's tool, is undone with it.
+            let work = { @MainActor in
+                action()
+                self.ranWatchers.tell(id)
+            }
+            if let history = surface?.history { history.run(command.name, work) } else { work() }
+        case .system(let selector):
+            // Down the chain of the window the command was asked in, to the part that does it now; then the
+            // app's own, for what no window answers.
+            let doer = surface.map(first).flatMap { doer(of: selector, from: $0) }
+            // A driven window has no clipboard, and a text view of the system's would take the person's.
+            if Standard.clips.contains(id), doer is NSText, surface?.pasteboard == nil { return false }
+            return doer?.tryToPerform(selector, with: nil) == true
+                || NSApplication.shared.sendAction(selector, to: nil, from: nil)
+        case .window(let work):
+            guard let surface else { return false }
+            return work(surface)
+        case .removed, .changed, .each: return false
+        }
+        return true
+    }
+
+    /// Runs a command of the edit menu on this text alone, if it can run there now: nothing around the text is asked, so
+    /// an undo with nothing to take back in it reaches no step of the window's.
+    func edit(_ command: Command, in editor: FieldEditor) {
+        guard case .system(let selector) = command.work, command.enabled?.value != false,
+            editor.validateUserInterfaceItem(Asked(action: selector)),
+            !Standard.clips.contains(command.id) || editor.surface?.pasteboard != nil
+        else { return }
+        editor.tryToPerform(selector, with: nil)
+    }
+
+    /// A key press that no part of the window took: the command that has the key runs. False for a command
+    /// of the system's chain on a key with ⌘, which the menu bar runs. A key without it the bar may never be
+    /// offered.
+    func press(_ key: Key, on surface: Surface) -> Bool {
+        guard let command = command(for: key, on: surface) else { return false }
+        if case .system = command.work, key.held.contains(.command) { return false }
+        return run(command.id, on: surface)
+    }
+
+    /// The command a key press in this window is for: the panel that holds the focus is asked before the window.
+    private func command(for key: Key, on surface: Surface) -> Command? {
+        command(for: key, in: surface.panelsAroundFocus.map { $0.panel.id } + [nil])
+    }
+
+    /// True for a key that is a command's in this window, whether or not that can run now: it writes nothing.
+    func has(_ key: Key, on surface: Surface) -> Bool {
+        keysToCome.contains(key) || command(for: key, on: surface) != nil
+    }
+}

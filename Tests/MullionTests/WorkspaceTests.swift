@@ -1,0 +1,1066 @@
+import AppKit
+import Testing
+
+@testable import Mullion
+
+// SPEC 8, "Panels and workspaces"; CONTROLS, "Tabs", "Layout menu", "Workspace tabs".
+
+@MainActor @Suite struct WorkspacesOfAWindow {
+    let look: Look
+    let watched = Value("the stage")
+
+    init() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("dark"))
+        self.look = look
+    }
+
+    /// [kinds over themes] | stage+motion | parts, and a second workspace with one panel.
+    private func window(current: Value<String>? = nil) -> Window {
+        Window("app") {
+            Workspaces(current: current) {
+                Workspace("edit", key: Key("1", [.option, .shift])) {
+                    Split {
+                        Area("side", smallest: 120, folds: true) {
+                            Split(.down) {
+                                Panel("kinds", count: Value(3)) { Text("window") }
+                                Panel("themes") { Text("dark") }
+                            }
+                        }
+                        Area("middle", share: 3) {
+                            Tabs {
+                                Panel("stage") { Text(watched) }
+                                Panel("motion") { Text("curves") }
+                            }
+                        }
+                        Panel("parts") { Text("title bar") }
+                    }
+                }
+                Workspace("design") { Panel("canvas") { Text("drawing") } }
+            }
+        } status: {
+            Hint()
+        }
+    }
+
+    private func show(
+        _ window: Window, store: Desk.Store? = nil, floats: ((Window) -> Void)? = nil, book: CommandBook? = nil
+    ) -> Surface {
+        let surface = Surface(look: look, size: CGSize(width: 800, height: 500))
+        surface.commands = book ?? CommandBook { [] }
+        surface.deskStore = store
+        surface.followWindow = floats
+        surface.adopt(Chrome.node(for: window))
+        surface.layoutSubtreeIfNeeded()
+        return surface
+    }
+
+    private func find<T: Node>(_ kind: T.Type, in node: Node?) -> T? {
+        guard let node else { return nil }
+        return node as? T ?? node.children.lazy.compactMap { find(kind, in: $0) }.first
+    }
+
+    private func panel(_ id: String, _ surface: Surface) throws -> PanelNode {
+        try #require(surface.desk?.panels.first { $0.panel.id == id })
+    }
+
+    private func now(_ surface: Surface) -> Arrangement { surface.desk?.desk.space?.now ?? Arrangement() }
+
+    /// The tree in one line: `[a | b]` side by side, `[a / b]` one over the other, `a+b` tabs.
+    private func shape(_ surface: Surface) -> String {
+        func shape(_ spot: Arrangement.Spot) -> String {
+            if spot.isStack { return spot.tabs.joined(separator: "+") }
+            return "[" + spot.areas.map(shape).joined(separator: spot.isAcross ? " | " : " / ") + "]"
+        }
+        return now(surface).root.map(shape) ?? "-"
+    }
+
+    private func click(_ surface: Surface, at point: CGPoint) {
+        surface.pointerDown(at: point)
+        surface.pointerUp(at: point)
+        surface.layoutSubtreeIfNeeded()
+    }
+
+    private func middle(_ box: CGRect) -> CGPoint { CGPoint(x: box.midX, y: box.midY) }
+
+    /// A point on the title of a panel, past its arrow; or on its tab.
+    private func grip(_ id: String, _ surface: Surface) throws -> CGPoint {
+        let node = try #require(surface.desk?.panels.first { $0.panel.id == id || $0.tabs.contains(id) })
+        if let tabs = node.bar as? TabBarNode, let place = node.tabs.firstIndex(of: id) {
+            return middle(tabs.boxes[place].offsetBy(dx: tabs.frame.minX, dy: tabs.frame.minY))
+        }
+        return CGPoint(x: node.head.frame.minX + node.head.arrowBox.maxX + 12, y: node.head.frame.midY)
+    }
+
+    private func drag(_ id: String, to point: CGPoint, on surface: Surface, letGo: Bool = true) throws {
+        let from = try grip(id, surface)
+        surface.pointerDown(at: from)
+        surface.pointerDragged(to: CGPoint(x: from.x + 20, y: from.y + 20))
+        surface.pointerDragged(to: point)
+        surface.layoutSubtreeIfNeeded()
+        if letGo {
+            surface.pointerUp(at: point)
+            surface.layoutSubtreeIfNeeded()
+        }
+    }
+
+    /// The lines of the menu that is open: its name, its mark and the word at its end.
+    private func lines(_ surface: Surface) -> [String] {
+        surface.layoutSubtreeIfNeeded()
+        guard let menu = (surface.overlay as? MenuStack)?.menus.last else { return [] }
+        return menu.items.map { "\($0.name): \(withoutPlace($0.value))" }
+    }
+
+    private func choose(_ name: String, _ surface: Surface) throws {
+        let menu = try #require((surface.overlay as? MenuStack)?.menus.last)
+        let item = try #require(menu.items.first { $0.name == name })
+        let press = try #require(item.press)
+        press()
+        surface.layoutSubtreeIfNeeded()
+    }
+
+    private func openLayout(_ surface: Surface) throws {
+        let button = try #require(find(LayoutButtonNode.self, in: surface.root))
+        click(surface, at: middle(button.frame))
+        #expect(button.isOpen)
+    }
+
+    /// A part that counts how often it is made.
+    private struct Counted: Part {
+        final class Made { var count = 0 }
+        let made: Made
+        var body: any Part {
+            made.count += 1
+            return Text("made")
+        }
+    }
+
+    // SPEC 15: "A part is created when first shown. A workspace that was never opened costs nothing." Nothing of it
+    // is made at the start, nor by what lists the workspaces and their panels, until it is opened itself. The
+    // same for a panel behind another tab.
+    @Test func aWorkspaceThatWasNeverOpenedHasMadeNothing() throws {
+        let (shown, behind, unopened) = (Counted.Made(), Counted.Made(), Counted.Made())
+        let watched = Value("a")
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Tabs {
+                            Panel("stage") { Counted(made: shown) }
+                            Panel("motion") { Counted(made: behind) }
+                        }
+                    }
+                    Workspace("design") {
+                        Panel("canvas", note: watched) {
+                            Counted(made: unopened)
+                            Text(watched)
+                        }
+                    }
+                }
+            })
+        #expect(shown.count == 1 && behind.count == 0 && unopened.count == 0)
+        #expect(watched.watcherCount == 0)
+        try openLayout(surface)
+        surface.keyPressed(.escape)
+        surface.layoutSubtreeIfNeeded()
+        look.choose(.pinned("light"))
+        surface.layoutSubtreeIfNeeded()
+        #expect(shown.count == 1 && behind.count == 0 && unopened.count == 0)
+        let desk = try #require(surface.desk?.desk)
+        #expect(desk.show("design"))
+        surface.layoutSubtreeIfNeeded()
+        #expect(unopened.count == 1 && behind.count == 0 && watched.watcherCount > 0)
+    }
+
+    // "A workspace is a named arrangement of panels." The panels fill the window between the title bar and the status
+    // line, and no layer lies over them that the user did not ask for.
+    @Test func theWorkspaceThatShowsIsBuiltFromItsArrangement() throws {
+        let surface = show(window())
+        let desk = try #require(surface.desk)
+        #expect(desk.panels.map(\.panel.id) == ["kinds", "themes", "stage", "parts"])
+        #expect(shape(surface) == "[[kinds / themes] | stage+motion | parts]")
+        #expect(desk.frame.minX == 0 && Double(desk.frame.width) == 800)
+        #expect(Double(desk.frame.minY) == look.theme[.sizeBar])
+        let (kinds, themes, stage, parts) = (
+            try panel("kinds", surface), try panel("themes", surface), try panel("stage", surface),
+            try panel("parts", surface)
+        )
+        #expect(kinds.frame.minX == 0 && themes.frame.minY >= kinds.frame.maxY && themes.frame.minX == 0)
+        #expect(stage.frame.minX >= kinds.frame.maxX && parts.frame.minX >= stage.frame.maxX)
+        #expect(Double(parts.frame.maxX) == 800)
+        // Shares of 1, 3 and 1.
+        #expect(abs(stage.frame.width - 3 * kinds.frame.width) < 4)
+        #expect(surface.overlay == nil)
+        // The layout button is in the title bar, right before the workspace tabs.
+        let button = try #require(find(LayoutButtonNode.self, in: surface.root))
+        let tabs = try #require(find(WorkspaceTabsNode.self, in: surface.root))
+        #expect(button.frame.maxX <= tabs.frame.minX && tabs.frame.maxX > 780)
+        #expect(Double(button.frame.maxY) <= look.theme[.sizeBar])
+    }
+
+    /// Compares what the window's own layers hold with the window drawn anew.
+    private func compare(_ surface: Surface, after what: String) throws {
+        surface.drawNow()
+        let image = try #require(surface.picture())
+        let (layers, whole) = (try held(by: surface, ground: look.theme[.bg].cgColor), try #require(Picture(image)))
+        let off = layers.pixelsOff(from: whole)
+        #expect(off == 0, "\(what): \(off ?? -1) pixels")
+    }
+
+    // SPEC 15: "Only watchers redraw", and all that changed is drawn: after a switch the window's own layers hold what the
+    // window shows, with nothing of the workspace before, also in a scrolled area, a mover and a workspace in a panel.
+    @Test func afterASwitchTheLayersHoldTheNewWorkspaceAlone() throws {
+        struct Line: CustomPart {
+            func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 200, height: 40) }
+            func draw(_ painter: Painter, in size: CGSize) { painter.fill(CGRect(origin: .zero, size: size), .card) }
+            func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "line") }
+            var movers: [Mover] {
+                [
+                    Mover(
+                        Value(20.0), box: { at, size, _ in CGRect(x: at, y: 0, width: 2, height: size.height) },
+                        draw: { painter, size in painter.fill(CGRect(origin: .zero, size: size), .accent) })
+                ]
+            }
+        }
+        let window = Window("app") {
+            Workspaces {
+                Workspace("edit") {
+                    Split {
+                        Panel("long") { Scroll { Column { for row in 0..<200 { Text("row \(row)") } } } }
+                        Panel("line") { Line() }
+                        Panel("inner") {
+                            Scroll {
+                                Column {
+                                    Tabs {
+                                        Panel("one") { Text("first") }
+                                        Panel("two") { Text("second") }
+                                    }
+                                    for row in 0..<200 { Text("under \(row)") }
+                                }
+                            }
+                        }
+                    }
+                }
+                Workspace("design") { Panel("canvas") { Text("drawing") } }
+            }
+        }
+        let surface = show(window)
+        let desk = try #require(surface.desk?.desk)
+        surface.drawNow()
+        for name in ["design", "edit", "design", "edit"] {
+            #expect(desk.show(name))
+            try compare(surface, after: name)
+        }
+        // A set of tabs in an area that scrolls, so it stands on that area's own layers, built anew by itself.
+        let inner = try #require(find(DeskNode.self, in: panel("inner", surface).body))
+        for tab in ["two", "one"] {
+            inner.desk.change { $0.bringToFront(tab) }
+            #expect(find(PanelNode.self, in: inner)?.panel.id == tab)
+            try compare(surface, after: tab)
+        }
+    }
+
+    // CONTROLS, "True of every control": "Its focus ring is `line.focus` in `color.focus`, outside its edge." A part
+    // that lies at the window's edge or wall to wall with the next part has its ring just inside its edge, where
+    // nothing cuts it. A panel's bar is such a part.
+    @Test func theRingOfAPanelsTitleIsNotCutByTheWindowsEdge() throws {
+        let surface = show(window())
+        surface.layoutSubtreeIfNeeded()
+        for held in try #require(surface.desk?.panels) {
+            let bar = held.bar
+            #expect(bar.frame.contains(bar.ring(in: surface.look.theme)))
+            #expect(surface.bounds.contains(bar.ring(in: surface.look.theme)))
+        }
+    }
+
+    // "Tabs: only the front one is shown and only it does work." "Keys: left and right change the front
+    // tab. Pointer: click to bring to front." "Spoken: 'stage, tab, 1 of 2, selected'."
+    @Test func panelsStackedAsTabsShowTheOneInFront() throws {
+        let surface = show(window())
+        func spoken(_ bar: PanelBarNode) -> [String] {
+            bar.items.map { item in
+                guard case .tab(let place, let count, let selected) = item.role else { return "?" }
+                return "\(item.name), tab, \(place) of \(count)" + (selected ? ", selected" : "")
+            }
+        }
+        // No panel is held on to here: a panel that left the window is let go of.
+        #expect(try spoken(panel("stage", surface).bar) == ["stage, tab, 1 of 2, selected", "motion, tab, 2 of 2"])
+        #expect(watched.watcherCount == 1)
+        click(surface, at: try grip("motion", surface))
+        #expect(surface.desk?.panels.map(\.panel.id) == ["kinds", "themes", "motion", "parts"])
+        #expect(try spoken(panel("motion", surface).bar) == ["stage, tab, 1 of 2", "motion, tab, 2 of 2, selected"])
+        #expect(try find(TextNode.self, in: panel("motion", surface).body) != nil)
+        // The panel behind does no work.
+        #expect(watched.watcherCount == 0)
+        // The keyboard is on the bar of tabs, and left brings the first to the front again.
+        #expect(try surface.focused === panel("motion", surface).bar)
+        #expect(surface.keyPressed(.left))
+        #expect(try surface.focused === panel("stage", surface).bar && watched.watcherCount == 1)
+        #expect(surface.keyPressed(.right) && surface.desk?.panels.contains { $0.panel.id == "motion" } == true)
+    }
+
+    // "Move a panel: drag its title to another edge or onto another panel." "Stack panels as tabs: drop one title
+    // onto another; drag the tab out." A panel dropped on an edge goes beside, on the middle it becomes a tab, and
+    // outside it becomes a window.
+    @Test func aPanelIsDraggedByItsTitle() throws {
+        var floated: [Window] = []
+        let surface = show(window()) { floated.append($0) }
+        let desk = try #require(surface.desk)
+        var stage = try panel("stage", surface).frame
+        // Over the left quarter of the stage: beside it. The mark shows where, and escape gives it up.
+        try drag("parts", to: CGPoint(x: stage.minX + 20, y: stage.midY), on: surface, letGo: false)
+        #expect(desk.aim == .beside("stage", .left))
+        let mark = try #require(find(DropMarkNode.self, in: desk))
+        #expect(mark.frame.minX == stage.minX && abs(mark.frame.width - stage.width / 2) < 1)
+        // The drop mark is the one thing over the content now, and it is gone with the drag.
+        #expect(surface.layersOver == ["drop"])
+        #expect(surface.keyPressed(.escape) && desk.aim == nil && find(DropMarkNode.self, in: desk) == nil)
+        #expect(surface.layersOver.isEmpty)
+        surface.pointerUp(at: CGPoint(x: stage.minX + 20, y: stage.midY))
+        #expect(shape(surface) == "[[kinds / themes] | stage+motion | parts]")
+        try drag("parts", to: CGPoint(x: stage.minX + 20, y: stage.midY), on: surface)
+        #expect(shape(surface) == "[[kinds / themes] | parts | stage+motion]")
+        #expect(try surface.focused === panel("parts", surface).head)
+        // On the middle of another panel: a tab, in front.
+        try drag("parts", to: middle(try panel("themes", surface).frame), on: surface)
+        #expect(shape(surface) == "[[kinds / themes+parts] | stage+motion]")
+        #expect(desk.panels.map(\.panel.id) == ["kinds", "parts", "stage"])
+        // The tab is dragged out, to the bottom edge of the workspace.
+        try drag("parts", to: CGPoint(x: desk.frame.midX, y: desk.frame.maxY - 4), on: surface)
+        #expect(shape(surface) == "[[[kinds / themes] | stage+motion] / parts]")
+        // A panel is not dropped on itself.
+        try drag("parts", to: middle(try panel("parts", surface).frame), on: surface)
+        #expect(shape(surface) == "[[[kinds / themes] | stage+motion] / parts]")
+        // A tab that is dropped beside its own stack leaves it.
+        stage = try panel("stage", surface).frame
+        try drag("motion", to: CGPoint(x: stage.maxX - 20, y: stage.midY), on: surface)
+        #expect(shape(surface) == "[[[kinds / themes] | stage | motion] / parts]")
+        // Out of the window it floats, in a window of its own that is open while its value says so.
+        try drag("motion", to: CGPoint(x: -40, y: 200), on: surface)
+        #expect(now(surface).floating == ["motion"] && !desk.panels.contains { $0.panel.id == "motion" })
+        #expect(floated.map(\.title) == ["motion"] && floated.first?.shown?.value == true)
+        #expect(floated.first?.kind == .tool)
+        // Closed by its own button it is hidden, and the layout menu has it.
+        floated.first?.shown?.value = false
+        #expect(now(surface).hidden == ["motion"])
+        try openLayout(surface)
+        #expect(lines(surface).contains("motion: hidden"))
+        try choose("motion", surface)
+        // The same window opens again: a panel has one window, however often it floats.
+        #expect(now(surface).hidden.isEmpty && floated.count == 1 && floated.first?.shown?.value == true)
+        // "Dock" brings it back where it stood.
+        desk.desk.setFloating("motion", false)
+        #expect(floated.first?.shown?.value == false && now(surface).hidden.isEmpty)
+        #expect(shape(surface) == "[[[kinds / themes] | stage | motion] / parts]")
+        #expect(desk.panels.contains { $0.panel.id == "motion" })
+    }
+
+    // A folded or hidden panel does no work. SPEC 8: "Its parts are not laid out, not drawn, and their values are not
+    // watched." A panel that floats is shown, in a window of its own: it works there, once.
+    @Test func aHiddenPanelWatchesNothingAndAFloatingOneWatchesOnce() throws {
+        var floated: [Window] = []
+        let surface = show(window()) { floated.append($0) }
+        #expect(watched.watcherCount == 1)
+        surface.menuAsked(at: try grip("stage", surface))
+        surface.layoutSubtreeIfNeeded()
+        try choose("Hide", surface)
+        surface.layoutSubtreeIfNeeded()
+        #expect(now(surface).hidden == ["stage"] && watched.watcherCount == 0)
+        #expect(surface.desk?.panels.contains { $0.panel.id == "stage" } == false)
+        try openLayout(surface)
+        try choose("stage", surface)
+        surface.layoutSubtreeIfNeeded()
+        #expect(now(surface).hidden.isEmpty && watched.watcherCount == 1)
+
+        surface.menuAsked(at: try grip("stage", surface))
+        surface.layoutSubtreeIfNeeded()
+        try choose("Float", surface)
+        surface.layoutSubtreeIfNeeded()
+        // The main window lets go of it; the window it floats in is the one place that watches.
+        #expect(now(surface).floating == ["stage"] && watched.watcherCount == 0)
+        let own = show(try #require(floated.first))
+        #expect(watched.watcherCount == 1)
+        own.adopt(Column {}.build())
+        surface.desk?.desk.setFloating("stage", false)
+        surface.layoutSubtreeIfNeeded()
+        #expect(watched.watcherCount == 1)
+    }
+
+    // "Stack panels as tabs: drop one title onto another." A title is a tab's place, at any point of it;
+    // a tab let go on the bar of its own stack stays in it.
+    @Test func aTitleDroppedOnATitleStacksAsATab() throws {
+        let surface = show(window())
+        var bar = try panel("kinds", surface).bar.frame
+        try drag("parts", to: CGPoint(x: bar.minX + 30, y: bar.midY), on: surface)
+        #expect(shape(surface) == "[[kinds+parts / themes] | stage+motion]")
+        bar = try panel("themes", surface).bar.frame
+        try drag("motion", to: CGPoint(x: bar.maxX - 8, y: bar.minY + 2), on: surface)
+        #expect(shape(surface) == "[[kinds+parts / themes+motion] | stage]")
+        bar = try panel("motion", surface).bar.frame
+        try drag("motion", to: CGPoint(x: bar.minX + 12, y: bar.midY), on: surface)
+        #expect(shape(surface) == "[[kinds+parts / themes+motion] | stage]")
+    }
+
+    // "A menu with move, float, hide and help." "Hide a panel: 'hide' in its menu; the layout menu lists every panel
+    // with a tick." Everything hidden is listed in the layout menu.
+    @Test func thePanelsMenuHidesItAndTheLayoutMenuBringsItBack() throws {
+        let surface = show(window())
+        let before = try panel("parts", surface).frame
+        surface.menuAsked(at: try grip("parts", surface))
+        surface.layoutSubtreeIfNeeded()
+        #expect(lines(surface) == ["Move To: ", "Float: ", "Hide: "])
+        try choose("Hide", surface)
+        #expect(surface.overlay == nil && now(surface).hidden == ["parts"])
+        #expect(surface.desk?.panels.map(\.panel.id) == ["kinds", "themes", "stage"])
+        #expect(shape(surface) == "[[kinds / themes] | stage+motion | parts]")
+        try openLayout(surface)
+        #expect(
+            lines(surface) == [
+                "kinds: shown", "themes: shown", "stage: shown", "motion: shown", "parts: hidden",
+                "Save This Arrangement: ", "Reset This Workspace: ",
+            ])
+        try choose("parts", surface)
+        #expect(now(surface).hidden.isEmpty)
+        #expect(try panel("parts", surface).frame == before)
+    }
+
+    // "A shown panel has a tick, a folded one a dash and the word 'folded', a hidden one no mark." "The
+    // button stays lit while the menu is open, and the menu closes from the same button." "Spoken: 'layout,
+    // menu button', then 'history, hidden', 'mixer, folded', 'media, shown'."
+    @Test func theLayoutMenuListsEveryPanelWithItsState() throws {
+        let surface = show(window())
+        let themes = try panel("themes", surface)
+        themes.set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(now(surface).folded == ["themes"])
+        let button = try #require(find(LayoutButtonNode.self, in: surface.root))
+        #expect(button.items.first?.name == "Layout")
+        if case .menuButton(let open)? = button.items.first?.role {
+            #expect(!open)
+        } else {
+            Issue.record("no menu button")
+        }
+        click(surface, at: middle(button.frame))
+        #expect(button.isOpen)
+        #expect(lines(surface).prefix(3) == ["kinds: shown", "themes: folded", "stage: shown"])
+        // The same button closes it, and a press on it while the menu is open opens no second one.
+        click(surface, at: middle(button.frame))
+        #expect(!button.isOpen && surface.overlay == nil)
+        // The hint of the button, for the status line.
+        #expect(button.told(at: nil)?.line == "Tick a panel to show it. Every hidden panel is listed here.")
+        // By command.
+        #expect(surface.commands?.run(Desk.layout, on: surface) == true && button.isOpen)
+    }
+
+    // "A reset can be undone from the same menu item, which reads 'undo reset' until the layout changes
+    // again. This undo belongs to the layout menu, apart from the app's history."
+    @Test func aResetIsUndoneFromTheSameLine() throws {
+        let surface = show(window())
+        let desk = try #require(surface.desk?.desk)
+        try openLayout(surface)
+        // Nothing to reset yet.
+        #expect(surface.desk.map { _ in desk.layoutEntries(look: look).last?.row.isOff } == true)
+        surface.closeOverlay()
+        desk.change { $0.put("parts", at: .left) }
+        try openLayout(surface)
+        #expect(lines(surface).last == "Reset This Workspace: ")
+        try choose("Reset This Workspace", surface)
+        #expect(shape(surface) == "[[kinds / themes] | stage+motion | parts]")
+        try openLayout(surface)
+        #expect(lines(surface).last == "Undo Reset: ")
+        try choose("Undo Reset", surface)
+        #expect(shape(surface) == "[parts | [kinds / themes] | stage+motion]")
+        // After a reset, a change of the layout ends the undo.
+        desk.resetOrUndo()
+        desk.fold("kinds", true)
+        #expect(!desk.canUndoReset)
+        #expect(desk.layoutEntries(look: look).last?.row.name == "Reset This Workspace")
+    }
+
+    // "The saved arrangements, 'save this arrangement'."
+    @Test func anArrangementIsKeptUsedAndTakenOffTheList() throws {
+        let surface = show(window())
+        let desk = try #require(surface.desk?.desk)
+        desk.change { $0.put("parts", at: .left) }
+        try openLayout(surface)
+        try choose("Save This Arrangement", surface)
+        try openLayout(surface)
+        // The arrangement on screen is the kept one: it has the tick, and the same line takes it off again.
+        #expect(
+            lines(surface).suffix(3) == ["Arrangement 1: ticked", "Remove Arrangement 1: ", "Reset This Workspace: "])
+        surface.closeOverlay()
+        desk.resetOrUndo()
+        try openLayout(surface)
+        #expect(lines(surface).suffix(3) == ["Arrangement 1: ", "Save This Arrangement: ", "Undo Reset: "])
+        try choose("Arrangement 1", surface)
+        #expect(shape(surface) == "[parts | [kinds / themes] | stage+motion]")
+        try openLayout(surface)
+        try choose("Remove Arrangement 1", surface)
+        #expect(desk.saved.isEmpty)
+    }
+
+    // "Workspaces sit as tabs in the title bar. Each keeps its own arrangement." "The current one is filled
+    // with `color.solid` and bold." "Keys: a command per workspace, and 'next workspace'." "Spoken: 'design,
+    // tab, 2 of 3, selected'."
+    @Test func workspacesAreTabsInTheTitleBar() throws {
+        let current = Value("edit", undo: false)
+        let surface = show(window(current: current))
+        let tabs = try #require(find(WorkspaceTabsNode.self, in: surface.root))
+        func spoken() -> [String] {
+            tabs.items.map { item in
+                guard case .tab(let place, let count, let selected) = item.role else { return "?" }
+                return "\(item.name), tab, \(place) of \(count)" + (selected ? ", selected" : "")
+            }
+        }
+        #expect(spoken() == ["edit, tab, 1 of 2, selected", "design, tab, 2 of 2"])
+        surface.desk?.desk.change { $0.put("parts", at: .left) }
+        let box = tabs.boxes[1].offsetBy(dx: tabs.frame.minX, dy: tabs.frame.minY)
+        click(surface, at: middle(box))
+        #expect(current.value == "design" && surface.desk?.panels.map(\.panel.id) == ["canvas"])
+        #expect(spoken() == ["edit, tab, 1 of 2", "design, tab, 2 of 2, selected"])
+        let image = try #require(surface.picture())
+        let solid = look.theme[.solid]
+        #expect(
+            try #require(Picture(image)).pixel(Int(box.minX * 2) + 4, Int(box.minY * 2) + 4)
+                == [solid.red, solid.green, solid.blue, solid.alpha].map { UInt8(($0 * 255).rounded()) })
+        // The parts of the workspace that left are let go of.
+        #expect(watched.watcherCount == 0)
+        // A command for each workspace, with its key and a tick while it shows; and "next workspace".
+        let book = try #require(surface.commands)
+        #expect(book.find("view.workspace.edit")?.name == "Workspace edit")
+        #expect(book.find("view.workspace.design")?.on?.value == true)
+        #expect(surface.keyPressed(Key("1", [.option, .shift])) && current.value == "edit")
+        // Each workspace kept its own arrangement.
+        #expect(shape(surface) == "[parts | [kinds / themes] | stage+motion]")
+        #expect(book.run(Desk.next, on: surface) && current.value == "design")
+        #expect(book.run(Desk.next, on: surface) && current.value == "edit")
+        // By keyboard on the tabs: right and left.
+        surface.focus(tabs)
+        #expect(surface.keyPressed(.right) && current.value == "design")
+        #expect(surface.keyPressed(.left) && current.value == "edit")
+    }
+
+    // "Arrangements are saved as readable text in the settings file, by panel id. A panel id that no longer
+    // exists is skipped; a new panel appears at its default place."
+    @Test func eachWorkspaceKeepsItsArrangementInTheSettings() throws {
+        var kept: (current: String?, spaces: [String: Desk.Kept]) = (nil, [:])
+        let store = Desk.Store {
+            kept
+        } write: {
+            kept = ($0, $1)
+        }
+        let surface = show(window(), store: store)
+        let desk = try #require(surface.desk?.desk)
+        // As the app wrote it, nothing is kept.
+        desk.fold("kinds", true)
+        desk.fold("kinds", false)
+        #expect(kept.spaces["edit"]?.now == nil)
+        desk.change { $0.stack("parts", on: "kinds") }
+        desk.saveOrRemove()
+        desk.show("design")
+        #expect(kept.current == "design" && kept.spaces["edit"]?.now == desk.spaces[0].now)
+        #expect(kept.spaces["edit"]?.saved?.map(\.name) == ["Arrangement 1"] && kept.spaces["design"]?.now == nil)
+        // The next start: the same workspace shows, with its panels where they were.
+        let again = show(window(), store: store)
+        #expect(again.desk?.desk.current.value == "design")
+        again.desk?.desk.show("edit")
+        again.layoutSubtreeIfNeeded()
+        #expect(shape(again) == "[[kinds+parts / themes] | stage+motion]")
+        #expect(again.desk?.desk.saved.count == 1)
+        // A kept arrangement with a panel the app no longer has, and without one it has now.
+        var old = Arrangement(root: .init(tabs: ["stage", "gone"], front: "gone"))
+        old.hidden = ["gone"]
+        kept = ("edit", ["edit": Desk.Kept(now: old, saved: nil)])
+        let fitted = show(window(), store: store)
+        #expect(Set(now(fitted).ids) == ["kinds", "themes", "stage", "motion", "parts"])
+        #expect(now(fitted).hidden.isEmpty && shape(fitted).contains("stage+motion"))
+        // A file that this library could not have written is passed over.
+        kept = ("nothing", ["edit": Desk.Kept(now: Arrangement(root: .init(tabs: ["stage", "stage"])), saved: nil)])
+        let passed = show(window(), store: store)
+        #expect(shape(passed) == "[[kinds / themes] | stage+motion | parts]")
+        #expect(passed.desk?.desk.current.value == "edit")
+    }
+
+    // SPEC 7: "A command added later, such as a saved arrangement with its own key, appears in the menu bar,
+    // command search and the shortcuts editor at once." SPEC 8: the layout menu's lines are commands.
+    @Test func eachKeptArrangementHasACommand() throws {
+        var kept: (current: String?, spaces: [String: Desk.Kept]) = (nil, [:])
+        let store = Desk.Store {
+            kept
+        } write: {
+            kept = ($0, $1)
+        }
+        let surface = show(window(), store: store)
+        let (desk, book) = (try #require(surface.desk?.desk), try #require(surface.commands))
+        let id = "view.arrangement.edit.Arrangement 1"
+        #expect(book.find(id) == nil)
+        desk.change { $0.put("parts", at: .left) }
+        desk.saveOrRemove()
+        let command = try #require(book.find(id))
+        #expect(command.name == "Arrangement 1 in edit" && command.group == "view")
+        // From another workspace and another arrangement, the command shows its workspace with it.
+        desk.resetOrUndo()
+        desk.show("design")
+        #expect(book.run(id, on: surface) && desk.current.value == "edit")
+        surface.layoutSubtreeIfNeeded()
+        #expect(shape(surface) == "[parts | [kinds / themes] | stage+motion]")
+        // The next start has the command of each arrangement the settings kept.
+        let again = show(window(), store: store)
+        #expect(again.commands?.find(id) != nil)
+        // Removed from the layout menu, the arrangement takes its command with it.
+        desk.saveOrRemove()
+        #expect(book.find(id) == nil && desk.saved.isEmpty)
+    }
+
+    /// Gives the first kept arrangement of "edit" a key of the user's and presses it from another arrangement.
+    private func pressKeyOfKept(on surface: Surface) throws -> String {
+        let (desk, book) = (try #require(surface.desk?.desk), try #require(surface.commands))
+        let id = "view.arrangement.edit.Arrangement 1"
+        let key = Key("9", [.command, .option])
+        if book.keys(of: id) != [key] { book.shortcuts.assign([key], to: id, among: book.all, book.resolved) }
+        desk.show("edit")
+        desk.change { $0.put("parts", at: .right) }
+        #expect(surface.keyPressed(key))
+        surface.layoutSubtreeIfNeeded()
+        return shape(surface)
+    }
+
+    // SPEC 8: "Each kept arrangement has a command … and it goes when the arrangement is removed", and the
+    // commands of workspaces "are about the workspace that stands in the window": a `Tabs` inside one of its
+    // panels takes none of them away, at the start, when the panels are built again, or when it is shown.
+    @Test func aTabsInsideAPanelLeavesTheCommandsOfTheKeptArrangements() throws {
+        var kept: (current: String?, spaces: [String: Desk.Kept]) = (nil, [:])
+        let store = Desk.Store {
+            kept
+        } write: {
+            kept = ($0, $1)
+        }
+        func app() -> Window {
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split {
+                            Panel("outer") {
+                                Tabs {
+                                    Panel("a") { Text("first") }
+                                    Panel("b") { Text("second") }
+                                }
+                            }
+                            Panel("parts") { Text("title bar") }
+                        }
+                    }
+                    Workspace("design") { Panel("canvas") { Text("drawing") } }
+                }
+            }
+        }
+        let surface = show(app(), store: store)
+        let desk = try #require(surface.desk?.desk)
+        desk.change { $0.put("parts", at: .left) }
+        desk.saveOrRemove()
+        #expect(try pressKeyOfKept(on: surface) == "[parts | outer]")
+        desk.show("design")
+        #expect(try pressKeyOfKept(on: surface) == "[parts | outer]")
+        let again = show(app(), store: store)
+        #expect(try pressKeyOfKept(on: again) == "[parts | outer]")
+    }
+
+    // The app has one list of commands for all its windows: a window that opens, and what is kept or removed
+    // in it, is about its own workspaces.
+    @Test func aSecondWindowLeavesTheCommandsOfTheKeptArrangementsOfTheFirst() throws {
+        let canvas = Panel("canvas") { Text("drawing") }
+        let notes = Panel("notes") { Text("words") }
+        let others = [
+            Window("second") {
+                Tabs {
+                    canvas
+                    notes
+                }
+            },
+            Window("second") { Workspace("edit.2") { notes } },
+            Window("second") {
+                Workspaces {
+                    Workspace("write") { canvas }
+                    Workspace("read") { notes }
+                }
+            },
+        ]
+        for other in others {
+            let first = show(window())
+            let (desk, book) = (try #require(first.desk?.desk), try #require(first.commands))
+            desk.change { $0.put("parts", at: .left) }
+            desk.saveOrRemove()
+            let second = show(other, book: book)
+            #expect(try pressKeyOfKept(on: first) == "[parts | [kinds / themes] | stage+motion]")
+            let its = try #require(second.desk?.desk)
+            let id = "view.arrangement.\(its.current.value).Arrangement 1"
+            its.saveOrRemove()
+            #expect(book.find(id) != nil)
+            #expect(try pressKeyOfKept(on: first) == "[parts | [kinds / themes] | stage+motion]")
+            // A window that opens later leaves those that are not in the settings file too.
+            _ = show(Window("third") { Tabs { notes } }, book: book)
+            #expect(book.find(id) != nil)
+            its.saveOrRemove()
+            #expect(book.find(id) == nil)
+            #expect(try pressKeyOfKept(on: first) == "[parts | [kinds / themes] | stage+motion]")
+        }
+    }
+
+    // SPEC 15: a part that joins the window and brings no command does not have the menu bar filled again.
+    @Test func aTabsThatIsBuiltAgainTellsNobodyThatTheCommandsChanged() throws {
+        let surface = show(
+            Window("app") {
+                Workspace("edit") { Panel("outer") { Tabs { Panel("a") { Text("first") } } } }
+            },
+            store: Desk.Store {
+                (nil, [:])
+            } write: { _, _ in
+            })
+        var told = 0
+        let watch = surface.commands?.watch { told += 1 }
+        surface.desk?.build()
+        #expect(told == 0)
+        _ = watch
+    }
+
+    // CONTROLS, "Panel": "folded (only its title bar)". In a split from the top down the panels round a
+    // folded one have its room, and the line beside it still moves them.
+    @Test func aFoldedPanelInAColumnIsAsTallAsItsTitleBar() throws {
+        let surface = show(window())
+        let (kinds, themes) = (try panel("kinds", surface), try panel("themes", surface))
+        let whole = themes.frame.maxY - kinds.frame.minY
+        kinds.set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(Double(kinds.frame.height) == look.theme[.sizeHead])
+        #expect(abs(themes.frame.maxY - kinds.frame.minY - whole) < 1 && themes.frame.height > whole - 40)
+        kinds.set(folded: false)
+        surface.layoutSubtreeIfNeeded()
+        #expect(abs(kinds.frame.height - themes.frame.height) < 2)
+    }
+
+    // "Resize: drag the line between two panels." The shares the user gave are a part of the arrangement.
+    @Test func aLineThatIsDraggedIsKeptInTheArrangement() throws {
+        let surface = show(window())
+        // The first line of the outer split: between the side and the middle.
+        let line = try #require((surface.desk?.children.first as? SplitNode)?.lines.first)
+        let from = middle(line.frame)
+        surface.pointerDown(at: from)
+        surface.pointerDragged(to: CGPoint(x: from.x + 80, y: from.y))
+        surface.pointerUp(at: CGPoint(x: from.x + 80, y: from.y))
+        surface.layoutSubtreeIfNeeded()
+        let shares = try #require(now(surface).root?.areas.map(\.share))
+        #expect(abs(shares.reduce(0, +) - 5) < 0.001 && shares[0] > 1.3 && shares[1] < 2.7 && abs(shares[2] - 1) < 0.01)
+        #expect(try abs(panel("kinds", surface).frame.width - 240) < 2)
+    }
+
+    // Every action can be undone. An area that folded for want of room is built again when the room is back: from the
+    // arrangement as it is then, with the shares the user gave the split inside it.
+    @Test func anAreaThatUnfoldsHasTheSharesTheUserGaveInsideIt() throws {
+        let surface = show(window())
+        let (kinds, themes) = (try panel("kinds", surface), try panel("themes", surface))
+        let line = try #require(find(SplitLineNode.self, in: kinds.parent?.parent))
+        let from = middle(line.frame)
+        surface.pointerDown(at: from)
+        surface.pointerDragged(to: CGPoint(x: from.x, y: from.y + 80))
+        surface.pointerUp(at: CGPoint(x: from.x, y: from.y + 80))
+        surface.layoutSubtreeIfNeeded()
+        let tall = try panel("kinds", surface).frame.height
+        #expect(tall > themes.frame.height + 100)
+        // No room for the side: it folds, and its panels are let go.
+        surface.setFrameSize(CGSize(width: 260, height: 500))
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.desk?.panels.contains { $0.panel.id == "kinds" } == false)
+        surface.setFrameSize(CGSize(width: 800, height: 500))
+        surface.layoutSubtreeIfNeeded()
+        #expect(try abs(panel("kinds", surface).frame.height - tall) < 2)
+    }
+
+    // SPEC 8: "An area of a workspace with a share of 0 that may fold starts folded away, as in a split."
+    @Test func anAreaOfAWorkspaceWithAShareOfNothingStartsFoldedAway() throws {
+        let surface = show(
+            Window("app") {
+                Workspace("edit") {
+                    Split {
+                        Area("side", share: 0, smallest: 120, folds: true) { Panel("kinds") { Text("window") } }
+                        Panel("stage") { Text("picture") }
+                    }
+                }
+            })
+        #expect(surface.desk?.panels.map(\.panel.id) == ["stage"])
+        // The line is there, and brings the area back.
+        #expect(find(SplitNode.self, in: surface.desk)?.lines.count == 1)
+    }
+
+    // SPEC 8: a workspace arranges its own panels. A `Tabs` inside one of them arranges its own: the window's
+    // layout menu and a dragged panel are about the workspace that stands in the window.
+    @Test func aWorkspaceLeavesThePanelsOfTabsInsideOneOfItsPanelsAlone() throws {
+        let surface = show(
+            Window("app") {
+                Workspace("edit") {
+                    Panel("outer") {
+                        Tabs {
+                            Panel("a") { Text("first") }
+                            Panel("b") { Text("second") }
+                        }
+                    }
+                }
+            })
+        let desk = try #require(find(DeskNode.self, in: surface.root))
+        #expect(surface.desk === desk, "the window's desk is the one that stands in the window")
+        // The one panel of a workspace has nowhere else to go: no edge of the workspace takes it.
+        #expect(desk.target(for: "outer", at: CGPoint(x: desk.frame.minX + 2, y: desk.frame.midY)) == nil)
+    }
+
+    // SPEC 15: "The main thread never waits", and nothing is written that is not needed: a line that is
+    // dragged is kept once, when it is let go. Escape gives the drag up, and the arrangement is as it was.
+    @Test func aDraggedLineIsKeptOnceWhenItIsLetGoAndNotAtAllAfterEscape() throws {
+        var writes = 0
+        let store = Desk.Store {
+            (nil, [:])
+        } write: { _, _ in
+            writes += 1
+        }
+        let surface = show(window(), store: store)
+        let line = try #require((surface.desk?.children.first as? SplitNode)?.lines.first)
+        let (from, start) = (middle(line.frame), now(surface))
+        surface.pointerDown(at: from)
+        for step in 1...8 { surface.pointerDragged(to: CGPoint(x: from.x + Double(step) * 10, y: from.y)) }
+        #expect(writes == 0)
+        #expect(surface.keyPressed(.escape))
+        surface.pointerUp(at: CGPoint(x: from.x + 80, y: from.y))
+        surface.layoutSubtreeIfNeeded()
+        #expect(writes == 0 && now(surface) == start)
+        #expect(try abs(panel("kinds", surface).frame.width - 160) < 2)
+        surface.pointerDown(at: from)
+        for step in 1...8 { surface.pointerDragged(to: CGPoint(x: from.x + Double(step) * 10, y: from.y)) }
+        surface.pointerUp(at: CGPoint(x: from.x + 80, y: from.y))
+        #expect(writes == 1 && now(surface) != start)
+    }
+
+    // "Everything here works from the keyboard: next panel, previous panel, fold, move, and the layout menu
+    // are commands." The move menu lists every place a drag reaches.
+    @Test func aPanelIsMovedByTheKeyboard() throws {
+        let surface = show(window())
+        let book = try #require(surface.commands)
+        #expect(!book.run(Desk.move, on: surface))
+        surface.focus(try panel("parts", surface).head)
+        #expect(book.run(Desk.move, on: surface))
+        surface.layoutSubtreeIfNeeded()
+        #expect(lines(surface) == ["Left Of: ", "Right Of: ", "Above: ", "Below: ", "As a Tab With: "])
+        // Down to "left of", right into its list, down to the second panel, return.
+        for key in [Key.down, .right] { #expect(surface.keyPressed(key)) }
+        #expect(lines(surface) == ["kinds: ", "themes: ", "stage: ", "motion: ", "All Panels: "])
+        for key in [Key.down, .return] { #expect(surface.keyPressed(key)) }
+        surface.layoutSubtreeIfNeeded()
+        #expect(shape(surface) == "[[kinds / [parts | themes]] | stage+motion]")
+        #expect(try surface.overlay == nil && surface.focused === panel("parts", surface).head)
+        // "As a tab with" leaves out the tabs a panel is stacked with already.
+        #expect(
+            surface.desk?.desk.moveEntries(for: "stage", look: look).last?.items.map(\.row.name)
+                == ["kinds", "parts", "themes"])
+    }
+
+    // A window without workspaces has no layout button; one workspace has no tabs.
+    // SPEC 8: "Everything here works from the keyboard: next panel, previous panel, fold, move, and the
+    // layout menu are commands", also with one workspace. "The layout menu … is the one obvious place a
+    // lost panel comes back from": a workspace or tabs that stand alone in a window have the button too,
+    // and where no button is, the menu of a panel does not offer to hide or to float it.
+    @Test func theLayoutMenuIsThereWhereverAPanelCanBeHidden() throws {
+        let one = show(Window("one") { Workspaces { Workspace("all") { Panel("kinds") { Text("window") } } } })
+        #expect(one.commands?.find(Desk.layout) != nil && one.commands?.find(Desk.move) != nil)
+        #expect(one.commands?.find(Desk.next) == nil)
+        let alone = show(
+            Window("alone") {
+                Workspace("all") {
+                    Panel("kinds") { Text("window") }
+                    Panel("themes") { Text("dark") }
+                }
+            })
+        #expect(find(LayoutButtonNode.self, in: alone.root) != nil && alone.commands?.find(Desk.layout) != nil)
+        alone.menuAsked(at: try grip("kinds", alone))
+        #expect(lines(alone) == ["Move To: ", "Float: ", "Hide: "])
+        let tabs = show(
+            Window("tabs") {
+                Tabs {
+                    Panel("stage") { Text("the stage") }
+                    Panel("motion") { Text("curves") }
+                }
+            })
+        #expect(find(LayoutButtonNode.self, in: tabs.root) != nil)
+        let deep = show(
+            Window("deep") {
+                Column {
+                    Workspace("all") {
+                        Panel("kinds") { Text("window") }
+                        Panel("themes") { Text("dark") }
+                    }
+                }
+            })
+        #expect(find(LayoutButtonNode.self, in: deep.root) == nil)
+        deep.menuAsked(at: try grip("kinds", deep))
+        #expect(lines(deep) == ["Move To: "])
+    }
+
+    // Anything hidden comes back from one obvious place, and a file is hostile input. Where no layout button is, no
+    // panel is hidden or floats, whatever the settings file says: nothing there would bring it back.
+    @Test func whereNoLayoutMenuIsTheFileHidesNoPanel() throws {
+        var hidden = Arrangement(root: Arrangement.Spot(tabs: ["kinds", "themes"], front: "kinds"))
+        hidden.hidden = ["kinds"]
+        hidden.floating = ["themes"]
+        let store = Desk.Store {
+            ("all", ["all": Desk.Kept(now: hidden, saved: nil)])
+        } write: { _, _ in
+        }
+        func content() -> any Part {
+            Workspace("all") {
+                Panel("kinds") { Text("window") }
+                Panel("themes") { Text("dark") }
+            }
+        }
+        var floated = 0
+        let deep = show(Window("deep") { Column { content() } }, store: store) { _ in floated += 1 }
+        #expect(find(LayoutButtonNode.self, in: deep.root) == nil)
+        #expect(now(deep).hidden.isEmpty && now(deep).floating.isEmpty && floated == 0)
+        // The tabs the file gave stay: only what cannot be brought back is passed over.
+        #expect(shape(deep) == "kinds+themes" && deep.desk?.panels.count == 1)
+        // With the button, the file is taken as it is: the layout menu lists both.
+        let alone = show(Window("alone") { content() }, store: store) { _ in floated += 1 }
+        #expect(now(alone).hidden == ["kinds"] && now(alone).floating == ["themes"])
+    }
+
+    // SPEC 7, `when`: "Off greys out every control that uses it." The app has one list of commands for all its
+    // windows: the commands of a window's workspaces are off in a window that has none.
+    @Test func theCommandsOfWorkspacesAreOffInAWindowWithoutThem() throws {
+        let surface = show(window())
+        let book = try #require(surface.commands)
+        let plain = Surface(look: look, size: CGSize(width: 400, height: 300))
+        plain.commands = book
+        plain.adopt(Column { Button("Add") {} }.build())
+        plain.layoutSubtreeIfNeeded()
+        for id in [Desk.layout, Desk.move, Desk.next, "view.workspace.design"] {
+            let command = try #require(book.find(id))
+            #expect(book.allows(command, on: surface), "\(id)")
+            #expect(!book.allows(command, on: plain), "\(id)")
+        }
+    }
+
+    // CONTROLS, "Panel": "Properties: `id`; title; `count` or `note` *value*". The count or the note of the
+    // panel in front stands at the end of the tab bar. It follows its value there as in a title bar: the bar
+    // writes the new count, and is drawn again.
+    @Test func theCountOfThePanelInFrontOfAStackFollowsItsValue() throws {
+        let count = Value(3)
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Tabs {
+                            Panel("stage", count: count) { Text("clips") }
+                            Panel("motion") { Text("curves") }
+                        }
+                    }
+                }
+            })
+        surface.drawNow()
+        let stage = try #require(surface.desk?.panels.first { $0.panel.id == "stage" })
+        #expect(stage.bar is TabBarNode && stage.head.afterTitle(look) == "3")
+        let drawn = surface.counts.draws
+        surface.drawNow()
+        #expect(surface.counts.draws == drawn)
+        count.value = 4
+        surface.drawNow()
+        #expect(stage.head.afterTitle(look) == "4")
+        #expect(surface.counts.draws > drawn, "the tab bar was not drawn again")
+    }
+
+    // SPEC 7: a command "appears in the menu bar, command search and the shortcuts editor at once". The
+    // commands of workspaces are the library's: in the view menu they stand with the library's others, before
+    // the app's own, and their names are the library's words.
+    @Test func theCommandsOfWorkspacesStandWithTheLibrarysInTheMenuBar() throws {
+        let surface = Surface(look: look, size: CGSize(width: 800, height: 500))
+        let book = CommandBook { [Command("view.zoom", name: "Zoom in") {}] }
+        surface.commands = book
+        surface.adopt(Chrome.node(for: window()))
+        surface.layoutSubtreeIfNeeded()
+        let menus = Menus(book: book, appName: "Tasks", written: { "app's \($0)" }, surface: { surface })
+        let view = try #require(menus.bar.items.compactMap(\.submenu).first { $0.title == Words.viewMenu })
+        let titles = view.items.map(\.title)
+        let layout = try #require(titles.firstIndex(of: Words.layout), "\(titles)")
+        let zoom = try #require(titles.firstIndex(of: "app's Zoom in"), "\(titles)")
+        #expect(layout < zoom, "\(titles)")
+    }
+
+    @Test func theTitleBarHasTheWorkspacePartsOnlyWhereTheyAreOfUse() throws {
+        let plain = show(Window("plain") { Panel("kinds") { Text("window") } })
+        #expect(find(LayoutButtonNode.self, in: plain.root) == nil && plain.desk == nil)
+        let one = show(Window("one") { Workspaces { Workspace("all") { Panel("kinds") { Text("window") } } } })
+        #expect(find(LayoutButtonNode.self, in: one.root) != nil && find(WorkspaceTabsNode.self, in: one.root) == nil)
+        #expect(one.commands?.find(Desk.next) == nil)
+        // With every panel hidden the workspace says where they are, and its button brings them back
+        // (CONTROLS, "Empty state": "and the button that does it").
+        one.desk?.desk.setHidden("kinds", true)
+        one.layoutSubtreeIfNeeded()
+        let empty = try #require(find(EmptyStateNode.self, in: one.desk))
+        let button = try #require(find(ButtonNode.self, in: empty))
+        #expect(button.items.first?.name == "Reset This Workspace")
+        one.pointerDown(at: CGPoint(x: button.frame.midX, y: button.frame.midY))
+        one.pointerUp(at: CGPoint(x: button.frame.midX, y: button.frame.midY))
+        one.layoutSubtreeIfNeeded()
+        #expect(find(EmptyStateNode.self, in: one.desk) == nil && find(PanelNode.self, in: one.desk) != nil)
+    }
+
+    // SPEC 8: "resize … double-click the line for the default size". The default is the app's own: the
+    // shares the workspace was written with, also after a line was dragged and the panels were built again.
+    // A split the user made by moving a panel has no size of the app's: its areas get the same share each.
+    @Test func aDoubleClickOnALineGivesTheAppsOwnSizesBack() throws {
+        let surface = show(window())
+        let desk = try #require(surface.desk?.desk)
+        func outer() throws -> SplitNode { try #require(find(SplitNode.self, in: surface.desk)) }
+        func line(_ split: SplitNode) throws -> SplitLineNode {
+            try #require(split.children.lazy.compactMap { $0 as? SplitLineNode }.first)
+        }
+        func lengths(_ split: SplitNode) -> [Double] {
+            split.holders.map { $0.frame.width == split.frame.width ? $0.frame.height : $0.frame.width }
+        }
+        func doubleClick(_ line: SplitLineNode) {
+            surface.pointerDown(at: middle(line.frame), clicks: 2)
+            surface.pointerUp(at: middle(line.frame))
+            surface.layoutSubtreeIfNeeded()
+        }
+        let own = lengths(try outer())
+        try outer().set(line: 0, before: own[0] + 80)
+        surface.layoutSubtreeIfNeeded()
+        let dragged = lengths(try outer())
+        #expect(dragged[0] == own[0] + 80)
+        // The panels are built again, from the arrangement as the user left it.
+        desk.setHidden("motion", true)
+        desk.setHidden("motion", false)
+        surface.layoutSubtreeIfNeeded()
+        let built = lengths(try outer())
+        #expect(abs(built[0] - own[0] - 80) <= 1)
+        doubleClick(try line(try outer()))
+        let back = lengths(try outer())
+        #expect(zip(back, own).allSatisfy { abs($0 - $1) <= 1 }, "\(back) \(own)")
+        // And they are kept so: built once more, the sizes are the app's still.
+        desk.setHidden("motion", true)
+        desk.setHidden("motion", false)
+        surface.layoutSubtreeIfNeeded()
+        let still = lengths(try outer())
+        #expect(zip(still, own).allSatisfy { abs($0 - $1) <= 1 }, "\(still) \(own)")
+
+        // A split the user made: parts under the stage.
+        desk.change { $0.put("parts", at: .bottom, of: "stage") }
+        surface.layoutSubtreeIfNeeded()
+        func made() throws -> SplitNode {
+            let stage = try panel("stage", surface)
+            return try #require(stage.parent?.parent as? SplitNode)
+        }
+        try made().set(line: 0, before: lengths(try made())[0] + 60)
+        desk.setHidden("motion", true)
+        desk.setHidden("motion", false)
+        surface.layoutSubtreeIfNeeded()
+        let uneven = lengths(try made())
+        #expect(abs(uneven[0] - uneven[1]) > 100)
+        doubleClick(try line(try made()))
+        let even = lengths(try made())
+        #expect(abs(even[0] - even[1]) <= 1, "\(even)")
+    }
+}

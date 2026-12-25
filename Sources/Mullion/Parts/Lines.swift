@@ -1,0 +1,350 @@
+import CoreGraphics
+
+/// Stacks parts from top to bottom (spec section 5). A window and a panel are columns already.
+///
+/// ```swift
+/// Column {
+///     Rule()
+///     Spacer()
+/// }
+/// ```
+///
+/// The gap between its parts is `space.4` unless another step of the space scale is named. Parts sit at the
+/// leading edge; one that fills takes the column's width.
+///
+/// Cost: one node. A layout measures it once and places it once.
+public struct Column: BuiltIn {
+    let gap: Token<Double>
+    let align: Align
+    let parts: [any Part]
+
+    /// A column of the parts between the braces.
+    public init(gap: Token<Double> = .space4, align: Align = .start, @Parts _ parts: () -> [any Part]) {
+        self.gap = gap
+        self.align = align
+        self.parts = parts()
+    }
+
+    func node() -> Node {
+        let node = LineNode(.down, gap: gap, align: align)
+        node.adopt(parts.build())
+        return node
+    }
+}
+
+/// Places parts side by side, centred on the text line (spec section 5).
+///
+/// ```swift
+/// Row {
+///     Rule()
+///     Spacer()      // pushes what follows to the far end
+///     Rule()
+/// }
+/// ```
+///
+/// The gap between its parts is `space.4` unless another step of the space scale is named.
+///
+/// Cost: one node. A layout measures it once and places it once.
+public struct Row: BuiltIn {
+    let gap: Token<Double>
+    let align: Align
+    let parts: [any Part]
+
+    /// A row of the parts between the braces.
+    public init(gap: Token<Double> = .space4, align: Align = .center, @Parts _ parts: () -> [any Part]) {
+        self.gap = gap
+        self.align = align
+        self.parts = parts()
+    }
+
+    func node() -> Node {
+        let node = LineNode(.across, gap: gap, align: align)
+        node.adopt(parts.build())
+        return node
+    }
+}
+
+/// Takes the free room of the row or column it is in: `Row { a; Spacer(); b }` pushes `b` to the far end.
+///
+/// ```swift
+/// Row {
+///     Rule()
+///     Spacer()
+/// }
+/// ```
+///
+/// Cost: one node that draws nothing.
+public struct Spacer: BuiltIn {
+    /// A spacer.
+    public init() {}
+
+    func node() -> Node { SpacerNode() }
+}
+
+/// A one-line divider in `color.line`: across a column, or upright between the parts of a row.
+///
+/// ```swift
+/// Column {
+///     Rule()
+/// }
+/// ```
+///
+/// Cost: one node and one filled box, on whole pixels at any screen scale.
+public struct Rule: BuiltIn {
+    /// A divider.
+    public init() {}
+
+    func node() -> Node { RuleNode() }
+}
+
+/// A column or a row: children one after another along an axis, with a gap between and padding around.
+@MainActor final class LineNode: Node {
+    let axis: Axis
+    let gap: Token<Double>
+    let align: Align
+    /// The room around the children: at the leading and trailing edge, and at the top and bottom.
+    let pad: Pair<Token<Double>>
+    /// What is drawn behind the children, such as the card colour of a bar. Nil draws nothing.
+    var ground: Token<Color>?
+    /// The edge a divider is drawn along, for a bar: under a title bar, over a status line.
+    var edge: Edge?
+    /// True for a title bar: a press on it moves the window.
+    var movesWindow = false
+    /// True for a line that draws nothing outside its box: a cell of a table.
+    var cuts = false
+
+    override var clips: Bool { cuts }
+
+    enum Edge {
+        case top, bottom
+    }
+
+    init(_ axis: Axis, gap: Token<Double>, align: Align, pad: Token<Double> = .space0) {
+        self.axis = axis
+        self.gap = gap
+        self.align = align
+        self.pad = Pair(width: pad, height: pad)
+        for token in [gap, pad] where !token.isSpace { Mistake.found(Words.notASpace(token.name)) }
+    }
+
+    /// A bar: a row with padding at its two ends only (spec section 5, "Defaults").
+    init(bar height: Token<Double>, edge: Edge) {
+        axis = .across
+        gap = .space4
+        align = .center
+        pad = Pair(width: .space4, height: .space0)
+        super.init()
+        ground = .card
+        self.edge = edge
+        wish = Pair(width: .fill, height: .token(height))
+    }
+
+    override var dragsWindow: Bool { movesWindow }
+
+    // CONTROLS, "Workspace tabs": "On a trackpad, a sideways swipe on the title bar." A swipe to the left
+    // brings the next workspace in, as it brings the next page in elsewhere on a Mac.
+    override func gesture(_ gesture: Gesture, at point: CGPoint) -> Bool {
+        guard movesWindow, case .swipe(let way) = gesture, [.left, .right].contains(way), let desk = surface?.desk?.desk
+        else { return false }
+        return desk.showNext(back: way == .right)
+    }
+
+    /// A line asks for the room that is left where one of its children does.
+    override func ownWish() -> Pair<Wish.Kind> {
+        Pair(
+            width: children.contains { $0.held.width == .fill } ? .fill : .hug,
+            height: children.contains { $0.held.height == .fill } ? .fill : .hug)
+    }
+
+    /// What its parts need along it, without the gaps: worked out as they are measured, since a scroll places them
+    /// at each frame and measures none.
+    private var needs = 0.0
+    /// How the room was shared out last, and what room: a scroll places the same parts in the same room at each frame.
+    /// Only a measure changes what they ask for.
+    private var shared: (room: Double, lengths: [Double])?
+
+    private func needed(_ child: Node) -> Double {
+        child.held[axis].fills ? child.request.least[axis] : child.request.wanted[axis]
+    }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        (needs, shared) = (0, nil)
+        var request = Request()
+        let between = pass.theme[gap] * Double(max(children.count - 1, 0))
+        let inner = pass.room - 2 * pass.theme[pad.width]
+        func count(_ child: Node, room: Double) {
+            pass.room = room
+            let asked = child.measure(pass)
+            needs += needed(child)
+            request.least[axis] += asked.least[axis]
+            request.wanted[axis] += asked.wanted[axis]
+            request.least[axis.other] = max(request.least[axis.other], asked.least[axis.other])
+            request.wanted[axis.other] = max(request.wanted[axis.other], asked.wanted[axis.other])
+        }
+        // In a row the parts that wrap are measured last, each once, with the width the row will give it:
+        // what the others leave, shared as `arrange` shares it with the others that fill.
+        let wraps = axis == .across && children.contains(where: \.wraps)
+        for child in children where !(wraps && child.wraps) { count(child, room: axis == .down ? inner : .infinity) }
+        if wraps {
+            let shares =
+                inner.isFinite
+                ? Share.out(
+                    inner - between,
+                    among: children.map { child in
+                        child.wraps
+                            ? Share.Taker(least: 0, most: child.largest[axis] ?? .infinity)
+                            : child.held[axis].fills
+                                ? Share.Taker(
+                                    least: child.request.least[axis], most: child.largest[axis] ?? .infinity)
+                                : Share.Taker(fixed: child.request.wanted[axis])
+                    })
+                : children.map { _ in Double.infinity }
+            for (child, share) in zip(children, shares) where child.wraps { count(child, room: max(share, 0)) }
+        }
+        for side in [Axis.across, .down] {
+            let more = 2 * pass.theme[pad[side]] + (side == axis ? between : 0)
+            request.least[side] += more
+            request.wanted[side] += more
+        }
+        return request
+    }
+
+    private func share(_ room: Double, _ pass: LayoutPass) -> [Double] {
+        // Where the parts have not even the room they need, as in a row of a list, the texts among them are cut. A
+        // pixel that this line lost as its own edges went to whole ones cuts nothing.
+        let isShort = axis == .across && room < pass.placed(needs)
+        return Share.out(
+            room,
+            among: children.map { child in
+                if isShort {
+                    let (least, most) = (child.narrowest(pass.theme), needed(child))
+                    return least < most ? Share.Taker(least: least, most: most) : Share.Taker(fixed: most)
+                }
+                return child.held[axis].fills
+                    ? Share.Taker(least: child.request.least[axis], most: child.largest[axis] ?? .infinity)
+                    : Share.Taker(fixed: child.request.wanted[axis])
+            })
+    }
+
+    override func arrange(_ pass: LayoutPass) {
+        let inner = frame.drawnIn(by: pass.theme[pad.width], pass.theme[pad.height])
+        let between = pass.theme[gap]
+        let room = inner.size[axis] - between * Double(max(children.count - 1, 0))
+        let lengths = shared.flatMap { $0.room == room ? $0.lengths : nil } ?? share(room, pass)
+        shared = (room, lengths)
+        var along = 0.0
+        for (child, length) in zip(children, lengths) {
+            var across = child.length(axis.other, in: inner.size[axis.other])
+            if axis == .down, inner.width < pass.placed(across) {
+                across = max(inner.width, child.narrowest(pass.theme))
+            }
+            let free = inner.size[axis.other] - across
+            let aside = align == .start ? 0 : align == .center ? free / 2 : free
+            var box = CGRect.zero
+            box.size[axis] = length
+            box.size[axis.other] = across
+            box.origin = axis == .across ? CGPoint(x: along, y: aside) : CGPoint(x: aside, y: along)
+            child.place(in: box.laid(in: inner, mirrored: pass.mirrored), pass)
+            along += length + between
+        }
+    }
+
+    /// A line that hugs or fills is as narrow as its parts can be.
+    override func narrowest(_ theme: Theme) -> Double {
+        guard [.hug, .fill].contains(held.width) else { return super.narrowest(theme) }
+        let parts = children.map { $0.narrowest(theme) }
+        let between = theme[gap] * Double(max(parts.count - 1, 0))
+        let least = axis == .across ? parts.reduce(between, +) : parts.max() ?? 0
+        return max(least + 2 * theme[pad.width], smallest.width ?? 0)
+    }
+
+    override var paints: Bool { ground != nil || edge != nil }
+
+    override func draw(_ painter: Painter) {
+        var box = CGRect(origin: .zero, size: frame.size)
+        if let ground { painter.fill(box, ground) }
+        guard let edge else { return }
+        if edge == .bottom { box.origin.y = box.maxY - painter.theme[.lineThin] }
+        painter.rule(across: box)
+    }
+}
+
+extension CGRect {
+    /// The box less this much room at each side. One with less room than that is empty and keeps its place, so that what
+    /// it holds stands there and reaches past it; the system's `insetBy` answers a box without a place.
+    func drawnIn(by across: Double, _ down: Double) -> CGRect {
+        CGRect(
+            x: minX + across, y: minY + down, width: max(width - 2 * across, 0), height: max(height - 2 * down, 0))
+    }
+
+    /// This box, written from the leading top corner of `outer`, as it lies on the surface.
+    func laid(in outer: CGRect, mirrored: Bool) -> CGRect {
+        CGRect(
+            x: mirrored ? outer.maxX - minX - width : outer.minX + minX, y: outer.minY + minY, width: width,
+            height: height)
+    }
+}
+
+/// How the room along a line is shared out (spec section 5): a part that hugs or is fixed takes what it
+/// asked for, and the parts that fill share the rest evenly, none under its smallest or over its largest size.
+enum Share {
+    struct Taker {
+        var least: Double
+        var most: Double
+        var fills = true
+
+        init(least: Double, most: Double) {
+            self.least = least
+            self.most = max(most, least)
+        }
+
+        init(fixed: Double) {
+            self.init(least: fixed, most: fixed)
+            fills = false
+        }
+    }
+
+    static func out(_ room: Double, among takers: [Taker]) -> [Double] {
+        var lengths = takers.map { $0.fills ? nil : $0.least as Double? }
+        var left = room - takers.filter { !$0.fills }.reduce(0) { $0 + $1.least }
+        var open = takers.indices.filter { takers[$0].fills }
+        // Each round settles the parts whose limit an even share would break, and shares what is left among
+        // the others. It ends when a round settles none.
+        while !open.isEmpty {
+            let even = max(left, 0) / Double(open.count)
+            let under = open.filter { takers[$0].least > even }
+            let settled = under.isEmpty ? open.filter { takers[$0].most < even } : under
+            if settled.isEmpty {
+                for index in open { lengths[index] = even }
+                break
+            }
+            for index in settled {
+                let length = under.isEmpty ? takers[index].most : takers[index].least
+                lengths[index] = length
+                left -= length
+            }
+            open.removeAll(where: settled.contains)
+        }
+        return lengths.map { $0 ?? 0 }
+    }
+}
+
+@MainActor final class SpacerNode: Node {
+    /// A spacer fills along the line it is in and takes nothing across it.
+    override func ownWish() -> Pair<Wish.Kind> {
+        let across = (parent as? LineNode)?.axis != .down
+        return Pair(width: across ? .fill : .hug, height: across ? .hug : .fill)
+    }
+}
+
+@MainActor final class RuleNode: Node {
+    /// A rule lies across the line it is in: a thin line as long as that line is wide.
+    override func ownWish() -> Pair<Wish.Kind> {
+        let upright = (parent as? LineNode)?.axis == .across
+        return Pair(width: upright ? .token(.lineThin) : .stretch, height: upright ? .stretch : .token(.lineThin))
+    }
+
+    override var paints: Bool { true }
+
+    override func draw(_ painter: Painter) { painter.fill(CGRect(origin: .zero, size: frame.size), .line) }
+}

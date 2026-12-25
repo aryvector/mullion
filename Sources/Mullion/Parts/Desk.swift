@@ -1,0 +1,375 @@
+import CoreGraphics
+
+/// The workspaces of one window and what the user did with them: which shows, where its panels are, the
+/// arrangements that are kept. The parts on screen are built from it, and it is what the settings file keeps.
+@MainActor final class Desk {
+    /// An arrangement the user kept, under the name the layout menu lists it by.
+    struct Saved: Encodable, Equatable, Sendable {
+        var name: String
+        var arrangement: Arrangement
+    }
+
+    /// What the settings file keeps of one workspace.
+    struct Kept: Encodable, Equatable, Sendable {
+        var now: Arrangement?
+        var saved: [Saved]?
+
+        static let mostSaved = 32
+
+        var isSound: Bool {
+            let saved = saved ?? []
+            // A name is a line of the layout menu: one that is empty, hides or breaks a line, or is given
+            // twice was not written here.
+            return saved.count <= Self.mostSaved && now?.isSound != false
+                && saved.allSatisfy { $0.arrangement.isSound && isName($0.name) }
+                && Set(saved.map(\.name)).count == saved.count
+        }
+    }
+
+    /// How a desk reads and writes the settings file: the name of the workspace that shows, and each
+    /// workspace by its name.
+    struct Store {
+        var read: @MainActor () -> (current: String?, spaces: [String: Kept])
+        var write: @MainActor (_ current: String, _ spaces: [String: Kept]) -> Void
+    }
+
+    struct Space {
+        let name: String
+        let key: Key?
+        /// The arrangement the app wrote: what "reset this workspace" gives back.
+        let start: Arrangement
+        let panels: [String: Panel]
+        var now: Arrangement
+        /// What "undo reset" puts back. Nil once the layout changed again.
+        var beforeReset: Arrangement?
+    }
+
+    private(set) var spaces: [Space]
+    let current: Value<String>
+    private var following: Watch?
+    weak var node: DeskNode?
+    /// The layout button of the window's title bar.
+    weak var button: LayoutButtonNode?
+    private var store: Store?
+    /// The kept arrangements of the workspaces that the settings file does not hold.
+    private var unfiled: [String: [Saved]] = [:]
+    /// Opens a window that is open while its value says so: for a panel that floats.
+    var follow: ((Window) -> Void)?
+    /// The panels that floated in a window of their own, by workspace and id, each with the value that
+    /// keeps its window open, and whether it floats now. A panel has one window and one value, however
+    /// often it floats.
+    private var floats: [String: (shown: Value<Bool>, watch: Watch, isOpen: Bool)] = [:]
+
+    init(_ parts: [any Part], current: Value<String>?) {
+        spaces = parts.compactMap { part in
+            guard let space = part as? Workspace else {
+                Mistake.found(Words.onlyWorkspaces)
+                return nil
+            }
+            var panels: [String: Panel] = [:]
+            var start = Arrangement()
+            start.root = Self.spot(of: space.parts, into: &panels, &start)
+            return Space(name: space.name, key: space.key, start: start, panels: panels, now: start)
+        }
+        self.current = current ?? Value(parts.lazy.compactMap { ($0 as? Workspace)?.name }.first ?? "", undo: false)
+        following = self.current.watch { [weak self] in self?.switched() }
+    }
+
+    // MARK: The arrangement the app wrote
+
+    private static func spot(of parts: [any Part], into panels: inout [String: Panel], _ start: inout Arrangement)
+        -> Arrangement.Spot?
+    {
+        let spots = parts.compactMap { spot(of: $0, into: &panels, &start) }
+        // Several parts with no split round them stand one over the other.
+        return spots.count > 1 ? Arrangement.Spot(areas: spots, isAcross: false) : spots.first
+    }
+
+    private static func spot(of part: any Part, into panels: inout [String: Panel], _ start: inout Arrangement)
+        -> Arrangement.Spot?
+    {
+        func stack(_ stacked: [Panel]) -> Arrangement.Spot? {
+            // An id that is written twice names one panel: the first.
+            let new = stacked.filter { panels[$0.id] == nil }
+            for panel in new {
+                panels[panel.id] = panel
+                if panel.folded?.value == true, new.count == 1 { start.folded.insert(panel.id) }
+            }
+            if new.count < stacked.count { Mistake.found(Words.panelTwice) }
+            return new.isEmpty ? nil : Arrangement.Spot(tabs: new.map(\.id), front: new.first?.id)
+        }
+        switch part {
+        case let panel as Panel: return stack([panel])
+        case let tabs as Tabs: return stack(tabs.panels)
+        case let split as Split:
+            let areas = split.areas.compactMap { spot(of: $0, into: &panels, &start) }
+            return areas.isEmpty ? nil : Arrangement.Spot(areas: areas, isAcross: split.axis == .across)
+        case let area as Area:
+            guard var spot = spot(of: area.parts, into: &panels, &start) else { return nil }
+            // "With a share of 0 it starts folded": an area that may fold keeps a share of nothing.
+            let share = area.share.isFinite && (area.share > 0 || (area.share == 0 && area.folds)) ? area.share : 1
+            (spot.share, spot.smallest, spot.folds) = (share, area.smallest, area.folds)
+            return spot
+        default:
+            Mistake.found(Words.onlyPanels)
+            return nil
+        }
+    }
+
+    // MARK: Which workspace shows
+
+    private var place: Int? { spaces.firstIndex { $0.name == current.value } ?? spaces.indices.first }
+    var space: Space? { place.map { spaces[$0] } }
+    var names: [String] { spaces.map(\.name) }
+
+    @discardableResult func show(_ name: String) -> Bool {
+        guard names.contains(name) else { return false }
+        current.value = name
+        return true
+    }
+
+    /// The workspace after the current one, or with `back` the one before it. They go round.
+    @discardableResult func showNext(back: Bool = false) -> Bool {
+        guard let place, spaces.count > 1 else { return false }
+        return show(spaces[(place + (back ? spaces.count - 1 : 1)) % spaces.count].name)
+    }
+
+    private func switched() {
+        keep()
+        node?.build()
+        settleFloats()
+    }
+
+    /// True for the id of a command that a window with workspaces brings: the app's list does not hold it before the
+    /// window is there.
+    static func brings(_ id: String) -> Bool {
+        [next, layout, move].contains(id) || ["view.workspace.", "view.arrangement."].contains(where: id.hasPrefix)
+    }
+
+    /// A command for each workspace: its name, its key, and a tick while it shows.
+    var commands: [Command] {
+        // One workspace is not switched to: it has the layout menu and the move menu only.
+        let several = spaces.count > 1 ? spaces : []
+        // The app has one list of commands for all its windows: these are off in a window without workspaces.
+        // shortcut: the tick of the workspace that shows follows the window whose desk brought the commands;
+        // ask the window in front when an app has two windows with workspaces.
+        let here: @MainActor (Surface) -> Bool = { $0.desk != nil }
+        let shows = several.map { space in
+            let name = space.name
+            return Command(
+                "view.workspace.\(name)", name: Words.workspace(name), keys: space.key.map { [$0] } ?? [],
+                offHint: Words.workspacesOff, on: current.map { $0 == name },
+                work: .window { $0.desk?.desk.show(name) ?? false }, can: here)
+        }
+        let next = Command(
+            Self.next, name: Words.nextWorkspace, hint: Words.nextWorkspaceHint, offHint: Words.workspacesOff,
+            work: .window { $0.desk?.desk.showNext() ?? false }, can: here)
+        return shows + (several.isEmpty ? [] : [next]) + [
+            Command(
+                Self.layout, name: Words.layout, hint: Words.layoutHint, offHint: Words.workspacesOff,
+                work: .window { $0.desk?.openLayoutMenu() ?? false }, can: here),
+            Command(
+                Self.move, name: Words.movePanel, hint: Words.movePanelHint, offHint: Words.workspacesOff,
+                work: .window { $0.desk?.openMoveMenu() ?? false }, can: here),
+        ]
+    }
+
+    static let next = "view.nextWorkspace"
+    static let layout = "view.layout"
+    static let move = "view.movePanel"
+
+    // MARK: What the user does with the panels
+
+    /// Changes the arrangement that shows, and builds the window's panels from it again.
+    func change(focus id: String? = nil, _ work: (inout Arrangement) -> Void) {
+        guard let place else { return }
+        let old = spaces[place].now
+        work(&spaces[place].now)
+        // The panel the change is about shows: an area its line folded away opens for it.
+        if let id { spaces[place].now.open(id) }
+        guard spaces[place].now != old else { return }
+        spaces[place].beforeReset = nil
+        keep()
+        node?.build(focus: id)
+        settleFloats()
+    }
+
+    /// A panel was folded or opened by its arrow: noted, and nothing is built again.
+    func fold(_ id: String, _ folded: Bool) {
+        guard let place, spaces[place].now.folded.contains(id) != folded else { return }
+        if folded { spaces[place].now.folded.insert(id) } else { spaces[place].now.folded.remove(id) }
+        spaces[place].beforeReset = nil
+        keep()
+    }
+
+    /// The line of a split was moved: noted, and nothing is built again.
+    func shared(_ lengths: [Double], at path: [Int]) {
+        guard let place else { return }
+        spaces[place].now.share(lengths, at: path)
+        spaces[place].beforeReset = nil
+        keep()
+    }
+
+    func setHidden(_ id: String, _ hidden: Bool) {
+        change(focus: hidden ? nil : id) { if hidden { $0.hidden.insert(id) } else { $0.hidden.remove(id) } }
+    }
+
+    func setFloating(_ id: String, _ floating: Bool) {
+        change(focus: floating ? nil : id) {
+            if floating { $0.floating.insert(id) } else { $0.floating.remove(id) }
+        }
+    }
+
+    // MARK: Reset, and the arrangements that are kept
+
+    var canUndoReset: Bool { space?.beforeReset != nil }
+
+    /// "Reset this workspace", and on the same line "undo reset" until the layout changes again.
+    func resetOrUndo() {
+        guard let place else { return }
+        if let before = spaces[place].beforeReset {
+            (spaces[place].now, spaces[place].beforeReset) = (before, nil)
+        } else {
+            guard spaces[place].now != spaces[place].start else { return }
+            (spaces[place].beforeReset, spaces[place].now) = (spaces[place].now, spaces[place].start)
+        }
+        keep()
+        node?.build()
+        settleFloats()
+    }
+
+    /// The arrangements the user kept in the workspace that shows.
+    var saved: [Saved] { space.map { saved(in: $0.name) } ?? [] }
+
+    /// The settings hold the one list of each workspace's name, and every window with a workspace of that name
+    /// reads it there. A workspace without a name, and one of an app that keeps no settings, has a list of its own.
+    private func saved(in workspace: String) -> [Saved] {
+        guard let store, !workspace.isEmpty else { return unfiled[workspace] ?? [] }
+        return store.read().spaces[workspace]?.saved ?? []
+    }
+
+    /// The kept arrangement that is the one on screen now, if one is.
+    var savedNow: Int? { saved.firstIndex { $0.arrangement == space?.now } }
+
+    /// "Save this arrangement"; and while the arrangement on screen is a kept one, the same line takes it
+    /// off the list again.
+    func saveOrRemove() {
+        guard let space else { return }
+        var list = saved
+        if let kept = savedNow {
+            list.remove(at: kept)
+        } else if list.count < Kept.mostSaved {
+            let taken = Set(list.map(\.name))
+            let name = (1...Kept.mostSaved + 1).lazy.map(Words.arrangement).first { !taken.contains($0) } ?? ""
+            list.append(Saved(name: name, arrangement: space.now))
+        }
+        if store == nil || space.name.isEmpty { unfiled[space.name] = list }
+        keep([space.name: list])
+        bringSaved(of: [space.name])
+    }
+
+    /// A command for each kept arrangement of a workspace (spec section 7: "a saved arrangement with its own
+    /// key"). It shows the workspace and puts the arrangement on screen.
+    // shortcut: the id holds the arrangement's name, which is a word of the language the app ran in when it
+    // was kept; give a kept arrangement a number of its own when an app is translated.
+    private func savedCommands(of workspace: String) -> [Command] {
+        saved(in: workspace).map { saved in
+            let name = saved.name
+            return Command(
+                "view.arrangement.\(workspace).\(name)",
+                name: workspace.isEmpty ? name : Words.keptArrangement(name, in: workspace),
+                offHint: Words.workspacesOff,
+                work: .window { $0.desk?.desk.use(name, in: workspace) ?? false }, can: { $0.desk != nil })
+        }
+    }
+
+    /// Puts the kept arrangement of this name on screen, in its workspace. False when there is none.
+    @discardableResult func use(_ name: String, in workspace: String) -> Bool {
+        guard let space = spaces.first(where: { $0.name == workspace }),
+            let kept = saved(in: workspace).first(where: { $0.name == name })
+        else { return false }
+        show(workspace)
+        change { $0 = kept.arrangement.fitted(to: space.start) }
+        return true
+    }
+
+    /// The commands of the kept arrangements follow the lists of these workspaces. Only the window's own desk
+    /// has such commands, not that of a `Tabs` inside one of its panels.
+    // shortcut: panels that stand in no workspace have a list for each window and one set of commands for all, that
+    // of the window that changed its list last; give those lists a name when an app has two such windows.
+    private func bringSaved(of changed: [String]) {
+        guard let node, let surface = node.surface, surface.desk === node else { return }
+        surface.commands?.bring(changed.map { ($0, savedCommands(of: $0)) })
+    }
+
+    // MARK: The settings file
+
+    /// Takes what the settings file kept: for each workspace its arrangement, fitted to the panels the app
+    /// has now, and the workspace that showed. Once: a desk has one store.
+    func attach(_ new: Store?) {
+        guard store == nil, let new else { return }
+        store = new
+        let kept = new.read()
+        for (place, space) in spaces.enumerated() where !space.name.isEmpty {
+            guard let read = kept.spaces[space.name], read.isSound else { continue }
+            if var now = read.now?.fitted(to: space.start) {
+                // Where no layout button is, nothing brings a panel back: none is hidden or floats there
+                // but those the app wrote so, whatever the file says.
+                if button == nil { (now.hidden, now.floating) = (space.start.hidden, space.start.floating) }
+                spaces[place].now = now
+            }
+        }
+        if let name = kept.current, names.contains(name) { current.value = name }
+        // A workspace the file has no arrangement for says nothing of what another window keeps.
+        bringSaved(of: names.filter { !saved(in: $0).isEmpty })
+    }
+
+    /// Writes the arrangement of each workspace. The lists of kept ones are written as the settings have them now,
+    /// but those that `changed`: another window may have changed them since this one was opened.
+    private func keep(_ changed: [String: [Saved]] = [:]) {
+        guard let store else { return }
+        let filed = store.read().spaces
+        var kept: [String: Kept] = [:]
+        for space in spaces where !space.name.isEmpty {
+            // A workspace as the app wrote it is not kept: the app may write it anew.
+            let list = changed[space.name] ?? filed[space.name]?.saved ?? []
+            kept[space.name] = Kept(
+                now: space.now == space.start ? nil : space.now, saved: list.isEmpty ? nil : list)
+        }
+        store.write(current.value, kept)
+    }
+
+    // MARK: Panels that float
+
+    /// Opens a window for each panel of the workspace that floats and is not hidden, and closes the windows
+    /// of the others.
+    func settleFloats() {
+        guard let space, let follow else { return }
+        let wanted = Set(space.now.floating.subtracting(space.now.hidden).map { "\(space.name)/\($0)" })
+        for (key, float) in floats where float.isOpen && !wanted.contains(key) {
+            floats[key]?.isOpen = false
+            float.shown.value = false
+        }
+        for id in space.now.floating.subtracting(space.now.hidden) {
+            let key = "\(space.name)/\(id)"
+            if let float = floats[key] {
+                floats[key]?.isOpen = true
+                float.shown.value = true
+                continue
+            }
+            guard let panel = space.panels[id] else { continue }
+            let shown = Value(true, undo: false)
+            // Closed by its own close button, the panel is hidden: the layout menu brings it back.
+            let watch = shown.watch { [weak self, weak shown] in
+                guard let self, shown?.value == false, floats[key]?.isOpen == true else { return }
+                floats[key]?.isOpen = false
+                setHidden(id, true)
+            }
+            floats[key] = (shown, watch, true)
+            follow(
+                Window(panel.title, kind: .tool, remember: .named("panel.\(key)"), shown: shown) {
+                    Made { [weak self] in PanelNode(panel, desk: self) }
+                })
+        }
+    }
+}

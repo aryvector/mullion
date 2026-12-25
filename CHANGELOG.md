@@ -1,0 +1,81 @@
+# Changelog
+
+Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
+
+## 0.1.0
+
+The first version. It follows spec version 1.0, draft, 2026-12-22, on macOS 27. The section numbers are those of
+`SPEC.md`.
+
+- **App and windows (4):** the app, main and tool windows, further windows, the title bar with a note and the
+  app's own parts, the status line, the menu bar made from commands, and settings kept between runs in one
+  readable file. Both window frames: the system's, and the `drawn` one with square corners and three square
+  buttons.
+- **Layout (5):** column, row, grid, split, stack, scroll, spacer and rule; hug, fill and fixed sizes, a smallest
+  and a largest size, padding from the space scale; text that wraps; right-to-left windows.
+- **Values (6):** `Value`, `ListValue`, derived values, and undo built in for what a command changes.
+- **Commands and keys (7):** one command for its button, menu line, command search row, shortcuts editor row and
+  hint; the standard commands; shortcut sets with their clash report; the keys macOS keeps are refused; commands
+  of one panel.
+- **Panels and workspaces (8):** panels that fold, move, stack as tabs, float and hide; workspaces in the title
+  bar; the layout menu, kept arrangements, each with a command, and a reset that can be undone.
+- **Tokens and themes (9):** `tokens.json`, four themes (`dark`, `light` and their pairs of more contrast), an
+  app's own tokens and theme files, contrast checks when a theme loads, four text sizes.
+- **Text (10):** one strings table, lowercase labels from a token, text the user typed never changed, two faces,
+  digits of one width, the cut with "…" and its full text in the tooltip. The JetBrains Mono font is inside.
+- **Controls (`CONTROLS.md`):** text, heading, key chip, icon, picture and rule; buttons, toggle buttons, the
+  tool strip and links; tick box, choice, switch, select and menu; text field, text area, number field, search
+  field, key field and colour field; slider, progress and meter; list, tree and table, tested with 100,000 rows;
+  command search, the shortcuts editor and the theme picker.
+- **Your own part (11):** `CustomPart` with its painter, input, trackpad gestures and screen reader items;
+  movers on layers of their own; hosted system views.
+- **Blocks (12):** parts drawn into a pixel buffer or a Metal texture, on any thread, with their own theme and
+  scale, the background clear on request.
+- **Accessibility (13):** role, name, value, keys, a visible focus ring and a click area of at least `size.target` in every control;
+  reduce motion; no state shown by colour alone.
+- **Messages (14):** the hint, inline messages, empty states, tooltips and dialogs. There are no toasts.
+- **Resources (15):** a budget for every part, held by its test; nothing drawn and no timer while idle, but for
+  the blink of a text cursor; only the rows in view are made.
+- **Files (16):** the settings, theme, tokens and shortcut files and pictures are read as hostile input.
+- **The test driver (23),** in debug builds only: clicks, keys, typing, scrolls, gestures, pictures and the
+  accessibility tree, from a pipe.
+- **The demo app and three sample apps:** `swift run demo` shows every control in every state and theme;
+  `Samples/` holds `hello`, `tasks` and `panels`.
+
+Not in this version: drag and drop between apps, printing, and a date picker. Not tried: real VoiceOver, a real
+trackpad, keyboard layouts other than the US one, and a drawn frame moved, resized at its edges and tiled under a
+real pointer (`SPEC.md` sections 4 and 21).
+
+Known:
+
+- The theme picker can show one theme two ways: as its own row ("dark-contrast"), or as the row of its pair
+  ("dark") with "more contrast" on, by the way it was chosen.
+- A text area that has the keyboard shows its focus ring but no text cursor while its window is not the active
+  one. Text fields and search fields do show one. Not yet seen in an active window.
+- A slider's number too wide for its room scrolls its first digits out of sight while it is typed ("12.25" shows
+  as "2.25" in the `panels` sample).
+- A number field without a unit cannot be dragged while it is being typed in.
+- In a field with a problem that has the keyboard, the focus ring covers the top edge of the problem mark.
+- In a right-to-left window a line of a text area without a letter, "-5", is turned round while the area is typed in.
+  One-line fields keep it as it is drawn.
+- In a one-line field whose text is wider than it and reads the other way than its window (a number or Latin letters in
+  a right-to-left window, Hebrew in a left-to-right one), a letter typed at the start is not seen: the line moves on by
+  it. The text and the cursor are right. There an undo or a redo with the cursor at the start, or a Hebrew letter typed
+  inside a number, can leave the cursor out of view until the next key.
+- In a one-line field each typed letter costs more the longer the text: about half a millisecond in a short one, 1.7 ms
+  at 1,000 letters, in an optimised build. Past some 1,200 letters the 2 ms of the spec are not held. A text area does
+  not grow so: it lays out only what it shows.
+- In a one-line field that holds thousands of letters of a language that is read from the right, each typed letter
+  takes a moment to show: about half a second at 6,000 letters, most of it in the system's own text layout.
+- The first block of a program that has shown no window also reads the fonts: 15 ms on the main thread in an optimised
+  build, for a block of 1920 by 1080 pixels with ten lines of text. Make it while the program starts. Once a window has
+  drawn, the first block takes 0.9 ms.
+- A command of a workspace, or of an arrangement kept in one, is listed as able to run in a window that does not
+  have that workspace, where it does nothing. Two windows that each hold `Tabs` in no workspace share the commands
+  of their kept arrangements: those of the one changed last.
+- The text of the field that is being typed in shows through a long tooltip that lies over that field.
+- A line of text of some 5,000 letters or more (32,768 points) is not drawn in a font of the app's own or the
+  system's, such as Arial. In JetBrains Mono, which the kit brings, it is.
+- "Open the menu for this" on a key an app or a user gave it does nothing in the field of command search.
+- An open menu stays open when the user goes to another app. A click in another window of the same app closes it.
+- Once a list in a tool window was pressed, a button pressed there leaves the keyboard with that window.

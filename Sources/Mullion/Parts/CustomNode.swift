@@ -1,0 +1,312 @@
+import AppKit
+
+/// A trackpad gesture on its way through the tree, before a part made it its own input.
+enum Gesture: Equatable {
+    case magnify(Double, Input.Phase)
+    case smart
+    case swipe(Input.Swipe)
+}
+
+/// A custom part in a window (spec section 11).
+@MainActor final class CustomNode: Node {
+    private let part: any CustomPart
+    private let follows: [Follow]
+    private let movers: [Mover]
+    /// Held so that the watching ends when this node is freed.
+    private var watching: [Watch] = []
+    /// One layer for each mover, in a layer that ends where the part ends on screen.
+    private let holder = TileLayer()
+    private var layers: [TileLayer] = []
+    /// Where each mover stands now, inside the part.
+    private var boxes: [CGRect] = []
+    /// What each mover's layer was drawn for last: the mover's size, the point of it at the layer's corner, and
+    /// the scale. A layer whose three are the same is moved, not drawn again.
+    private var drawn: [(size: CGSize, start: CGPoint, scale: Double)?] = []
+    /// What of the part shows, on the surface.
+    private var shows = CGRect.zero
+    /// True while a press goes on that the part did not take: the parts around it are asked when it ends.
+    private var passed = false
+    #if DEBUG
+        /// How often the part and each mover drew, for the test that a mover that moves draws nothing.
+        private(set) var drawCount = 0
+        private(set) var moverDrawCount = 0
+    #endif
+
+    init(_ part: any CustomPart) {
+        self.part = part
+        follows = part.follows
+        movers = part.movers
+        super.init()
+        // By place: a watcher that held its `Follow` would hold the reading that holds the watcher.
+        watching = follows.indices.map { place in
+            follows[place].watch { [weak self] in
+                guard let self else { return }
+                followed(follows[place])
+            }
+        }
+        watching += movers.indices.map { place in movers[place].watch { [weak self] in self?.moved(place) } }
+        holder.masksToBounds = true
+        for place in movers.indices {
+            let layer = TileLayer(painting: { [weak self] layer, context in
+                self?.paint(place, on: layer, in: context)
+            })
+            layers.append(layer)
+            holder.addSublayer(layer)
+        }
+        drawn = Array(repeating: nil, count: movers.count)
+    }
+
+    override weak var surface: Surface? {
+        didSet {
+            guard !movers.isEmpty, surface !== oldValue else { return }
+            oldValue?.moving.remove(self)
+            holder.removeFromSuperlayer()
+            guard let surface else { return }
+            surface.moving.add(self)
+            // With the strips of scrolled areas, over them: what moves is content, and lies over the rest of it.
+            surface.lifted.addSublayer(holder)
+            moversChanged()
+        }
+    }
+
+    override var paints: Bool { true }
+    override var takesFocus: Bool {
+        guard let theme = surface?.look.theme else { return false }
+        return part.takesKeys(in: frame.size, theme)
+    }
+    override var takesPointer: Bool { true }
+
+    /// Data, not look: no part is longer, in points. A timeline of four hours at a hundred points a frame is a tenth
+    /// of it, and the strips a scrolled area draws it in are still counted by a whole number.
+    private static let longest = 1e9
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        let wanted = part.size(in: CGSize(width: pass.room, height: .infinity), pass.theme)
+        // Spec section 16: the app's mistake is told, and the window carries on.
+        guard abs(wanted.width) <= Self.longest, abs(wanted.height) <= Self.longest else {
+            Mistake.found(Words.partSizeNotANumber)
+            return Request(least: .zero, wanted: .zero)
+        }
+        return Request(least: .zero, wanted: wanted)
+    }
+
+    /// Where a mover stands now. A box that is no number or has no end is the app's mistake: it stands nowhere.
+    private func box(of place: Int) -> CGRect {
+        guard let theme = surface?.look.theme else { return .zero }
+        let box = movers[place].box(frame.size, theme)
+        guard [box.minX, box.minY, box.width, box.height].allSatisfy(\.isFinite) else {
+            Mistake.found(Words.moverBoxNotANumber)
+            return .zero
+        }
+        return box
+    }
+
+    override func arrange(_ pass: LayoutPass) {
+        guard !movers.isEmpty else { return }
+        shows = frame.intersection(pass.view)
+        holder.frame = shows.isNull ? .zero : shows
+        boxes = movers.indices.map(box(of:))
+        for place in boxes.indices { frame(place, scale: pass.scale) }
+    }
+
+    /// Lays a mover's layer over what shows of it, and no further: a selection as wide as a timeline zoomed in
+    /// has a layer as wide as the window at most. It is drawn again only when the stretch it shows is another.
+    private func frame(_ place: Int, scale: Double) {
+        let layer = layers[place]
+        let whole = boxes[place].offsetBy(dx: frame.minX - shows.minX, dy: frame.minY - shows.minY)
+        let seen = shows.isNull ? .null : whole.intersection(CGRect(origin: .zero, size: shows.size))
+        layer.frame = seen.isNull ? .zero : seen
+        // A layer of no size keeps nothing it drew: it is drawn again when it shows.
+        guard !seen.isEmpty else {
+            drawn[place] = nil
+            return
+        }
+        let now = (size: whole.size, start: CGPoint(x: seen.minX - whole.minX, y: seen.minY - whole.minY), scale)
+        guard drawn[place].map({ $0 != now }) ?? true else { return }
+        layer.contentsScale = scale
+        drawn[place] = now
+        layer.setNeedsDisplay()
+    }
+
+    /// The theme changed: each mover is drawn again in its colours, also where nothing is laid out again.
+    func themeChanged() {
+        for place in drawn.indices { drawn[place] = nil }
+        for place in boxes.indices { frame(place, scale: layers[place].contentsScale) }
+    }
+
+    private func within(_ box: CGRect) -> CGRect {
+        onSurface(box).intersection(frame)
+    }
+
+    // MARK: Drawing
+
+    override func draw(_ painter: Painter) {
+        #if DEBUG
+            drawCount += 1
+        #endif
+        part.draw(painter, in: frame.size)
+        // In a picture, in a block and under a menu or a tooltip the movers are drawn with their part.
+        guard surface?.moversOnLayers != true else { return }
+        for (mover, box) in zip(movers, boxes) {
+            painter.inside(box) { mover.draw(painter, box.size) }
+        }
+    }
+
+    private func paint(_ place: Int, on layer: TileLayer, in context: CGContext) {
+        guard let look = surface?.look else { return }
+        #if DEBUG
+            moverDrawCount += 1
+        #endif
+        context.clear(layer.bounds)
+        guard let (size, start, _) = drawn[place] else { return }
+        var painter = Painter(context, theme: look.theme, scale: layer.contentsScale, fonts: look.fonts)
+        painter.isRightToLeft = surface?.mirrored == true
+        painter.moved(by: CGPoint(x: -start.x, y: -start.y)) { movers[place].draw(painter, size) }
+    }
+
+    private func followed(_ follow: Follow) {
+        if let area = follow.area {
+            if let surface { surface.redraw(within(area(frame.size, surface.look.theme)), of: self) }
+            // The area says what is drawn, not what the part says of itself.
+            surface?.shownChanged(on: self)
+        } else {
+            changed()
+        }
+        if follow.resizes { resized() }
+    }
+
+    private func moved(_ place: Int) {
+        guard boxes.indices.contains(place) else { return }
+        let (old, new) = (boxes[place], box(of: place))
+        boxes[place] = new
+        guard surface?.moversOnLayers == true else {
+            surface?.redraw(within(old), of: self)
+            surface?.redraw(within(new), of: self)
+            return
+        }
+        frame(place, scale: layers[place].contentsScale)
+    }
+
+    /// A menu or a tooltip opened or closed: it is drawn on the window's layers, and a mover's layer lies over
+    /// those. While one shows, the movers are drawn with their part, where they stand and nowhere else.
+    // shortcut: a mover that moves under an open menu or tooltip draws its part's area again; give what lies
+    // over the window layers of its own if that ever shows in a measurement.
+    func moversChanged() {
+        holder.isHidden = surface?.moversOnLayers != true
+        for box in boxes { surface?.redraw(within(box)) }
+        // What moved while they were hidden: the layers follow it.
+        if !holder.isHidden { for place in boxes.indices { frame(place, scale: layers[place].contentsScale) } }
+    }
+
+    // MARK: The screen reader, and what is under a point
+
+    /// The part and every item inside it, items of items too, in reading order.
+    private var read: [ReaderItem] {
+        func all(_ read: ReaderItem) -> [ReaderItem] { [read] + read.items.flatMap(all) }
+        guard let theme = surface?.look.theme else { return [] }
+        return all(part.reader(in: frame.size, theme))
+    }
+
+    /// The item the keyboard is on, if the part names one.
+    private func keyed(_ read: [ReaderItem]) -> ReaderItem? { read.dropFirst().first { $0.focused && $0.box != nil } }
+
+    override var items: [Item] {
+        let whole = CGRect(origin: .zero, size: frame.size)
+        let read = self.read
+        let onItem = surface?.focused === self && keyed(read) != nil
+        return read.enumerated().map { place, read in
+            // What reaches past the part, as a clip of a timeline zoomed in, is told by the part of it that shows.
+            let box = (read.box ?? whole).intersection(whole)
+            var item = Item(read.role.item, name: read.name, value: read.value, box: box.isNull ? .zero : box)
+            item.hint = read.hint
+            item.isSelected = read.selected
+            item.press = read.press
+            item.adjust = read.adjust
+            item.hasFocus = surface?.focused === self && (onItem ? read.focused && read.box != nil : place == 0)
+            return item
+        }
+    }
+
+    override var ringBox: CGRect { keyed(read)?.box ?? super.ringBox }
+
+    private func pointed(at point: CGPoint?) -> ReaderItem? {
+        guard let point, let theme = surface?.look.theme else { return nil }
+        let items = part.reader(in: frame.size, theme).items
+        guard
+            let place = part.item(at: point, in: frame.size, theme)
+                ?? items.lastIndex(where: { $0.box?.contains(point) == true })
+        else { return nil }
+        return items.indices.contains(place) ? items[place] : nil
+    }
+
+    override func told(at point: CGPoint?) -> Told? {
+        guard let item = pointed(at: point), !item.hint.isEmpty else { return super.told(at: point) }
+        return Told(name: item.name, key: nil, line: surface?.look.written(item.hint) ?? item.hint)
+    }
+
+    override func toldBox(at point: CGPoint?) -> CGRect {
+        pointed(at: point)?.box ?? super.toldBox(at: point)
+    }
+
+    // MARK: Input
+
+    private func take(_ input: Input) -> Bool {
+        // Input reaches a part only from its window.
+        guard let theme = surface?.look.theme else { return false }
+        return part.take(input, in: frame.size, theme)
+    }
+
+    override func key(_ key: Key) -> Bool {
+        guard take(.key(key)) else { return false }
+        // The key may have moved the keyboard to another item: the ring and the screen reader follow it.
+        surface?.ringMoved()
+        surface?.itemsChanged()
+        return true
+    }
+
+    override func pointerDown(at point: CGPoint, clicks: Int) {
+        passed = !take(.press(at: point, clicks: clicks, held: surface?.held ?? []))
+    }
+
+    override func pointerDragged(to point: CGPoint, inside: Bool) {
+        if !passed { _ = take(.drag(to: point, held: surface?.held ?? [])) }
+    }
+
+    override func pointerUp(at point: CGPoint, inside: Bool) {
+        guard passed else {
+            _ = take(.release(at: point))
+            return
+        }
+        passed = false
+        // "It handles the input or passes it on": a press the part had no use for is the click of what holds it.
+        guard inside, let surface, let parent else { return }
+        let place = onSurface(point)
+        _ = sequence(first: parent, next: \.parent).contains { $0.press(at: surface.local(place, in: $0)) }
+    }
+
+    override func cancelPress() -> Bool { !passed && take(.cancel) }
+
+    override func scroll(by distance: CGSize, phase: Input.Phase, momentum: Bool) -> Bool {
+        take(.scroll(by: distance, phase: phase, momentum: momentum, held: surface?.held ?? []))
+    }
+
+    override func gesture(_ gesture: Gesture, at point: CGPoint) -> Bool {
+        switch gesture {
+        case .magnify(let amount, let phase): take(.magnify(by: amount, at: point, phase: phase))
+        case .smart: take(.smartMagnify(at: point))
+        case .swipe(let way): take(.swipe(way))
+        }
+    }
+}
+
+extension ReaderItem.Role {
+    var item: Item.Role {
+        switch self {
+        case .group: .area
+        case .text: .text
+        case .button: .button
+        case .picture: .image
+        case .slider(let now, let range): .slider(now: now, in: range)
+        }
+    }
+}

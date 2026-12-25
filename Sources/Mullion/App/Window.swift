@@ -1,0 +1,106 @@
+/// A window: its title bar, its content as a column, and a status line (spec section 4).
+///
+/// ```swift
+/// Window("hello", width: 360) {
+///     Rule()
+/// } status: {
+///     Spacer()
+/// }
+/// ```
+///
+/// The title bar is drawn by Mullion in the theme and moves the window when it is dragged. It can hold a note
+/// after the title and parts of the app at its end. A size that is left
+/// out fits the content, and the window cannot be made smaller than its content needs. Its place and size are
+/// remembered between runs.
+///
+/// Cost: one surface, and a small layer for each area of it that something draws on. An empty window is inside
+/// the budget of spec section 15: 24 MB for the whole app.
+@MainActor public struct Window {
+    /// What a window is for.
+    ///
+    /// ```swift
+    /// Window("colours", kind: .tool) { Rule() }
+    /// ```
+    ///
+    /// Cost: one byte.
+    public enum Kind: Sendable {
+        /// A window of the app's work. It goes to full screen.
+        case main
+        /// A small window that floats over the others and takes the keyboard only when a part of it needs it. It
+        /// does not go to full screen, and floats over a main window that is there.
+        case tool
+    }
+
+    /// Whether a window's place and size are kept between runs, and under which name.
+    ///
+    /// ```swift
+    /// Window("untitled 3", remember: .named("document")) { Rule() }
+    /// ```
+    ///
+    /// Cost: one name in the settings file, with four numbers.
+    public struct Remember: Sendable, Equatable {
+        let isOn: Bool
+        let name: String?
+
+        /// Kept under the window's title.
+        public static let byTitle = Remember(isOn: true, name: nil)
+        /// Not kept: the window opens in the middle of the screen at its starting size.
+        public static let off = Remember(isOn: false, name: nil)
+        /// Kept under this name, for windows whose title changes or that share one place.
+        public static func named(_ name: String) -> Remember { Remember(isOn: true, name: name) }
+    }
+
+    let title: String
+    let width: Double?
+    let height: Double?
+    let smallestWidth: Double?
+    let smallestHeight: Double?
+    let kind: Kind
+    let remember: Remember
+    let onClose: (@MainActor () -> Bool)?
+    let note: Reading<String>?
+    let shown: Value<Bool>?
+    let content: [any Part]
+    let bar: [any Part]
+    let status: [any Part]
+
+    /// A window with this title, showing the parts between the braces as a column.
+    ///
+    /// - Parameters:
+    ///   - width, height: the starting size in points. One that is left out fits the content.
+    ///   - smallestWidth, smallestHeight: the window cannot be made smaller. It never gets smaller than its
+    ///     content needs.
+    ///   - kind: `.main`, or `.tool` for a small floating window.
+    ///   - remember: whether its place and size are kept between runs. They are, under its title.
+    ///   - onClose: runs before the window closes. Answer false to keep it open, for example to ask about
+    ///     unsaved work.
+    ///   - note: a short text after the title, in the muted colour: a document's name, "saved 21:14".
+    ///   - shown: for a window among the app's `windows`: it is open while this reads true, and reads false
+    ///     once the user closed it.
+    ///   - bar: the app's own parts at the end of the title bar.
+    ///   - status: the parts of the status line at the bottom. Without any, the window has none.
+    public init(
+        _ title: String, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
+        smallestHeight: Double? = nil, kind: Kind = .main, remember: Remember = .byTitle,
+        onClose: (@MainActor () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
+        @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] },
+        @Parts status: () -> [any Part] = { [] }
+    ) {
+        self.note = note
+        self.shown = shown
+        self.bar = bar()
+        self.title = title
+        self.width = width
+        self.height = height
+        self.smallestWidth = smallestWidth
+        self.smallestHeight = smallestHeight
+        self.kind = kind
+        self.remember = remember
+        self.onClose = onClose
+        self.content = content()
+        self.status = status()
+    }
+
+    /// The name its place is kept under, or nil when it is not kept.
+    var keptName: String? { remember.isOn ? remember.name ?? title : nil }
+}

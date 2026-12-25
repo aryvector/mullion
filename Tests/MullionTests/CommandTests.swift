@@ -1,0 +1,349 @@
+import AppKit
+import Testing
+import os
+
+@testable import Mullion
+
+// SPEC 7: "A command is an action with a name. It is written once and Mullion uses it everywhere." Its fields:
+// id, `name`, `keys` (none, one or two), `hint`, `when` ("Off greys out every control that uses it"), `on`
+// ("Its controls show a tick"), `group`, the block. "Which command gets a key press. The first that has the
+// key, in this order: 1. The part with focus (a text field takes letters and its own editing keys). … 3. The
+// window. 4. The app." "The command list can change while the app runs."
+
+@MainActor @Suite struct Commands {
+    let look: Look
+
+    init() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("dark"))
+        self.look = look
+    }
+
+    private func show(_ commands: @escaping @MainActor () -> [Command], @Parts _ parts: () -> [any Part]) -> Surface {
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 300))
+        surface.commands = CommandBook(commands)
+        surface.adopt(Column(parts).padding(.space6).build())
+        surface.layoutSubtreeIfNeeded()
+        return surface
+    }
+
+    private func nodes<Kind: Node>(_ kind: Kind.Type, in surface: Surface) -> [Kind] {
+        func all(_ node: Node) -> [Kind] { ((node as? Kind).map { [$0] } ?? []) + node.children.flatMap(all) }
+        return surface.root.map(all) ?? []
+    }
+
+    @Test func aCommandsKeyRunsItFromAnywhereInTheWindow() {
+        var ran = 0
+        let commands: @MainActor () -> [Command] = {
+            [Command("task.add", name: "add task", key: .command("n")) { ran += 1 }]
+        }
+        let surface = show(commands) {
+            Text("tasks")
+            TickBox("done", on: Value(false))
+        }
+        #expect(surface.keyPressed(.command("n")) && ran == 1)
+        // Also while a control that is no text entry has the focus: it takes only the keys of its table.
+        surface.keyPressed(.tab)
+        #expect(surface.keyPressed(.command("n")) && ran == 2)
+        #expect(!surface.keyPressed(.command("m")) && ran == 2)
+    }
+
+    @Test func aCommandMayHaveTwoKeysAndNoMore() {
+        var ran = 0
+        let command = Command("clip.split", name: "split", key: Key("k"), keys: [.command("k"), .function(3)]) {
+            ran += 1
+        }
+        #expect(command.keys == [Key("k"), .command("k")])
+        let commands: @MainActor () -> [Command] = { [command] }
+        let surface = show(commands) { Text("clips") }
+        #expect(surface.keyPressed(Key("k")) && surface.keyPressed(.command("k")) && ran == 2)
+        #expect(!surface.keyPressed(.function(3)))
+    }
+
+    @Test func aTextFieldKeepsLettersAndItsEditingKeys() {
+        var ran = 0
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("clip.split", name: "split", key: Key("k")) { ran += 1 },
+                Command("task.remove", name: "remove", key: .delete) { ran += 1 },
+                Command("task.add", name: "add task", key: .command("n")) { ran += 1 },
+            ]
+        }
+        let surface = show(commands) { TextField("new task", text: Value("")) }
+        surface.keyPressed(.tab)
+        #expect(!surface.keyPressed(Key("k")) && ran == 0)
+        #expect(surface.keyPressed(.command("n")) && ran == 1)
+    }
+
+    @Test func whenOffItDoesNotRunAndEveryControlThatUsesItIsOff() throws {
+        var ran = 0
+        let selected = Value<Int?>(nil)
+        let commands: @MainActor () -> [Command] = {
+            [Command("task.remove", name: "remove", key: .delete, when: selected.map { $0 != nil }) { ran += 1 }]
+        }
+        let surface = show(commands) { Button(command: "task.remove") }
+        let button = try #require(nodes(ButtonNode.self, in: surface).first)
+        #expect(button.isOff && button.items.first?.isOff == true)
+        #expect(!surface.keyPressed(.delete) && ran == 0)
+        selected.value = 2
+        #expect(!button.isOff)
+        #expect(surface.keyPressed(.delete) && ran == 1)
+    }
+
+    // SPEC 7: "`offHint` | One line on why it cannot run now." The hint line and the tooltip of a control
+    // made from a command that is off say it, as command search does.
+    @Test func aControlOfACommandThatIsOffSaysWhyInItsHint() throws {
+        let selected = Value<Int?>(nil)
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command(
+                    "task.remove", name: "remove", hint: "Removes the task.", offHint: "No task is selected.",
+                    when: selected.map { $0 != nil }
+                ) {},
+                Command("view.snap", name: "snap", hint: "Snaps.", offHint: "Nothing to snap to.", when: Reading(false))
+                {},
+            ]
+        }
+        let surface = show(commands) {
+            Button(command: "task.remove")
+            ToggleButton(command: "view.snap")
+            ToolStrip(["task.remove"], selected: Value("task.remove"), showsNames: Value(true))
+        }
+        let button = try #require(nodes(ButtonNode.self, in: surface).first)
+        let toggle = try #require(nodes(ToggleButtonNode.self, in: surface).first)
+        #expect(button.told(at: nil)?.line == "No task is selected.")
+        #expect(toggle.told(at: nil)?.line == "Nothing to snap to.")
+        let strip = try #require(nodes(ToolStripNode.self, in: surface).first)
+        let tool = try #require(strip.items.first?.box)
+        #expect(strip.told(at: CGPoint(x: tool.midX, y: tool.midY))?.line == "No task is selected.")
+        // The pointer over it: the hint line and the tooltip read what it tells.
+        surface.pointerMoved(to: CGPoint(x: button.frame.midX, y: button.frame.midY))
+        #expect(surface.toldNow?.line == "No task is selected.")
+        selected.value = 0
+        #expect(button.told(at: nil)?.line == "Removes the task.")
+    }
+
+    // CONTROLS, "Button": "a command id, which gives the name, key, hint and on/off state". "Spoken: with a
+    // key: "save as preset, button, command S"."
+    @Test func aButtonMadeFromACommandHasItsNameAndKeyAndRunsIt() throws {
+        var ran = 0
+        let commands: @MainActor () -> [Command] = {
+            [Command("preset.save", name: "Save as preset", key: .command("s")) { ran += 1 }]
+        }
+        let surface = show(commands) { Button(command: "preset.save") }
+        let button = try #require(nodes(ButtonNode.self, in: surface).first)
+        let item = try #require(button.items.first)
+        #expect(item.name == "Save as preset" && item.value == "command S")
+        #expect(button.shownKey == .command("s"))
+        surface.keyPressed(.tab)
+        #expect(surface.keyPressed(.space) && ran == 1)
+        // The key is the command's, not the button's: one press runs it once.
+        #expect(surface.keyPressed(.command("s")) && ran == 2)
+    }
+
+    // CONTROLS, "Toggle button": "a name and an `on` value, or a command id." SPEC 7, `on`: "For a command that
+    // toggles: a value that says if it is on. Its controls show a tick."
+    @Test func aToggleButtonMadeFromACommandShowsWhetherItIsOn() throws {
+        let snap = Value(false)
+        let commands: @MainActor () -> [Command] = {
+            [Command("view.snap", name: "Snap", key: Key("s"), on: snap) { snap.value.toggle() }]
+        }
+        let surface = show(commands) { ToggleButton(command: "view.snap") }
+        let button = try #require(nodes(ToggleButtonNode.self, in: surface).first)
+        guard case .toggleButton(on: false) = try #require(button.items.first).role else {
+            Issue.record("the toggle button is not off")
+            return
+        }
+        #expect(button.items.first?.name == "Snap")
+        #expect(surface.keyPressed(Key("s")) && snap.value)
+        guard case .toggleButton(on: true) = try #require(button.items.first).role else {
+            Issue.record("the toggle button is not on")
+            return
+        }
+        surface.keyPressed(.tab)
+        #expect(surface.keyPressed(.space) && !snap.value)
+    }
+
+    // SPEC 7: "A button made from a command shows the name and the key." CONTROLS, "Tooltip": "the name in
+    // bold, the key, and one line."
+    @Test func aToggleButtonMadeFromACommandShowsItsKey() throws {
+        let snap = Value(false)
+        let commands: @MainActor () -> [Command] = {
+            [Command("view.snap", name: "Snap", key: Key("s"), hint: "Clips snap.", on: snap) { snap.value.toggle() }]
+        }
+        let surface = show(commands) {
+            ToggleButton(command: "view.snap")
+            ToggleButton("Snap", on: snap)
+        }
+        let buttons = nodes(ToggleButtonNode.self, in: surface)
+        #expect(buttons.first?.shownKey == Key("s") && buttons.last?.shownKey == nil)
+        #expect(buttons.first?.told(at: nil) == Told(name: "Snap", key: Key("s"), line: "Clips snap."))
+        // The key has its room after the name.
+        #expect(try #require(buttons.first).frame.width > (try #require(buttons.last).frame.width))
+    }
+
+    // CONTROLS, "True of every control": "It has a tooltip if it has a hint: name, key, one line." A key chip
+    // made from a command has the command's: a key alone does not say what it runs.
+    @Test func aKeyChipMadeFromACommandSaysItsCommand() throws {
+        let commands: @MainActor () -> [Command] = {
+            [Command("clip.split", name: "Split clip", key: .command("k"), hint: "Cuts the clip in two.") {}]
+        }
+        let surface = show(commands) { KeyChip(command: "clip.split") }
+        let chip = try #require(nodes(CommandChipNode.self, in: surface).first)
+        #expect(chip.told(at: .zero) == Told(name: "Split clip", key: .command("k"), line: "Cuts the clip in two."))
+    }
+
+    @Test func aKeyChipMadeFromACommandShowsItsFirstKey() throws {
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("clip.split", name: "split", key: Key("k"), keys: [.command("k")]) {},
+                Command("clip.slip", name: "slip") {},
+            ]
+        }
+        let surface = show(commands) {
+            KeyChip(command: "clip.split")
+            KeyChip(command: "clip.slip")
+        }
+        let chips = nodes(TextNode.self, in: surface)
+        #expect(chips.map(\.spokenAs) == ["K", ""])
+    }
+
+    // SPEC 2: "Undo is built in. The values a command changes are remembered, and ⌘Z puts them back."
+    @Test func whatACommandChangesIsOneStepOfUndo() {
+        let tasks = ListValue(["write", "measure"])
+        let draft = Value("build")
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("task.add", name: "add task", key: .command("n")) {
+                    tasks.append(draft.value)
+                    draft.value = ""
+                }
+            ]
+        }
+        let surface = show(commands) { Text("tasks") }
+        let history = History(.builtIn)
+        surface.history = history
+        #expect(surface.keyPressed(.command("n")))
+        #expect(tasks.rows == ["write", "measure", "build"] && draft.value.isEmpty)
+        #expect(history.undoName == "add task")
+        #expect(history.undo() && tasks.rows == ["write", "measure"] && draft.value == "build")
+        #expect(history.redo() && tasks.rows.count == 3 && draft.value.isEmpty)
+    }
+
+    // SPEC 7: "Letters reach the window's commands even while a list has focus, unless the app turned on
+    // `typeToJump` for that list."
+    @Test func aLetterRunsItsCommandWhileAListHasTheKeyboard() throws {
+        var ran = 0
+        let rows = ListValue(["cut", "copy"])
+        let (first, second) = (Value<Int?>(1), Value<Int?>(1))
+        let commands: @MainActor () -> [Command] = {
+            [Command("clip.cut", name: "Cut clip", key: Key("c")) { ran += 1 }]
+        }
+        let surface = show(commands) {
+            List(rows, selected: first, named: "First") { Text($0, verbatim: true) }
+            List(rows, selected: second, named: "Second", typeToJump: { $0 }) { Text($0, verbatim: true) }
+        }
+        surface.keyPressed(.tab)
+        #expect(surface.focused is RowsNode)
+        #expect(surface.keyPressed(Key("c")) && ran == 1 && first.value == 1)
+        // The list that jumps takes the letter: its row is found and the command does not run.
+        surface.keyPressed(.tab)
+        #expect(surface.keyPressed(Key("c")) && ran == 1 && second.value == 0)
+    }
+
+    @Test func theCommandsOfAListFollowTheList() throws {
+        var ran: [String] = []
+        let arrangements = ListValue(["wide"])
+        let commands: @MainActor () -> [Command] = {
+            [Command("task.add", name: "add task") {}]
+                + Command.each(arrangements) { name in
+                    Command("arrange.\(name)", name: name, key: Key(name.first ?? "?", .control)) { ran.append(name) }
+                }
+        }
+        let surface = show(commands) { Text("tasks") }
+        let book = try #require(surface.commands)
+        var told = 0
+        let watch = book.watch { told += 1 }
+        #expect(book.find("arrange.wide")?.name == "wide" && book.find("arrange.tall") == nil)
+        #expect(!surface.keyPressed(Key("t", .control)))
+        arrangements.append("tall")
+        #expect(told == 1 && book.find("arrange.tall")?.name == "tall")
+        #expect(surface.keyPressed(Key("t", .control)) && ran == ["tall"])
+        arrangements.remove(at: 0)
+        #expect(book.find("arrange.wide") == nil && !surface.keyPressed(Key("w", .control)))
+        withExtendedLifetime(watch) {}
+    }
+
+    // "Standard commands come with the library. An app can rename, rebind or remove any of them."
+    @Test func theLibrarysCommandsAreThereAndAnAppCanRenameRebindOrRemoveThem() throws {
+        let plain = CommandBook { [] }
+        let keys: [String: [Key]] = [
+            "edit.undo": [.command("z")], "edit.redo": [Key("z", [.command, .shift])],
+            "edit.cut": [.command("x")], "edit.copy": [.command("c")], "edit.paste": [.command("v")],
+            "edit.selectAll": [.command("a")], "window.close": [.command("w")], "app.quit": [.command("q")],
+            "app.search": [Key("p", [.command, .shift])], "app.settings": [.command(",")],
+            "menu.open": [], "view.theme": [],
+        ]
+        for (id, expected) in keys {
+            #expect(plain.find(id) != nil, "\(id) is missing")
+            #expect(plain.keys(of: id) == expected, "\(id)")
+        }
+        var ran = 0
+        let own = CommandBook {
+            [
+                Command("app.search", name: "Find a command", key: Key("k", .command)) { ran += 1 },
+                Command.remove("view.theme"),
+            ]
+        }
+        #expect(own.find("app.search")?.name == "Find a command" && own.keys(of: "app.search") == [.command("k")])
+        #expect(own.find("view.theme") == nil && own.find("edit.undo") != nil)
+        #expect(own.command(for: .command("k"))?.id == "app.search")
+        #expect(own.command(for: Key("p", [.command, .shift])) == nil)
+        #expect(ran == 0)
+        // Renamed and given another key, a command of the library still does what it did: an app's own block
+        // could not undo, copy or open command search. The new name is the app's, looked up in its table.
+        let renamed = CommandBook {
+            [
+                Command.standard("app.search", name: "Find a command", keys: [.command("k")]),
+                Command.standard("edit.undo", name: "Take back"),
+                Command.standard("edit.redo", keys: [.command("y")]),
+            ]
+        }
+        #expect(
+            renamed.find("app.search")?.name == "Find a command" && renamed.keys(of: "app.search") == [.command("k")])
+        #expect(renamed.find("edit.undo")?.name == "Take back" && renamed.keys(of: "edit.undo") == [.command("z")])
+        #expect(renamed.find("edit.undo")?.named { $0 + "!" } == "Take back!")
+        #expect(
+            renamed.find("edit.redo")?.named { $0 + "!" } == Words.redo
+                && renamed.keys(of: "edit.redo") == [.command("y")])
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 300))
+        surface.commands = renamed
+        surface.adopt(Column { Button("Add") {} }.build())
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.keyPressed(.command("k")) && surface.overlay is CommandSearchNode)
+        // An id the library does not have names nothing: the mistake is said, and no command is made of it.
+        let heard = OSAllocatedUnfairLock(initialState: [String]())
+        let wrong = Mistake.$heard.withValue(
+            { text in heard.withLock { $0.append(text) } },
+            operation: { CommandBook { [Command.standard("task.remove", name: "Remove")] } })
+        #expect(wrong.find("task.remove") == nil && heard.withLock { $0 } == [Words.commandNotLibrarys("task.remove")])
+    }
+
+    // SPEC 7, `group`: "Where it sits in the menu bar and in command search". Left out, it is the id's first
+    // part; the menu bar has "file", "edit" and "view" first, then the app's own in the order it gives them.
+    @Test func aCommandsGroupIsItsOwnOrTheFirstPartOfItsId() {
+        let book = CommandBook {
+            [
+                Command("task.add", name: "add task") {},
+                Command("zoom.in", name: "zoom in", group: "view") {},
+                Command("open", name: "open", group: "file") {},
+                Command("clip.split", name: "split") {},
+                Command("task.remove", name: "remove") {},
+            ]
+        }
+        #expect(book.find("task.add")?.group == "task" && book.find("zoom.in")?.group == "view")
+        #expect(book.groups == ["file", "edit", "view", "task", "clip"])
+        #expect(book.commands(in: "task").map(\.id) == ["task.add", "task.remove"])
+    }
+}

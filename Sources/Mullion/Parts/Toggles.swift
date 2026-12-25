@@ -1,0 +1,213 @@
+import CoreGraphics
+
+/// A setting that is on or off and takes effect at once, in a bar: snap, loop, mute (CONTROLS, "Toggle
+/// button").
+///
+/// ```swift
+/// ToggleButton("Snap", on: snap)
+/// ```
+///
+/// On, it shows a tick before its name and wears the accent colour. The room for the tick is always kept, so
+/// the button is as wide off as on and nothing beside it moves. Space, return or a click flips it. Made from a
+/// command, it shows the command's key after its name. A screen reader says its name, "toggle button" and its
+/// state.
+///
+/// Cost: one node; a flip draws the button again and nothing else.
+public struct ToggleButton: BuiltIn {
+    let name: String
+    let on: Reading<Bool>
+    let flip: @MainActor () -> Void
+    let enabled: Reading<Bool>?
+    /// The id of the command it is made from.
+    let command: String?
+
+    /// A toggle button that reads and writes `on`.
+    /// - Parameter enabled: while it reads false the button is off.
+    public init(_ name: String, on: Value<Bool>, when enabled: Reading<Bool>? = nil) {
+        self.init(name, on: on, flip: { on.value.toggle() }, when: enabled, command: nil)
+    }
+
+    /// A toggle button made from a command that toggles (spec section 7): the command gives its name, whether
+    /// it is on, whether it can be pressed and what a press does.
+    ///
+    /// ```swift
+    /// ToggleButton(command: "view.snap")
+    /// ```
+    ///
+    /// Cost: as a toggle button; it watches the app's commands.
+    public init(command id: String) { self.init(id, on: Reading(false), flip: {}, when: nil, command: id) }
+
+    init(
+        _ name: String, on: Reading<Bool>, flip: @escaping @MainActor () -> Void, when enabled: Reading<Bool>?,
+        command: String?
+    ) {
+        self.name = name
+        self.on = on
+        self.flip = flip
+        self.enabled = enabled
+        self.command = command
+    }
+
+    func node() -> Node { ToggleButtonNode(self) }
+}
+
+@MainActor final class ToggleButtonNode: ControlNode {
+    private var button: ToggleButton
+    private var bound: Watch?
+    private var onWatch: Watch?
+    private var written = ""
+    private var shown = ""
+    private var tall = 0.0
+    /// The key of its command, drawn after the name.
+    private(set) var shownKey: Key?
+
+    init(_ button: ToggleButton) {
+        self.button = button
+        super.init(when: button.enabled)
+        onWatch = button.on.watch { [weak self] in self?.valueChanged() }
+    }
+
+    override func joined() {
+        guard button.command != nil, let book = surface?.commands else { return }
+        bound = book.watch { [weak self] in self?.bind() }
+        bind()
+    }
+
+    /// Takes the name, the "on" and the "can run" of its command, as they are now.
+    private func bind() {
+        guard let id = button.command, let surface, let book = surface.commands else { return }
+        if let found = book.find(id) {
+            button = ToggleButton(
+                found.name, on: found.on ?? Reading(false),
+                flip: { [weak surface] in surface?.commands?.run(id, on: surface) }, when: nil, command: id)
+            onWatch = button.on.watch { [weak self] in self?.valueChanged() }
+            shownKey = book.keys(of: id).first
+            (hintLine, offHintLine) = (found.hint, found.offHint)
+            obey(found.enabled)
+        } else {
+            obey(Reading(false))
+        }
+        resized()
+        changed()
+    }
+
+    override func act() { button.flip() }
+
+    override func told(at point: CGPoint?) -> Told? {
+        guard var told = super.told(at: point) else { return nil }
+        told.key = shownKey
+        return told
+    }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        guard let look = surface?.look else { return Request() }
+        let theme = pass.theme
+        written = look.written(button.name)
+        shown = look.shown(written)
+        tall = theme[.sizeControl]
+        var wide = 2 * theme[.space6] + theme[.sizeIcon] + theme[.space3] + width(shown, theme)
+        if let shownKey { wide += theme[.space4] + width(shownKey.signs, theme, size: .textSmall) }
+        let size = CGSize(width: max(wide, theme[.sizeTarget]), height: max(tall, theme[.sizeTarget]))
+        return Request(least: size, wanted: size)
+    }
+
+    override var ringBox: CGRect {
+        CGRect(x: 0, y: (frame.height - tall) / 2, width: frame.width, height: tall)
+    }
+
+    override func draw(_ painter: Painter) {
+        let (theme, box, on) = (painter.theme, ringBox, button.on.value)
+        if !isOff, isPressed {
+            painter.fill(box, .track)
+        } else if !isOff, isOver {
+            painter.fill(box, .tint)
+        }
+        painter.outline(box, isOff ? .line : (on ? .accent : (isPressed || isOver ? .ink : .edge)))
+        let ink: Token<Color> = isOff ? .off : (on ? .accent : .ink)
+        let side = theme[.sizeIcon]
+        if on {
+            let mark = CGRect(x: theme[.space6], y: box.midY - side / 2, width: side, height: side)
+            painter.stroke(Icon.Name.tick.strokes, grid: IconShapes.grid, in: mark, ink)
+        }
+        let start = theme[.space6] + side + theme[.space3]
+        painter.text(shown, at: CGPoint(x: start, y: box.midY - painter.lineHeight() / 2), ink)
+        guard let shownKey else { return }
+        painter.text(
+            shownKey.signs,
+            at: CGPoint(
+                x: start + painter.width(of: shown) + theme[.space4],
+                y: box.midY - painter.lineHeight(.textSmall) / 2),
+            size: .textSmall, isOff ? .off : (on ? .accent : .muted))
+    }
+
+    override var items: [Item] { [item(.toggleButton(on: button.on.value), name: written)] }
+}
+
+/// Text that leads somewhere: a help page, a file in its folder, another panel (CONTROLS, "Link"). Not for
+/// an action on data.
+///
+/// ```swift
+/// Link("Free space") { showDisk() }
+/// ```
+///
+/// Underlined text. Return or a click follows it. A screen reader says its name and "link".
+///
+/// Cost: one node.
+public struct Link: BuiltIn {
+    let name: String
+    let enabled: Reading<Bool>?
+    let action: @MainActor () -> Void
+
+    /// A link with its text and where it leads.
+    /// - Parameter enabled: while it reads false the link is off.
+    public init(_ name: String, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor () -> Void) {
+        self.name = name
+        self.enabled = enabled
+        self.action = action
+    }
+
+    func node() -> Node { LinkNode(self) }
+}
+
+@MainActor final class LinkNode: ControlNode {
+    private let link: Link
+    private var written = ""
+    private var shown = ""
+    private var text = CGSize.zero
+
+    init(_ link: Link) {
+        self.link = link
+        super.init(when: link.enabled)
+    }
+
+    override func act() { link.action() }
+
+    // Return follows a link. Space is not its key.
+    override func key(_ key: Key) -> Bool { key == .return && super.key(key) }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        guard let look = surface?.look else { return Request() }
+        let theme = pass.theme
+        written = look.written(link.name)
+        shown = look.shown(written)
+        text = CGSize(width: width(shown, theme), height: theme.lineHeight())
+        let size = CGSize(
+            width: max(text.width, theme[.sizeTarget]), height: max(text.height, theme[.sizeTarget]))
+        return Request(least: size, wanted: size)
+    }
+
+    override var ringBox: CGRect {
+        CGRect(x: 0, y: (frame.height - text.height) / 2, width: text.width, height: text.height)
+    }
+
+    override func draw(_ painter: Painter) {
+        let box = ringBox
+        if !isOff, isPressed || isOver { painter.fill(box, isPressed ? .track : .tint) }
+        let ink: Token<Color> = isOff ? .off : .ink
+        painter.text(shown, at: box.origin, ink)
+        let under = CGRect(x: 0, y: box.maxY - painter.theme[.space1], width: box.width, height: 0)
+        painter.rule(across: under, ink)
+    }
+
+    override var items: [Item] { [item(.link, name: written)] }
+}

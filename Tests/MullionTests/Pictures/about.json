@@ -1,0 +1,4 @@
+{
+  "what": "The reference pictures of the demo's pages, one for each page and theme.",
+  "rule": "A picture enters this folder once it has been checked and accepted. A page with no picture here is a candidate, and its test says so as a known issue."
+}

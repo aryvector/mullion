@@ -1,0 +1,116 @@
+import CoreGraphics
+
+/// The workspaces of a window: named arrangements of panels, one of which shows (spec section 8).
+///
+/// ```swift
+/// Window("panels") {
+///     Workspaces {
+///         Workspace("edit") {
+///             Split {
+///                 Area("media", smallest: 160, folds: true) { Panel("media") { Text("clips") } }
+///                 Tabs {
+///                     Panel("stage") { Text("the picture") }
+///                     Panel("motion") { Text("the curves") }
+///                 }
+///             }
+///         }
+///         Workspace("export") { Panel("queue") { Text("nothing to export") } }
+///     }
+/// }
+/// ```
+///
+/// As the one part of a window's content it fills the window, and the title bar gets the layout button and,
+/// with more than one workspace, the workspace tabs at its end. The user moves a panel by its title, or by
+/// "move to" in its menu: to an edge of another panel, onto another as a tab, to an edge of the workspace,
+/// or out of the window, where it floats. The layout menu lists every panel with its state, brings a hidden
+/// one back, keeps arrangements and resets the workspace. Each workspace keeps its own arrangement in the
+/// settings file. `current` is the name of the workspace that shows; without it the first shows at the start.
+///
+/// Cost: the panels of the workspace that shows. A workspace that never showed has built nothing, and a
+/// panel that is folded, hidden or behind another tab holds no parts.
+public struct Workspaces: BuiltIn {
+    let desk: Desk
+
+    /// The workspaces between the braces, in the order of their tabs.
+    public init(current: Value<String>? = nil, @Parts _ spaces: () -> [any Part]) {
+        desk = Desk(spaces(), current: current)
+    }
+
+    /// A workspace, or panels stacked as tabs, that stand alone in a window: its one workspace.
+    init?(alone part: any Part) {
+        switch part {
+        case let space as Workspace: desk = Desk([space], current: nil)
+        case let tabs as Tabs: desk = Desk([Workspace("") { tabs }], current: nil)
+        default: return nil
+        }
+    }
+
+    func node() -> Node { DeskNode(desk) }
+}
+
+/// One named arrangement of panels (spec section 8, "A workspace").
+///
+/// ```swift
+/// Workspace("edit", key: Key("1", [.option, .shift])) {
+///     Split(.down) {
+///         Panel("stage") { Text("the picture") }
+///         Panel("timeline") { Text("the clips") }
+///     }
+/// }
+/// ```
+///
+/// Between the braces stands the arrangement it starts with and goes back to on "reset this workspace": a
+/// `Panel`, `Tabs`, or a `Split` of these, whose `Area`s give a share, a smallest size and whether the area
+/// folds when the window is too small. `key` runs the command that shows the workspace.
+///
+/// Cost: its name and its parts as they are written. Nothing is built before it shows.
+public struct Workspace: BuiltIn {
+    let name: String
+    let key: Key?
+    let parts: [any Part]
+
+    /// A workspace that starts with the arrangement between the braces.
+    public init(_ name: String, key: Key? = nil, @Parts _ parts: () -> [any Part]) {
+        self.name = name
+        self.key = key
+        self.parts = parts()
+    }
+
+    func node() -> Node { DeskNode(Desk([self], current: nil)) }
+}
+
+/// Panels that share one area (CONTROLS, "Tabs"): only the one in front shows, and only it does work.
+///
+/// ```swift
+/// Tabs {
+///     Panel("stage") { Text("the picture") }
+///     Panel("motion") { Text("the curves") }
+/// }
+/// ```
+///
+/// Their names stand in a row at the start of the title bar, the front one in bold with a line of
+/// `color.accent` under it. A click brings a tab to the front, left and right change it by keyboard, and a
+/// tab is dragged out to stand alone.
+///
+/// Cost: the parts of the panel in front, and a name for each of the others.
+public struct Tabs: BuiltIn {
+    let panels: [Panel]
+
+    /// The panels between the braces as tabs, the first in front.
+    public init(@Parts _ panels: () -> [any Part]) {
+        self.panels = panels().compactMap { part in
+            if let panel = part as? Panel { return panel }
+            Mistake.found(Words.onlyPanels)
+            return nil
+        }
+    }
+
+    func node() -> Node { DeskNode(Desk([Workspace("") { self }], current: nil)) }
+}
+
+/// A part that is made by a block: an area of a workspace, a panel in a window of its own.
+struct Made: BuiltIn {
+    let make: @MainActor () -> Node
+
+    func node() -> Node { make() }
+}
