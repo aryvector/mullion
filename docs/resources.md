@@ -1,69 +1,50 @@
 # Resources
 
-What you will have at the end: a view of what each part costs, the rules the kit keeps so that an app stays cheap
-on a small Mac, and the few things an app does to keep within them.
-
-Performance is the first requirement of Mullion, and the look the second. Each public type says what it costs in a
-`Cost:` line of its documentation; this page gathers them, with the rules and the budgets behind them.
-
-## A complete app that stays cheap
+What Mullion costs in memory and time, and how to keep your app cheap on a small Mac.
 
 ```swift
-import Mullion
-
-@main
-struct Cheap: App {
-    let numbers = ListValue(Array(1...100_000))
-    let picked = Value<Int?>(nil)
-    let folded = Value(true, undo: false)
-
-    var window: Window {
-        Window("cheap", width: 420, height: 480) {
-            List(numbers, selected: picked, named: "Numbers") { Text("row \($0)", verbatim: true) }
-            Panel("details", folded: folded) {
-                Text(picked.map { $0.map { "row \($0 + 1)" } ?? "nothing picked" })
-            }
-        }
-    }
+List(numbers, selected: picked, named: "Numbers") { Text("row \($0)", verbatim: true) }
+Panel("details", folded: folded) {
+    Text(picked.map { $0.map { "row \($0 + 1)" } ?? "nothing picked" })
 }
 ```
 
-The list holds 100,000 rows and builds only the rows in view. The panel starts folded, so its parts are not built
-until it is opened. Nothing is drawn while nothing changes: the idle window uses next to no processor time.
+Here the list holds 100,000 rows and builds only those in view. The panel starts folded, so its parts are not built until it is
+opened. [The whole program](#a-whole-program) is at the end.
 
-## The rules
+## What an app does
 
-These hold for every part, and the kit's tests hold them:
+- Keep values as stored properties, and show each value only where it is needed. A part redraws when a value it shows changes.
+- Show many things in a `List`, `Tree` or `Table` instead of thousands of parts in a `Scroll`.
+- Put what is seldom used in a panel that starts folded, or in another workspace.
+- Read files away from the main thread, then set the value on it. `Picture(file:)` does this by itself.
+- In a [custom part](custom-parts.md), give `follows` an `area` where only part of it changes, and draw only what touches
+  `painter.area`. Put what moves every frame, such as a playhead, in a `Mover`.
 
-- **Idle costs nothing.** With no input and no value changing, a window draws nothing and runs no timer. The one
-  exception is the text cursor's blink, which stops when the window is not active or motion is reduced.
-- **Cost follows what is visible, not what exists.** A list, a tree or a table of 100,000 rows makes only the rows
-  in view, and a few above and below. Scrolling reuses them.
+## What Mullion does
+
+Mullion's tests check these rules for every part:
+
+- **Idle costs nothing.** With no input and no value changing, a window draws nothing and runs no timer. The one exception is
+  the text cursor's blink, which stops when the window is not active or motion is reduced.
+- **Cost follows what is visible.** A list, a tree or a table of 100,000 rows makes only the rows in view, and a few above and
+  below. Scrolling reuses them.
 - **One redraw per frame at most**, and only of the areas that changed. Ten values set in one go are one redraw.
-- **The main thread never waits.** No file is read, no picture decoded and no font loaded on it after the start.
+- **The main thread never waits.** After the start, it reads no file, decodes no picture and loads no font.
 - **Pictures are decoded at the size they are shown**, off the main thread, into a cache of at most 32 MB.
 - **Every cache has a limit** and gives memory back when the system reports pressure.
 - **Text is laid out once** and kept until its text, face or width changes.
 - **Motion stops when hidden.** A window that is covered, minimised or on another desktop animates nothing.
-- **A part is made when it is first shown.** A workspace that was never opened, a folded or hidden panel and a
-  panel behind another tab cost nothing beyond their title.
+- **A part is made when it is first shown.** A workspace that was never opened, a folded or hidden panel and a panel behind
+  another tab cost nothing beyond their title.
 - **No leaks.** A part that leaves the tree is let go of with its watchers.
-- **A window is drawn in small layers**, 256 by 128 points, made only where something is drawn; a change draws the
-  layers under it and no other. Each layer holds 4 bytes a pixel.
+- **A window is drawn in small layers**, 256 by 128 points, made only where something is drawn. A change draws only the layers
+  under it. Each layer holds 4 bytes a pixel.
 
-## What an app does
+## What was measured
 
-- Keep values as stored properties, and show each value only where it is needed: a part redraws when a value it
-  shows changes.
-- Show many things in a `List`, `Tree` or `Table`, not in a `Scroll` of thousands of parts.
-- Give a custom part's `follows` an `area` where only part of it changes, and draw only what touches
-  `painter.area`. Put what moves every frame (a playhead) in a `Mover`.
-- Read files away from the main thread, then set the value on it. A `Picture(file:)` does this by itself.
-- Put what is seldom used in a panel that starts folded, or in another workspace.
-
-## The budgets
-
-Measured on one Mac, each the median of ten runs or more, mostly in a debug build. A frame is 8.3 ms.
+Mullion is meant for a MacBook Air with 8 GB of memory. These numbers were read on a faster Mac, not yet on such an Air.
+Each is the median of ten runs or more, mostly in a debug build, except the block, which was read once. A frame is 8.3 ms.
 
 | What | Measured | Budget |
 |---|---|---|
@@ -90,10 +71,12 @@ Measured on one Mac, each the median of ten runs or more, mostly in a debug buil
 | One frame of a scrolled area of 1,000 controls, 440 in view | 1.59 ms | 2 ms |
 | One block of 1920 by 1080 pixels drawn | 0.38 ms | 4 ms |
 
-The largest control by memory is the key field (10.2 KB each, over a thousand), the smallest the icon (0.6 KB). The
-budgets were read in an optimised build too, each inside its limit (`SPEC.md`, section 15).
+The largest control by memory is the key field (10.2 KB each, over a thousand), the smallest the icon (0.6 KB). The budgets were
+read in an optimised build too, each inside its limit ([SPEC.md](../SPEC.md), section 15).
 
 ## What each part costs
+
+Each public type also says its cost in a `Cost:` line of its documentation.
 
 | Part | Cost |
 |---|---|
@@ -101,10 +84,10 @@ budgets were read in an optimised build too, each inside its limit (`SPEC.md`, s
 | `Window` | One surface, and a small layer for each area something draws on. |
 | `Column`, `Row`, `Grid`, `Stack` | One node. A layout measures each part once and places it once. |
 | `Split`, `Area` | One node for each area and each line. A folded area holds no parts. |
-| `Scroll` | One node and its content. A scroll places the content again and measures none; its content is drawn in strips of 128 points as they come into view. Under a menu, a dialog or a tooltip, inside another scroll, and around a list, a tree, a table or a hosted view, the area is drawn whole at each scroll. An area whose content fits its view, or that is shorter than one strip, has no strips: the window draws it. A hidden window draws no strip. When the system says memory is short, strips that are covered are given back. |
+| `Scroll` | One node and its content ([below](#scrolled-areas)). |
 | `Spacer`, `Rule` | One node; a rule is one filled box. |
 | `Value`, `Reading` | One small object, and one entry for each part that shows it. |
-| `ListValue` | The rows, and one entry for each part that shows it; a change tells each watcher only the rows it touched. |
+| `ListValue` | The rows, and one entry for each part that shows it. A change tells each watcher only the rows it touched. |
 | `Undo` | For each step, the values a command changed, before and after; 200 steps a window by default. |
 | `Text` | One node; its lines laid out once and kept. A text that keeps its width is drawn again alone. |
 | `Heading` | One node and two laid-out lines. |
@@ -113,11 +96,11 @@ budgets were read in an optimised build too, each inside its limit (`SPEC.md`, s
 | `Picture` | The decoded pixels at the shown size, in the shared cache. |
 | `Button`, `ToggleButton`, `Link`, `TickBox`, `Switch`, `Choice`, `Slider`, `KeyField` | One node; a change draws it again and nothing else. |
 | `Select`, `Menu` | One node; the menu exists only while it is open. |
-| `TextField`, `NumberField`, `SearchField`, `ColorField` | One node. The fields of a window share one system text view, lent to the field with the focus and kept once a field was typed in; its text and steps of undo are emptied when the typing ends. |
-| `TextArea` | One node. A text area without the keyboard is drawn by the kit from its text; the window lends one system text view to the area with the keyboard and takes it back, with the area's text, selection, scroll and steps of undo, when the keyboard leaves. Only the lines in view are laid out. A thousand text areas: about 6.2 KB each against 16 KB, and 47 ms to create and first draw against 100 ms (debug build). |
+| `TextField`, `NumberField`, `SearchField`, `ColorField` | One node, and one system text view shared by the fields of a window ([below](#fields-and-text-areas)). |
+| `TextArea` | One node; only the lines in view are laid out ([below](#fields-and-text-areas)). |
 | `Progress` | One node, drawn a few times a second at most; its moving block moves only while the window shows. |
 | `Meter` | One node; an update draws its own small area, once a frame at most, never while the window is hidden. |
-| `List`, `Tree`, `Table` | Nodes for the rows in view and two more at each end. A tree keeps its thing and 2 bytes for each row that could be scrolled to; a sorted table two numbers a row. Rows that leave the view wait, emptied, for the rows that come in, no more than showed; when the system says memory is short, they are given back. |
+| `List`, `Tree`, `Table` | Nodes for the rows in view and two more at each end ([below](#lists-trees-and-tables)). |
 | `Panel` | One node for its title bar and its parts; folded or hidden, only the title bar. |
 | `Tabs` | The parts of the panel in front, and a name for each of the others. |
 | `Workspaces`, `Workspace` | The panels of the workspace that shows; nothing before it shows. |
@@ -132,10 +115,61 @@ budgets were read in an optimised build too, each inside its limit (`SPEC.md`, s
 | `Mover` | One layer the size of its box; moving it draws nothing. |
 | `Hosted` | One node and the view; Mullion draws nothing in its box. |
 | `Block` | The marks of one drawing, a few hundred bytes a part; `draw` keeps nothing between calls. |
-| `TokenSet`, `Theme`, `Token` | About 60 values a theme; reading a token is one lookup by name for an app's own name, none for the kit's. |
+| `TokenSet`, `Theme`, `Token` | About 60 values a theme. Reading a token is one lookup by name for an app's own name, none for Mullion's. |
 
-Every file reader treats its input as hostile: a tokens or theme file and the settings file are read up to 1 MB and
-no further, and a picture file is refused before decoding when it claims more than 256 million pixels.
+### Scrolled areas
 
-Mullion uses no network: no update check, no analytics, nothing loaded from outside the app. A font family that a
-theme names and this Mac does not have is not fetched: the text is drawn in another.
+A scroll places the content again and measures none of it. The content is drawn in strips of 128 points as they come into view.
+A hidden window draws no strip. When the system says memory is short, strips that are covered are given back.
+
+The area is drawn whole at each scroll under a menu, a dialog or a tooltip, inside another scroll, and around a list, a tree, a
+table or a hosted view. An area whose content fits its view, or that is shorter than one strip, has no strips: the window draws
+it.
+
+### Fields and text areas
+
+The fields of a window share one system text view, lent to the field with the focus. The view is kept once a field was typed in.
+Its text and steps of undo are emptied when the typing ends.
+
+Mullion draws a text area itself until it gets the keyboard. Then the window lends it one system text view, and takes it back when
+the keyboard leaves, with the area's text, selection, scroll and steps of undo.
+
+A thousand text areas took about 6.2 KB each against a budget of 16 KB, and 47 ms to create and first draw against 100 ms, in a
+debug build.
+
+### Lists, trees and tables
+
+A tree also keeps its thing and 2 bytes for each row that could be scrolled to. A sorted table keeps two numbers a row.
+
+Rows that leave the view wait, emptied, for the rows that come in. No more wait than showed, and they are given back when the
+system says memory is short.
+
+## Files and the network
+
+Every file reader treats its input as hostile. A tokens or theme file and the settings file are read up to 1 MB and no further. A
+picture file that claims more than 256 million pixels is refused before decoding.
+
+Mullion uses no network: no update check, no analytics, nothing loaded from outside the app. If a theme names a font family this
+Mac does not have, the text is drawn in another.
+
+## A whole program
+
+```swift
+import Mullion
+
+@main
+struct Cheap: App {
+    let numbers = ListValue(Array(1...100_000))
+    let picked = Value<Int?>(nil)
+    let folded = Value(true, undo: false)
+
+    var window: Window {
+        Window("cheap", width: 420, height: 480) {
+            List(numbers, selected: picked, named: "Numbers") { Text("row \($0)", verbatim: true) }
+            Panel("details", folded: folded) {
+                Text(picked.map { $0.map { "row \($0 + 1)" } ?? "nothing picked" })
+            }
+        }
+    }
+}
+```

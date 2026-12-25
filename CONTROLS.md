@@ -157,7 +157,8 @@ window frame ("Title bar", below). What a user must know:
   escape goes back to it. What the app makes of a typed text, such as capitals, is the field's own change and none
   from elsewhere: escape goes back past it. Escape puts back also the values a return changed that the app keeps out
   of undo.
-- **A problem** under a field goes when the field is left. A press beside every control lets the focus go.
+- **A problem** under a field goes when the field is left and shows a value that is right again. A text field's value
+  takes a wrong text too, so its problem stays until the text is right. A press beside every control lets the focus go.
 - **Units in words.** A number field (`unitSpoken`) and a meter (`speaks`) give a screen reader the unit as it
   is said: "30 points", "minus 6 decibels".
 - **Progress.** `failed` is the message that takes a failed bar's place. It is drawn as an inline message of

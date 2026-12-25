@@ -1,13 +1,41 @@
 # Starting
 
-What you will have at the end: a package that builds a Mullion app, a window with a title bar and a status line, a
-theme chosen at start, and settings that are kept between runs.
+Build a small app from an empty folder, then look up what else an app and a window can do.
 
-## A complete app
+## Your first app
 
-The package is set up as in the README: `Package.swift` with `platforms: [.macOS("27.0")]` and an executable target
-that depends on `.product(name: "Mullion", package: "mullion")`. The program is one file,
-`Sources/hello/Hello.swift` (not `main.swift`):
+**1. Check your Mac.** You need macOS 27 and Xcode with Swift 6.2 or newer. `swift --version` shows which Swift you have.
+
+**2. Make a folder with two files.**
+
+```
+hello/
+├─ Package.swift
+└─ Sources/hello/Hello.swift
+```
+
+**3. Put this into `Package.swift`.**
+
+```swift
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "hello",
+    platforms: [.macOS("27.0")],
+    dependencies: [
+        .package(url: "https://github.com/aryvector/mullion.git", from: "0.1.3")
+    ],
+    targets: [
+        .executableTarget(
+            name: "hello",
+            dependencies: [.product(name: "Mullion", package: "mullion")]
+        )
+    ]
+)
+```
+
+**4. Put this into `Hello.swift`.**
 
 ```swift
 import Mullion
@@ -16,8 +44,6 @@ import Mullion
 struct Hello: App {
     let name = Value("")
     let line = Value("type a name, then press return")
-
-    var theme: ThemeChoice { .followSystem(day: "light", night: "dark") }
 
     var window: Window {
         Window("hello", width: 360) {
@@ -34,103 +60,166 @@ struct Hello: App {
 }
 ```
 
-`swift run hello` opens the window. Type a name and press return: the field takes the text, then presses the main
-button, and the status line says "hello, …". Close the window and the app quits. Start it again: the window comes
-back where it was.
+**5. Run it, inside `hello/`.**
+
+```
+swift run hello
+```
+
+The first build takes longer, because it builds Mullion too. When the window opens, type a name and press return: the status
+line says "hello, …". Closing the window quits the app, and the next start puts the window back where it was.
+
+**6. Change something.** Add a second button under the first one, and run it again:
+
+```swift
+Button("clear") { name.value = "" }
+```
+
+It empties the field, because the field shows whatever `name` holds.
+
+### What each line does
 
 | Line | What it does |
 |---|---|
-| `struct Hello: App` | The app. Mullion makes it once with `init()`, builds the menu bar and opens `window`. |
-| `let name = Value("")` | A box that holds one piece of state (`docs/values.md`). Whatever shows it redraws when it changes. |
-| `var theme` | The theme the app starts with. This line is the default and may be left out. |
-| `Window("hello", width: 360)` | A window with its title bar. The height fits the content. |
-| `Heading`, `TextField`, `Button` | Parts. The window stacks them top to bottom as a column. |
-| `status: { Text(line, verbatim: true) }` | The status line at the bottom. It shows `line` and follows it. `verbatim: true` because the line holds the user's own text: it is shown as given, not looked up and not re-cased (`docs/text-and-marks.md`). |
+| `struct Hello: App` | The app. Mullion makes it once, builds the menu bar and opens `window`. |
+| `let name = Value("")` | A box that holds one piece of [state](values.md). Whatever shows it is redrawn when it changes. |
+| `Window("hello", width: 360)` | A window with a title bar. Its height fits the content. |
+| `Heading`, `TextField`, `Button` | Parts. The window stacks them from top to bottom. |
+| `status: { Text(line, verbatim: true) }` | The status line at the bottom. `verbatim` shows the text exactly as typed: not translated, capitals kept. |
 
-Keep values as stored `let` properties of the app (or of a type the app holds), never made inside `window` or
-`commands`: Mullion may read those properties more than once, and each read would make new boxes.
+Make your values at the top of the app, as here, or in a type the app holds. Do not make them inside `window` or
+`commands`. Mullion may read those more than once, and each time the values would start anew.
 
-The app type is on the main actor: `App` is a `@MainActor` protocol, so `Hello` and everything in it are too. A
-part's action and a command's block run on the main thread.
+The window follows the system's dark or light setting, tab moves between the field and the button, and a screen reader says
+"your name, text field". You wrote no code for any of that.
 
-## What to import
+The bundled themes show names in lower case and put `//` before a heading. [A theme of your own](tokens-and-themes.md) can
+change both.
 
-`import Mullion` is enough for a program that names only Mullion's types and Swift's own. Mullion hands on no
-system module, so a program that names a system type imports its framework itself, as for any Swift module:
-`CoreGraphics` for `CGSize`, `CGRect`, `CGPoint`, `CGImage`, `CGContext` and `CGPath`; `Foundation` for `URL`,
-`Data`, `IndexSet` and `Bundle`; `AppKit` for `NSView`; `CoreVideo` for `CVPixelBuffer`; `Metal` for
-`MTLTexture`. A custom part names `CGSize` and `CGRect`, so its file imports `CoreGraphics`.
+### If it does not build
+
+- Do not call your file `main.swift`. Swift does not allow `@main` in a file of that name.
+- Keep the line `platforms: [.macOS("27.0")]`. Without it the package asks for an older macOS than Mullion needs.
+
+To use a copy of Mullion on your own Mac, put it beside your app's folder and write `.package(path: "../mullion")` in place of
+the line with the address. If the copy's folder has another name, write
+`.package(name: "mullion", path: "../the-other-name")`.
+
+These docs do not cover yet how to turn the program into an app you can double-click.
+
+## Five ideas
+
+Everything in Mullion is one of these:
+
+| Idea | What it is |
+|---|---|
+| **Part** | Something on screen: a window, a row, a button. Parts sit inside parts. |
+| **Value** | A box that holds one piece of state. |
+| **Command** | An action with a name, a key and a hint. |
+| **Token** | A design value with a name, such as `color.accent` or `space.4`. A theme is a set of them. |
+| **Surface** | What parts are drawn on: a window, or a picture such as a title card in a video. |
+
+You never set a colour on a button. The button names a token, and the theme decides the colour. A part keeps no hidden state
+either: what it shows comes from values.
+
+```mermaid
+flowchart LR
+    A[your app<br>parts, values, commands] --> M[Mullion]
+    T[tokens.json<br>+ a theme] --> M
+    M --> W[a window on screen]
+    M --> V[a picture, or a<br>frame of video]
+```
+
+You write a command once, and it shows up wherever it belongs:
+
+```mermaid
+flowchart LR
+    C[Command<br>task.remove] --> B[button: name and key]
+    C --> M[menu bar and right-click menus]
+    C --> S[command search]
+    C --> K[shortcuts editor]
+    C --> H[tooltip and status line hint]
+```
 
 ## The app
 
-`App` is a protocol. An app gives `window` and may give any of the rest; each has a default.
+An app gives `window`. Everything else has a default.
 
 | Member | What it is | Default |
 |---|---|---|
-| `init()` | Mullion makes the app once, with this. A struct whose properties all have values has it already. | |
+| `init()` | Makes the app, once. A struct whose properties all have values has it already. | |
 | `var window: Window` | The first window. | required |
-| `var windows: [Window]` | Further windows. One with a `shown` value is open while it reads true (`docs/windows-and-workspaces.md`). | none |
-| `var commands: [Command]` | The app's commands (`docs/commands.md`). | none of its own |
+| `var windows: [Window]` | [Further windows](windows-and-workspaces.md). One with a `shown` value is open while that value is true. | none |
+| `var commands: [Command]` | The app's [commands](commands.md). | none of its own |
 | `var searchRows: [SearchRow]` | Rows of its own in command search, under the commands. | none |
 | `var shortcutSets: [ShortcutSet]` | Shortcut sets the app ships. | none |
-| `var tokens: TokenSet { get throws }` | The tokens and themes it can wear (`docs/tokens-and-themes.md`). | `try TokenSet.bundled()` |
-| `var theme: ThemeChoice` | The theme it starts with, until the user chooses another. | `.followSystem()` |
-| `var words: Bundle` | The bundle that holds the app's strings table (`docs/text-and-marks.md`). | `.main` |
+| `var tokens: TokenSet { get throws }` | The [tokens and themes](tokens-and-themes.md) it can wear. If this throws, the app writes the problem to the error output and ends. | `try TokenSet.bundled()` |
+| `var theme: ThemeChoice` | The theme it wears until the user chooses another. | `.followSystem()` |
+| `var words: Bundle` | The bundle with the app's [strings table](text-and-marks.md). | `.main` |
 | `var settings: Bool` | Whether settings are kept between runs. | `true` |
-| `var undo: Undo` | `.builtIn`, `.builtIn(steps:)` or `.own` (`docs/values.md`). | `.builtIn` |
-| `var quitsWithLastWindow: Bool` | False keeps the app in the Dock when its last window closes; a click on its icon opens the first window again. | `true` |
-| `func mistake(_ message: String)` | Told of a mistake in app code that a release build found and carried on from. | does nothing more |
-| `static func main()` | Starts the app. `@main` calls it. It does not return. | given |
+| `var undo: Undo` | `.builtIn`, `.builtIn(steps:)` or `.own`: see [Values](values.md). | `.builtIn` |
+| `var quitsWithLastWindow: Bool` | False keeps the app in the Dock when its last window closes. A click on its icon opens the first window again. | `true` |
+| `func mistake(_ message: String)` | Told of a [mistake](#mistakes) that a release build carried on from. | does nothing more |
+| `static func main()` | Starts the app. `@main` calls it, and it does not return. | given |
 
-If `tokens` throws, the app does not start: it writes the problem to the error output and ends.
+`App` is a `@MainActor` protocol, so everything in your app is on the main actor. The action of a button and that of a
+command run on the main thread.
 
-### Themes at start
+### What to import
 
-`ThemeChoice` says which theme the app wears when the user has chosen none:
+`import Mullion` covers Mullion's own types. A file that names a system type imports that type's framework too:
 
-- `.followSystem(day: "light", night: "dark")`: the theme follows the system's dark or light setting. Both
-  arguments have these defaults, so `.followSystem()` is the same.
-- `.pinned("dark")`: always this theme.
+| Import | For |
+|---|---|
+| `CoreGraphics` | `CGSize`, `CGRect`, `CGPoint`, `CGImage`, `CGContext`, `CGPath`. Every custom part needs it. |
+| `Foundation` | `URL`, `Data`, `IndexSet`, `Bundle` |
+| `AppKit` | `NSView` |
+| `CoreVideo` | `CVPixelBuffer` |
+| `Metal` | `MTLTexture` |
 
-A name that no tokens file gives, in either form, is a mistake ("Mistakes" below): a release build says it and wears
-its usual theme.
+### The theme at the start
 
-A theme is named as `TokenSet.themeNames` lists it. Mullion ships `dark`, `light`, `dark-contrast` and
-`light-contrast`. With the system's "increase contrast" setting, or the "more contrast" switch of the theme picker,
-the app wears the contrast twin of its theme. What the user picks later in the theme picker is kept in the settings
-and wins over `theme`. There is no public call that changes the theme from code while the app runs: the user
-changes it in the theme picker (`ThemePicker`, `docs/tokens-and-themes.md`), with the command "switch theme" in the
-View menu, or by the system's setting.
+- `.followSystem(day: "light", night: "dark")` follows the system's dark or light setting. `.followSystem()` is the same.
+- `.pinned("dark")` always wears that theme.
 
-### The settings that are kept
+Mullion ships `dark`, `light`, `dark-contrast` and `light-contrast`. `TokenSet.themeNames` lists every theme the app has. A
+name that is not among them is a [mistake](#mistakes), and a release build then wears its usual theme.
 
-With `settings` true (the default), Mullion keeps one readable file, `settings.json`, in a folder named after the
-app in the user's folder for app data. For an app built with SwiftPM there is no bundle id, so the folder takes the
-program's name: `/Users/you/Library/Application Support/hello/settings.json`.
+The app wears the contrast twin of its theme when the system's "increase contrast" is on, or "more contrast" in the theme
+picker.
 
-It holds the theme the user chose, the text size, where each window was and how big, the arrangement of each
-workspace with its folded, hidden and floating panels, and the user's own shortcut set. It is written when a
-setting is chosen, when a window closes and when the app quits, whole and in one step, and only when something
-changed. It is read as hostile input: a file that cannot be read is set aside as `settings.broken.json` and the app
-starts with its defaults. A value that cannot be is left out, and the rest of the file is used; what is left out is
-the smallest part that holds the bad value, named by its place in the file, as `windows.w`. A remembered window
-that would lie off every screen opens in the middle of the screen.
+Users change the theme in the [theme picker](tokens-and-themes.md) (`ThemePicker`) or with "switch theme" in the View menu.
+Their choice is kept and wins over `theme`. Your code cannot change the theme while the app runs.
 
-Such a problem, and a write that fails while the app runs, is said on the error output and in each window: in the
-status line's `Hint` while the app's own line is empty, or in a status line of Mullion's own where the window has
-no hint (`docs/windows-and-workspaces.md`).
+### Settings
 
-With `settings` false nothing is read or written. A driven app (`docs/test-driver.md`) keeps no settings unless it
+Mullion keeps one readable file, `settings.json`, in the user's folder for app data:
+`/Users/you/Library/Application Support/hello/settings.json`. An app built with SwiftPM has no bundle id, so the folder has the
+program's name.
+
+The file holds:
+
+- the theme and the text size
+- the place and size of each window
+- the arrangement of each workspace, with its folded, hidden and floating panels
+- the user's own shortcut set
+
+Mullion writes it when a setting is chosen, when a window closes and when the app quits, and only if something changed.
+
+A damaged file does not stop the app. If it cannot be read, Mullion sets it aside as `settings.broken.json` and starts with the
+defaults. If one entry is wrong, Mullion leaves out that entry and uses the rest. A window that would lie off every screen
+opens in the middle of the screen. Such a problem, or a write that fails, is named on the error output and in each window's
+status line, with its place in the file, such as `windows.hello` for the window "hello". An app's own line in the status line comes before it.
+
+With `settings` false nothing is read or written. An app run by [the test driver](test-driver.md) keeps settings only if it
 is given a scratch folder.
 
-### The settings window and the app menu
+### The menu bar
 
-Mullion builds the menu bar from the commands (`docs/commands.md`). The app menu has about, settings (⌘,), hide and
-quit. "Settings" opens a window with the theme picker and the shortcuts editor; the app writes no code for it.
+Mullion builds the menu bar from your [commands](commands.md). The app menu has about, settings (⌘,), hide and quit.
+"Settings" opens a window with the theme picker and the shortcuts editor.
 
 ## The window
-
-`Window` is a value that describes a window:
 
 ```swift
 Window(
@@ -147,51 +236,50 @@ Window(
 
 The full form is `Window(_ title: String, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
 smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (() ->
-Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, _ content, bar:, status:)`. The three
-closures are part builders (`@Parts`); `bar` and `status` may be left out.
+Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, _ content, bar:, status:)`. The last three are part
+builders (`@Parts`), and `bar` and `status` may be left out.
 
 | Parameter | What it does |
 |---|---|
-| title | Shown in bold in the title bar and spoken by the screen reader. It is the name under which the place is kept. |
-| `width`, `height` | The starting size in points. One that is left out fits the content as it is when the window opens; the window does not grow when the content asks for more later, as a list that gets rows (see below). A window with no width keeps each text on one line. A size kept in the settings wins over both (see below). |
-| `smallestWidth`, `smallestHeight` | The window cannot be made smaller. It is never smaller than its content needs either. |
-| `kind` | `.main`, or `.tool`: a small window that floats above the app's other windows, with the same title bar. A tool window takes the keyboard only while a part in it needs keys: a field, a list, tree or table, a text that can be selected, an open menu. |
-| `remember` | `.byTitle` keeps place and size under the title; `.named("document")` under that name, for windows whose title changes or that share one place; `.off` keeps nothing and opens in the middle of the screen. |
+| title | Shown in bold in the title bar and spoken by the screen reader. The window's place is kept under this name. |
+| `width`, `height` | The starting size in points. One that is left out fits the content when the window opens. Without a width, each text stays on one line. |
+| `smallestWidth`, `smallestHeight` | The window cannot be made smaller than this, or than its content needs. |
+| `kind` | `.main`, or `.tool` for a small window that floats above the app's others. |
+| `remember` | `.byTitle` keeps place and size under the title. `.named("document")` keeps them under that name, for a title that changes or windows that share one place. `.off` keeps nothing and opens in the middle of the screen. |
 | `onClose` | Runs before the window closes. Answer false to keep it open, for example to ask about unsaved work with a `Dialog`. |
-| `note` | A short text after the title, in the muted colour: a document's name, "saved 21:14". It follows the reading. |
-| `shown` | For a window in `windows` only: open while it reads true; it reads false once the user closed the window. |
-| content | The parts of the window, stacked as a column with a gap of `space.4` and padding of `space.6`. |
-| `bar` | The app's own parts at the end of the title bar, such as a toggle button. |
-| `status` | The parts of the status line, side by side. Without any, the window has no status line. |
+| `note` | A short muted text after the title, such as a document's name or "saved 21:14". It follows the reading. |
+| `shown` | Only for a window in `windows`: it is open while this is true, and it turns false when the user closes the window. |
+| content | The parts of the window, in a column with a gap of `space.4` and padding of `space.6`. |
+| `bar` | Your own parts at the end of the title bar, such as a toggle button. |
+| `status` | The parts of the status line, side by side. Without any, there is no status line. |
 
-The title bar is `size.bar` tall and drawn by Mullion in the theme. Its free room moves the window when dragged; a
-double-click on it does what the system's setting says (zoom or minimise). In the four bundled themes the window's
-frame and its three round buttons are the system's. A theme can ask for a frame drawn by Mullion instead (below).
+A tool window takes the keyboard only while a part in it needs keys: a field, a list, tree or table, a text that can be
+selected, or an open menu.
 
-A window's size is whole points, never larger than its screen and never under its content's smallest size. When the
-content's smallest size grows, as with a larger text size, the window grows with it.
+### Its size
 
-Two things about the size that are easy to trip on, as the kit is today:
+A size is in whole points, never larger than the screen and never smaller than the content needs. If the content comes to need
+more, as with a larger text size, the window grows with it. Rows added to a list do not count, because a list scrolls.
 
-- **A window with a list wants a height.** A list fills, and asks for the height of the rows it has. A window with
-  no `height` fits the rows the list holds when it opens and no more, so a row added later lies below the edge and
-  shows only by a scroll, with no sign that it is there. Give such a window a `height`, as the sample
-  `Samples/tasks` does with `height: 360`.
-- **The kept size wins over the code.** Once a window was open, its place and size are in the settings, and the
-  next start takes the kept size, not a `width` or `height` changed in the code since. To see a new size, start
-  with an empty settings folder (a driven app: a new `--settings` folder), or give the window `remember: .off`
-  while you work on it.
+- **Give a window with a list a `height`.** Without one, the window fits the rows the list has when it opens. A row added later
+  lies below the edge, with no sign that it is there. `Samples/tasks` uses `height: 360`.
+- **The kept size wins over your code.** If you change `width` or `height` and see no difference, the size in the settings is
+  being used. Give the window `remember: .off` while you work on it, or start it with [the test driver](test-driver.md) and a new `--settings` folder.
 
-**The drawn frame.** A theme whose `window.frame` says `drawn` gives its windows square corners and three square
-line buttons at the end of the bar: minimise, zoom, close. Such a window moves, resizes, minimises, zooms, goes to
-full screen, tiles and closes from the same keys and menu lines as a window of the system's frame. How a theme asks
-for it is in `docs/tokens-and-themes.md`; what the window does is in `docs/windows-and-workspaces.md`.
+### The title bar
 
-## The status line
+The title bar is `size.bar` tall. Users drag its free room to move the window. A double-click zooms or minimises, as the
+system's setting says.
 
-The status line is `size.status` tall, at the bottom of the window, on `color.card`, in `text.small`. It is the
-place for what a toast would say elsewhere: a short result ("saved", "3 clips moved"), the hint, a few facts at its
-end. A change of what it shows is told to a screen reader without moving the focus.
+In the bundled themes the window's frame and round buttons are the system's. A theme whose `window.frame` says `drawn` gives
+the window square corners and three square buttons at the end of the bar: minimise, zoom and close. The keys and menu lines are
+the same for both. See [Themes](tokens-and-themes.md) for how to ask for it, and
+[Windows and workspaces](windows-and-workspaces.md) for what it does.
+
+### The status line
+
+Use the status line for short results ("saved", "3 clips moved"), hints and a few facts. A screen reader is told when it
+changes, and the focus stays where it is.
 
 ```swift
 } status: {
@@ -201,20 +289,26 @@ end. A change of what it shows is told to a screen reader without moving the foc
 }
 ```
 
-`Hint` is described in `docs/windows-and-workspaces.md`.
+It is `size.status` tall, on `color.card`, in `text.small`. [Windows and workspaces](windows-and-workspaces.md) describes
+`Hint`.
 
 ## Mistakes
 
-A mistake in app code is something the code asks that cannot be done: two commands with one id, a token that no
-file gives, a theme at the start that no file gives, a gap that is no step of the space scale, a button with
-`running:` and no `stop:`, a part other than a panel inside a workspace, a dialog shown while no press or key of the
-user is being handled, a selected place under 0, an empty state that takes rows and has no button.
+A mistake is something your code asks for that cannot be done:
 
-- In a **debug build** the app stops at the mistake with a message that names it and the line.
-- In a **release build** the app carries on in the safest way (the second command is ignored, and so on), writes
-  the message and its place to the error output, and tells the app through `mistake(_:)`, on the main thread.
-  Each message is written and told once, however often the mistake is found, and a mistake found while the app
-  starts is told too.
+- two commands with one id
+- a token or a starting theme that no file gives
+- a gap that is no step of the space scale
+- a button with `running:` and no `stop:`
+- a part other than a panel inside a workspace
+- a [dialog](windows-and-workspaces.md#dialog) shown while no press or key of the user is being handled and no window is closing
+- a list told to select a place under 0
+- an empty state that takes [dragged rows](collections.md#drops) and has no button
+
+A **debug build** stops there, with a message that names the mistake and the line.
+
+A **release build** carries on in the safest way: it ignores the second command, for example. It writes the message and its
+place to the error output, and calls `mistake(_:)` on the main thread. The same message is given only once.
 
 ```swift
 import Mullion
@@ -225,6 +319,15 @@ struct Notes: App {
 
     func mistake(_ message: String) { problems.append(message) }
 
-    var window: Window { Window("notes") { Text("ready") } }
+    var window: Window { Window("notes") { Text(problems.count.map { "\($0) mistakes" }) } }
 }
 ```
+
+## The demo
+
+`swift run demo`, in Mullion's own folder, shows every control in every state. To open another page, name it:
+`swift run demo -- --page lists`.
+
+The pages are `tokens`, `layout`, `text`, `buttons`, `choices`, `fields`, `keys`, `lists`, `commands`, `shortcuts`, `look`,
+`panels`, `messages`, `more`, `own`, `empty` and `hello`. To learn from code, read the samples: the demo uses a few parts of
+Mullion that an app cannot.

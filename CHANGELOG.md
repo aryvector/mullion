@@ -2,6 +2,14 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.1.3
+
+- The readme is shorter: what Mullion is, a quick start, one example and links. The five ideas, the help for a build
+  that fails and the demo's pages have moved to `docs/starting.md`, which is now a step by step.
+- Every page in `docs/` is shorter and in plainer words.
+- `SPEC.md` is a short explanation of the kit with diagrams. The longer one stays in version 0.1.2.
+- No code has changed.
+
 ## 0.1.2
 
 - The readme gives the address of the repository. No code has changed.
