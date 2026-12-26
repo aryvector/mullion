@@ -415,4 +415,85 @@ import Testing
         surface.pointerDragged(to: CGPoint(x: 20, y: rows.frame.maxY - 3))
         #expect(surface.atEdge == nil)
     }
+
+    // "Called in place of a move, for an app that makes the change itself."
+    @Test func anAppThatMakesTheMoveItselfIsToldOfItAndTheListIsLeftAsItIs() throws {
+        let list = ListValue(["a", "b", "c", "d"])
+        let selected = Value(IndexSet([1, 2]))
+        let told = Value<[String]>([])
+        func note(_ places: IndexSet, _ gap: Int) { told.value.append("\(places.map { $0 }) to \(gap)") }
+        for part in ["list", "table"] {
+            told.value = []
+            let (surface, rows) = try show {
+                if part == "list" {
+                    List(list, selected: selected, named: "L", onMove: note) { Text($0, verbatim: true) }
+                } else {
+                    Table(
+                        list, columns: [TableColumn("Name") { Text($0, verbatim: true) }], selected: selected,
+                        named: "T",
+                        onMove: note)
+                }
+            }
+            #expect(surface.keyPressed(Self.down) && told.value == ["[1, 2] to 4"], "\(part)")
+            #expect(surface.keyPressed(Self.up) && told.value.last == "[1, 2] to 0")
+            #expect(list.rows == ["a", "b", "c", "d"] && selected.value == [1, 2])
+            #expect(surface.history?.undo() == false, "no step of the kit's own")
+            // A drag, and one that ends where it began.
+            surface.pointerDown(at: point(rows, row: 1))
+            surface.pointerDragged(to: point(rows, row: 4, gap: true))
+            #expect(lined(rows) == ["below 3"])
+            surface.pointerUp(at: point(rows, row: 4, gap: true))
+            #expect(told.value.count == 3 && told.value.last == "[1, 2] to 4")
+            surface.pointerDown(at: point(rows, row: 1))
+            surface.pointerDragged(to: point(rows, row: 4, gap: true))
+            surface.pointerDragged(to: point(rows, row: 2, gap: true))
+            surface.pointerUp(at: point(rows, row: 2, gap: true))
+            #expect(told.value.count == 3, "\(told.value)")
+        }
+    }
+
+    // The app's own change, one step of its own undo; the screen reader hears where the rows went.
+    @Test func theMoveAnAppMakesIsItsOwnStepAndIsSaid() throws {
+        let list = ListValue(["a", "b", "c"])
+        let selected = Value(IndexSet(integer: 0))
+        var surface: Surface?
+        let (made, _) = try show {
+            List(
+                list, selected: selected, named: "L",
+                onMove: { places, gap in
+                    surface?.history?.run("Own move") {
+                        if let now = list.move(places, toGap: gap) { selected.value = now }
+                    }
+                }
+            ) { Text($0, verbatim: true) }
+        }
+        surface = made
+        #expect(made.keyPressed(Self.down) && list.rows == ["b", "a", "c"] && selected.value == [1])
+        #expect(made.said == "Moved to 2 of 3")
+        #expect(made.history?.undo() == true && list.rows == ["a", "b", "c"] && selected.value == [0])
+        #expect(made.history?.undo() == false)
+    }
+
+    @Test func aTreeTellsTheRowsTheGapAndTheRowTheyAreIn() throws {
+        let roots = ListValue(["a", "b", "c"])
+        let inside = ["a": ListValue(["a1", "a2", "a3"]), "a2": ListValue(["x"])]
+        let none = ListValue<String>([])
+        let selected = Value<Set<String>>(["a3"])
+        let told = Value<[String]>([])
+        let (surface, _) = try show {
+            Tree(
+                roots, holds: { inside[$0] != nil }, children: { inside[$0] ?? none }, open: Value(["a", "a2"]),
+                selected: selected, named: "Things",
+                onMove: { rows, gap, parent in told.value.append("\(rows) to \(gap) in \(parent ?? "none")") },
+                row: { Text($0, verbatim: true) })
+        }
+        #expect(surface.keyPressed(Self.up) && told.value == [#"["a3"] to 1 in a"#])
+        #expect(inside["a"]?.rows == ["a1", "a2", "a3"] && selected.value == ["a3"])
+        #expect(!surface.keyPressed(Self.down))
+        selected.value = ["a"]
+        #expect(surface.keyPressed(Self.down) && told.value.last == #"["a"] to 2 in none"#)
+        selected.value = ["c"]
+        #expect(surface.keyPressed(Self.up) && told.value.last == #"["c"] to 1 in none"#)
+        #expect(roots.rows == ["a", "b", "c"])
+    }
 }

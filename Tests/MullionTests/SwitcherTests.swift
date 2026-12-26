@@ -437,4 +437,123 @@ import Testing
         surface.layoutSubtreeIfNeeded()
         #expect(surface.overlay is DialogNode && shown.value && !asks.value)
     }
+
+    // MARK: On screen
+
+    /// What is told of a part of 20 by 20 points in a panel.
+    private func seen(_ told: Value<[Bool]>) -> any Part {
+        Made { Node() }.width(.fixed(20)).height(.fixed(20)).onScreen { told.value.append($0) }
+    }
+
+    @Test func aPartIsToldWhenItComesOnScreenAndWhenItGoesOff() throws {
+        let (told, front, folded, there) = (Value<[Bool]>([]), Value("a", undo: false), Value(false), Value(true))
+        var surface: Surface? = show {
+            Switcher(there) { there in
+                if there {
+                    Tabs(front: front) {
+                        Panel("a", folded: folded) { seen(told) }
+                        Panel("b", folded: folded) { Text("in b") }
+                    }
+                }
+            }
+        }
+        func did(_ work: () -> Void) -> [Bool] {
+            told.value = []
+            work()
+            surface?.layoutSubtreeIfNeeded()
+            return told.value
+        }
+        // A window that is not on the screen yet.
+        #expect(told.value == [])
+        #expect(did { surface?.runsUnseen = true } == [true])
+        #expect(did { surface?.runsUnseen = false } == [false], "a window that is minimised, hidden or covered")
+        #expect(did { surface?.runsUnseen = true } == [true])
+        #expect(did { surface?.layoutIsStale() } == [])
+        #expect(did { front.value = "b" } == [false])
+        #expect(did { front.value = "a" } == [true])
+        #expect(did { folded.value = true } == [false])
+        #expect(did { folded.value = false } == [true])
+        #expect(did { there.value = false } == [false])
+        #expect(did { there.value = true }.last == true)
+        // The window closes, and all that was in it goes.
+        #expect(did { autoreleasepool { surface = nil } } == [false])
+    }
+
+    @Test func aWorkspaceThatDoesNotShowHasNothingOnScreen() throws {
+        let (told, current) = (Value<[Bool]>([]), Value("one", undo: false))
+        let surface = show(
+            Window("app") {
+                Workspaces(current: current) {
+                    Workspace("one") { Panel("a") { seen(told) } }
+                    Workspace("two") { Panel("b") { Text("in b") } }
+                }
+            })
+        surface.runsUnseen = true
+        #expect(told.value == [true])
+        current.value = "two"
+        surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true, false])
+        current.value = "one"
+        surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true, false, true])
+    }
+
+    @Test func aPartThatIsScrolledAwayIsOffScreen() throws {
+        let told = Value<[Bool]>([])
+        let surface = show {
+            Scroll {
+                seen(told)
+                for _ in 0..<60 { Text("more") }
+            }
+        }
+        surface.runsUnseen = true
+        let area = try first(ScrollNode.self, in: surface)
+        #expect(told.value == [true])
+        area.move(to: 10)
+        surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true])
+        area.move(to: 100)
+        surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true, false])
+        area.move(to: 0)
+        surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true, false, true])
+    }
+
+    // MARK: A panel's title that follows a value
+
+    @Test func aPanelsTitleFollowsAValueInItsBarItsTabAndItsWindow() throws {
+        let title = Value("clip")
+        func bar(_ surface: Surface) -> String {
+            surface.root?.panels.first.map { $0.bar.items.map(\.name).joined(separator: ", ") } ?? ""
+        }
+        let alone = show { Panel(title.map { "Style of \($0)" }, id: "style") { Text("x") } }
+        #expect(bar(alone).contains("Style of clip") && panels(alone) == ["style"])
+        var floated: [Window] = []
+        let stacked = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("w") {
+                        Tabs {
+                            Panel(title.map { "Style of \($0)" }, id: "style") { Text("x") }
+                            Panel("b") { Text("in b") }
+                        }
+                    }
+                }
+            }
+        ) { floated.append($0) }
+        #expect(bar(stacked).contains("Style of clip"))
+        title.value = "a title with a longer name"
+        for surface in [alone, stacked] {
+            surface.layoutSubtreeIfNeeded()
+            #expect(bar(surface).contains("Style of a title with a longer name"), "\(bar(surface))")
+        }
+        stacked.desk?.desk.change { $0.floating.insert("style") }
+        stacked.desk?.desk.settleFloats()
+        let window = try #require(floated.first)
+        let host = WindowHost(window, look: look, undo: .builtIn, driven: true, kept: nil)
+        #expect(host.window.title == "Style of a title with a longer name")
+        title.value = "box"
+        #expect(host.window.title == "Style of box" && host.surface.name == "Style of box")
+    }
 }

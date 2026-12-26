@@ -240,6 +240,14 @@ extension Surface {
         if let point, let new { new.pointerAt(local(point, in: new)) }
     }
 
+    /// Parts stand elsewhere now, with no word from the user: those that ask for it are told.
+    func partsMoved() {
+        pointerRests()
+        lookAtScreen()
+    }
+
+    func lookAtScreen() { for part in onScreen.allObjects { part.look() } }
+
     /// The pointer has not moved, and what is under it may have: a custom part that follows it is told where it is on the
     /// part now, or that it is on it no more.
     func pointerRests() {

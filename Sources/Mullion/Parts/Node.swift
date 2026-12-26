@@ -101,6 +101,10 @@ enum Pointer: Equatable {
                 askForMenu()
             }
             if surface == nil, let oldValue { oldValue.partLeft(self) }
+            guard surface !== oldValue, !acting.isEmpty else { return }
+            for case let part as OnScreen in acting {
+                if let surface { surface.onScreen.add(part) } else { part.look() }
+            }
         }
     }
     /// True when a child, at any depth, is as tall as the width it gets makes it: a text that wraps.

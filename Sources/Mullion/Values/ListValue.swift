@@ -79,12 +79,9 @@ extension ListValue {
     /// the order they have, and answers where they are then. It is one change of the list. Nil, and no
     /// change, where they stand there already or a place holds no row.
     func move(_ places: IndexSet, toGap gap: Int) -> IndexSet? {
-        guard let first = places.first, let last = places.last, first >= 0, last < rows.count,
-            (0...rows.count).contains(gap)
+        guard let now = went(places, toGap: gap), let first = places.first, let last = places.last,
+            let at = now.first
         else { return nil }
-        let at = gap - places.count(in: 0..<gap)
-        let now = IndexSet(integersIn: at..<at + places.count)
-        guard now != places else { return nil }
         // Only the rows from the first that goes or comes to the last stand elsewhere, and the watchers are
         // told only that span. Inside an undo step the list as it was is kept whole, as for any change of it.
         let span = min(first, at)..<max(last + 1, at + places.count)
@@ -92,6 +89,16 @@ extension ListValue {
         part.insert(contentsOf: places.map { rows[$0] }, at: at - span.lowerBound)
         change(.moved(places, to: at)) { $0.replaceSubrange(span, with: part) }
         return now
+    }
+
+    /// Where the rows at `places` stand once `move` put them at that gap. Nil where it would change nothing.
+    func went(_ places: IndexSet, toGap gap: Int) -> IndexSet? {
+        guard let first = places.first, let last = places.last, first >= 0, last < rows.count,
+            (0...rows.count).contains(gap)
+        else { return nil }
+        let at = gap - places.count(in: 0..<gap)
+        let now = IndexSet(integersIn: at..<at + places.count)
+        return now == places ? nil : now
     }
 }
 

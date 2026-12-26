@@ -268,7 +268,7 @@ import Foundation
             view: surface.view(of: self).intersection(frame))
         settle(pass)
         changed()
-        surface.pointerRests()
+        surface.partsMoved()
     }
 
     override func scrollAtEdge(_ point: CGPoint, moves: Bool) -> Bool {

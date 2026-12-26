@@ -149,6 +149,10 @@ import AppKit
     let moving = NSHashTable<CustomNode>.weakObjects()
     /// The views of the system's that stand in a box of the layout (spec section 11). Held weakly.
     let hosting = NSHashTable<NSView>.weakObjects()
+    /// What an app is told of when it comes on screen or goes off (`Part.onScreen`).
+    let onScreen = NSHashTable<OnScreen>.weakObjects()
+    /// The hosted views that wear the theme.
+    let wearing = NSHashTable<HostedNode>.weakObjects()
     /// The watch on which view of the window has the keyboard: a click gives it to a hosted view.
     private var responder: NSKeyValueObservation?
     /// True while a picture or a block is made of the surface: nothing is on a layer of its own there.
@@ -315,7 +319,7 @@ import AppKit
             guard lays || toldStale || asksForKeyboard != nil || asksForMenu != nil else { break }
             if lays {
                 layOut()
-                pointerRests()
+                partsMoved()
             }
             giveAskedKeyboard()
             openAskedMenu()
@@ -491,6 +495,8 @@ import AppKit
     /// Spec section 15, "Motion stops when hidden": the clock stands while no part of the window is on screen.
     @objc private func showsOrHides() {
         beats.isShowing = runsUnseen || window?.occlusionState.contains(.visible) == true
+        // The parts have their places once the surface was laid out.
+        if laidOut == bounds.size { lookAtScreen() }
         // No move of the pointer is told while the window is not seen: a tooltip that waits is given up.
         guard beats.isShowing else { return endTip() }
         hasShown = true
@@ -541,6 +547,7 @@ import AppKit
         worn = theme
         redraw(bounds)
         for node in moving.allObjects { node.themeChanged() }
+        for node in wearing.allObjects { node.wear(theme) }
     }
 
     /// The content's ground and the system's own parts of the window (its buttons, its edge, the colour behind

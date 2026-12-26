@@ -39,6 +39,10 @@ public struct Tree<T: Hashable>: BuiltIn {
     ///   - reorder: true lets the user move rows among the rows they stand beside: by dragging one, and
     ///     with the commands "move up" and "move down". A row stays inside the row it is in. A move is one
     ///     step of undo.
+    ///   - onMove: called in place of a move, for an app that makes the change itself, as a step of undo of its own: with the
+    ///     rows, the gap they go to, named by the place of the row after it now among the rows beside it, from 0 to
+    ///     their count, and the row they are all in, nil at the first level. The tree is left as it is. The user can
+    ///     move rows then, with `reorder` or without.
     ///   - row: the parts of one row, after its fold arrow.
     ///   - empty: what shows while the tree holds nothing.
     public init(
@@ -46,6 +50,7 @@ public struct Tree<T: Hashable>: BuiltIn {
         children: @escaping @MainActor (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<T?>,
         named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor (T) -> String)? = nil,
         onOpen: (@MainActor (T) -> Void)? = nil, reorder: Bool = false,
+        onMove: (@MainActor ([T], Int, T?) -> Void)? = nil,
         @Parts row: @escaping @MainActor (T) -> [any Part], @Parts empty: () -> [any Part] = { [] }
     ) {
         let chosen = Branches<T>.Chosen(
@@ -54,7 +59,7 @@ public struct Tree<T: Hashable>: BuiltIn {
         let blank = empty()
         make = {
             let branches = Branches(roots, holds, children, open, chosen)
-            return Self.node(branches, name, rowHeight, typeToJump, onOpen, reorder, row, blank)
+            return Self.node(branches, name, rowHeight, typeToJump, onOpen, (reorder, onMove), row, blank)
         }
     }
 
@@ -64,6 +69,7 @@ public struct Tree<T: Hashable>: BuiltIn {
         children: @escaping @MainActor (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<Set<T>>,
         named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor (T) -> String)? = nil,
         onOpen: (@MainActor (T) -> Void)? = nil, reorder: Bool = false,
+        onMove: (@MainActor ([T], Int, T?) -> Void)? = nil,
         @Parts row: @escaping @MainActor (T) -> [any Part], @Parts empty: () -> [any Part] = { [] }
     ) {
         let chosen = Branches<T>.Chosen(
@@ -71,13 +77,14 @@ public struct Tree<T: Hashable>: BuiltIn {
         let blank = empty()
         make = {
             let branches = Branches(roots, holds, children, open, chosen)
-            return Self.node(branches, name, rowHeight, typeToJump, onOpen, reorder, row, blank)
+            return Self.node(branches, name, rowHeight, typeToJump, onOpen, (reorder, onMove), row, blank)
         }
     }
 
     private static func node(
         _ branches: Branches<T>, _ name: String, _ tall: Token<Double>, _ reads: (@MainActor (T) -> String)?,
-        _ onOpen: (@MainActor (T) -> Void)?, _ reorder: Bool, _ row: @escaping @MainActor (T) -> [any Part],
+        _ onOpen: (@MainActor (T) -> Void)?, _ moving: (within: Bool, told: (@MainActor ([T], Int, T?) -> Void)?),
+        _ row: @escaping @MainActor (T) -> [any Part],
         _ blank: [any Part]
     ) -> Node {
         let none: [any Part] = [EmptyState(Words.noRows)]
@@ -99,7 +106,7 @@ public struct Tree<T: Hashable>: BuiltIn {
                 guard let entry = branches.entry(place) else { return false }
                 return BranchNode.hitsArrow(at: x - theme[RowNode.inset], level: entry.level, theme)
             })
-        if reorder { source.moves = branches.moves() }
+        if moving.within || moving.told != nil { source.moves = branches.moves(onMove: moving.told) }
         source.told = { place in
             guard let entry = branches.entry(place) else { return (.list, "") }
             let open = branches.isOpen(place)

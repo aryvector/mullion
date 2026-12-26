@@ -52,6 +52,19 @@ import CoreGraphics
             isOver ? .ink : .muted)
     }
 
+    private var titles: [Watch] = []
+
+    /// The bar is laid out again for another title, which may be longer.
+    final func followTitle(_ title: Reading<String>) {
+        titles.append(
+            title.watch { [weak self] in
+                // The head of a panel in a stack is in no window: the bar of tabs follows for itself.
+                self?.resized()
+                self?.changed()
+                self?.surface?.itemsChanged()
+            })
+    }
+
     /// What the arrow does to the panel with this title. `byKey` where the bar has the keyboard.
     final func arrowTold(_ title: String, byKey: Bool) -> Told {
         Told(
@@ -122,7 +135,7 @@ import CoreGraphics
     // "While dragging, it says what letting go will do."
     override var toldWhileHeld: Told? {
         guard let dragged, let place, let look = surface?.look else { return nil }
-        func name(_ id: String) -> String { look.written(desk?.space?.panels[id]?.title ?? id) }
+        func name(_ id: String) -> String { look.written(desk?.space?.panels[id]?.title.value ?? id) }
         let line =
             switch place.aim {
             case .tab(let other): Words.dropTab(name(other))
@@ -167,6 +180,7 @@ import CoreGraphics
         self.front = front
         super.init(when: nil)
         self.desk = desk
+        for id in ids { if let title = desk.space?.panels[id]?.title { followTitle(title) } }
     }
 
     private var frontPlace: Int { ids.firstIndex(of: front) ?? 0 }
@@ -220,7 +234,7 @@ import CoreGraphics
         guard let look = surface?.look, let panels = desk?.space?.panels else { return Request() }
         let theme = pass.theme
         names = ids.map {
-            let written = look.written(panels[$0]?.title ?? $0)
+            let written = look.written(panels[$0]?.title.value ?? $0)
             let shown = look.shown(written)
             return (
                 written, shown,

@@ -160,7 +160,7 @@ import Testing
             Panel("themes") { Button("Two") {} }
         }
         let panels = surface.panels
-        #expect(panels.map(\.panel.title) == ["kinds", "themes"])
+        #expect(panels.map(\.panel.title.value) == ["kinds", "themes"])
         let book = try #require(surface.commands)
         #expect(surface.keyPressed(Key.tab.holding(.control)) && surface.focused === panels[0].head)
         #expect(surface.keyPressed(Key.tab.holding(.control)) && surface.focused === panels[1].head)

@@ -51,6 +51,8 @@
     }
 
     let title: String
+    /// What its title follows: that of a panel that floats.
+    var follows: Reading<String>?
     let width: Double?
     let height: Double?
     let smallestWidth: Double?

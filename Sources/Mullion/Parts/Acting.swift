@@ -22,6 +22,23 @@ extension Part {
         }
     }
 
+    /// The same part, with work that runs when it comes on screen, with true, and when it goes off, with false. For what
+    /// must not go on unseen, as a microphone that a meter listens to.
+    ///
+    /// ```swift
+    /// Hosted("level", view: meter).onScreen { shows in if shows { microphone.open() } else { microphone.close() } }
+    /// ```
+    ///
+    /// It is off screen while its window is closed, minimised, hidden with the app, on another desktop or wholly behind
+    /// other windows; in a panel that is folded, hidden or behind another tab; in a workspace that does not show; where it
+    /// is scrolled out of sight; and once it is gone. A part of no size never comes on screen. The two are told in turn,
+    /// the first with true.
+    ///
+    /// Cost: one look at its box in each layout of the window.
+    public func onScreen(_ tell: @escaping @MainActor (Bool) -> Void) -> any Part {
+        Shaped(part: self) { $0.acting.append(OnScreen($0, tell)) }
+    }
+
     /// The same part, which takes the keyboard when a value becomes true: the first part in it that the keyboard stops
     /// at, as the first field of a form. The value goes back to false by itself, so that it can ask again.
     ///
@@ -63,5 +80,28 @@ extension Part {
             node.menuAskedByValue = value
             node.acting.append(value.watch { [weak node] in node?.askForMenu() })
         }
+    }
+}
+
+/// Tells an app that a part came on screen or went off.
+@MainActor final class OnScreen {
+    private weak var node: Node?
+    private let tell: @MainActor (Bool) -> Void
+    private var isOn = false
+
+    init(_ node: Node, _ tell: @escaping @MainActor (Bool) -> Void) { (self.node, self.tell) = (node, tell) }
+
+    // The part went with its window, and no layout follows.
+    isolated deinit { if isOn { tell(false) } }
+
+    /// Looks again: on a surface that shows, whether something of the part's box does.
+    func look() {
+        let isOn = node.map { node in
+            guard let surface = node.surface, surface.beats.isShowing else { return false }
+            return !node.frame.intersection(surface.view(of: node)).isEmpty
+        }
+        guard let isOn, isOn != self.isOn else { return }
+        self.isOn = isOn
+        tell(isOn)
     }
 }

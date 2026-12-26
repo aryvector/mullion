@@ -24,7 +24,7 @@ import CoreGraphics
 /// Cost: one node for the title bar and the parts of the panel. Folded or hidden, only the title bar: its
 /// parts are let go of with what they watched, and built again when it opens.
 public struct Panel: BuiltIn {
-    let title: String
+    let title: Reading<String>
     let id: String
     let count: Reading<Int>?
     let note: Reading<String>?
@@ -41,8 +41,26 @@ public struct Panel: BuiltIn {
         folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil,
         @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
     ) {
-        self.title = title
+        self.title = Reading(title)
         self.id = id ?? title
+        self.count = count
+        self.note = note
+        self.folded = folded
+        self.smallest = smallest
+        self.help = help
+        self.content = content()
+        self.actions = actions()
+    }
+
+    /// The same with a title that follows a value, as the name of what the panel shows. A saved arrangement knows the panel
+    /// by its `id`, which stays.
+    public init(
+        _ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil,
+        folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil,
+        @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
+    ) {
+        self.title = title
+        self.id = id
         self.count = count
         self.note = note
         self.folded = folded
@@ -130,7 +148,7 @@ public struct Panel: BuiltIn {
     // by its title and its count or note (CONTROLS, "Panel"), open or folded.
     override var items: [Item] {
         guard isStacked else { return [] }
-        let title = surface?.look.written(panel.title) ?? panel.title
+        let title = surface?.look.written(panel.title.value) ?? panel.title.value
         return [
             Item(.group(open: !isFolded), name: title, value: head.told, box: CGRect(origin: .zero, size: frame.size))
         ]
@@ -199,6 +217,7 @@ public struct Panel: BuiltIn {
     init(_ panel: Panel) {
         self.panel = panel
         super.init(when: nil)
+        followTitle(panel.title)
         if let count = panel.count { follow(count) }
         if let note = panel.note { follow(note) }
     }
@@ -234,7 +253,7 @@ public struct Panel: BuiltIn {
     override func ask(_ pass: LayoutPass) -> Request {
         guard let look = surface?.look else { return Request() }
         let theme = pass.theme
-        title.written = look.written(panel.title)
+        title.written = look.written(panel.title.value)
         title.shown = look.shown(title.written)
         let tall = theme[.sizeHead]
         let least = max(tall, theme[.sizeTarget]) + width(title.shown, theme, bold: true) + theme[.space3]

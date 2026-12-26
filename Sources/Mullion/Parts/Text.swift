@@ -1,5 +1,4 @@
-import CoreGraphics
-import Foundation
+import AppKit
 
 /// How much a text or an icon stands out (CONTROLS, "Text").
 ///
@@ -144,6 +143,22 @@ public struct Text: BuiltIn {
     }
 
     func node() -> Node { make() }
+}
+
+extension Theme {
+    /// One of the theme's two faces, in the size of a `text` token: for text that a view of the app's own draws
+    /// (`Hosted`). It is the face Mullion draws with, also where it is not installed on this Mac.
+    ///
+    /// ```swift
+    /// script.font = theme.font(.textProse, face: .prose)
+    /// ```
+    ///
+    /// Cost: a copy of a face that is held already.
+    @MainActor public func font(
+        _ size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false
+    ) -> NSFont {
+        FontBook().face(family: self[face.family], size: self[size], bold: bold, evenDigits: face.isData) as NSFont
+    }
 }
 
 /// The title of a section inside a window or a panel (CONTROLS, "Heading").

@@ -116,7 +116,7 @@ import CoreGraphics
         let shown = spot.areas.indices.filter { now.shows(spot.areas[$0]) }
         let areas: [any Part] = shown.map { index in
             let area = spot.areas[index]
-            let name = area.ids.first(where: now.shows).flatMap { space.panels[$0]?.title } ?? ""
+            let name = area.ids.first(where: now.shows).flatMap { space.panels[$0]?.title.value } ?? ""
             return Area(name, share: area.share, smallest: area.smallest, folds: area.folds) { [weak self] in
                 // Built again when an area that folded for want of room unfolds: from the arrangement as
                 // it is then.

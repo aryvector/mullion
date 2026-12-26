@@ -9,6 +9,7 @@ import AppKit
     let history: History
     let keptName: String?
     private let described: Window
+    private var titled: Watch?
     /// Told when the window has closed.
     var closed: ((WindowHost) -> Void)?
     /// The title bar, which ends with three buttons of Mullion's in a drawn frame, and whether minimise can be
@@ -73,6 +74,12 @@ import AppKit
             }
         }
         window.title = described.title
+        titled = described.follows.map { title in
+            title.watch { [weak self] in
+                self?.window.title = title.value
+                self?.surface.name = title.value
+            }
+        }
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false

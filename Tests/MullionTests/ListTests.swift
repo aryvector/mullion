@@ -781,4 +781,87 @@ import os
         surface.pointerUp(at: spot)
         #expect(surface.focused == nil)
     }
+
+    // A collection with its selected row out of sight in a scrolled area: the area stays where the user put it whatever
+    // the app changes or selects, unless the keyboard is in the collection.
+    @Test(
+        arguments: ["another value", "selected again", "rows after", "rows before", "no rows between", "a row gone"],
+        ["list", "tree", "table", "sorted table"])
+    func aScrolledAreaStaysWhereItIsWhileTheSameRowIsSelected(what: String, _ kind: String) throws {
+        func find(_ node: Node) -> ScrollNode? { node as? ScrollNode ?? node.children.lazy.compactMap(find).first }
+        for wasClicked in [false, true] {
+            let numbers = ListValue(Array(0..<60))
+            let selected = Value<Int?>(40)
+            let title = Value("a")
+            let (surface, rows) = try show {
+                Scroll {
+                    Text(title.map { $0 })
+                    if kind == "list" {
+                        List(numbers, selected: selected, named: "Numbers") { Text("\($0)", verbatim: true) }
+                    } else if kind == "tree" {
+                        Tree(
+                            numbers, holds: { _ in false }, children: { _ in ListValue<Int>([]) }, open: Value([]),
+                            selected: selected, named: "Numbers", row: { Text("\($0)", verbatim: true) })
+                    } else {
+                        Table(
+                            numbers,
+                            columns: [TableColumn("Name", sorts: { $0 < $1 }) { Text("\($0)", verbatim: true) }],
+                            selected: selected, sortedBy: Value(kind == "table" ? nil : TableSort("Name")),
+                            named: "Numbers")
+                    }
+                }
+            }
+            let area = try #require(surface.root.flatMap(find))
+            if wasClicked {
+                area.move(to: 38 * pitch)
+                surface.layoutSubtreeIfNeeded()
+                click(surface, rows, row: 40)
+                surface.focus(nil)
+            }
+            area.move(to: 0)
+            surface.layoutSubtreeIfNeeded()
+            #expect(area.offset == 0 && selected.value == 40)
+            switch what {
+            case "another value": title.value = "b"
+            case "selected again":
+                selected.value = nil
+                selected.value = 40
+            case "rows after": numbers.append(99)
+            case "rows before": numbers.insert(-1, at: 0)
+            case "no rows between":
+                numbers.set([])
+                numbers.set(Array(0..<60))
+                selected.value = 40
+            default: numbers.remove(at: 55)
+            }
+            surface.layoutSubtreeIfNeeded()
+            #expect(area.offset == 0, "\(kind), clicked: \(wasClicked): \(area.offset / pitch)")
+            selected.value = 30
+            surface.layoutSubtreeIfNeeded()
+            #expect(area.offset == 0, "\(kind), clicked: \(wasClicked)")
+            // With the keyboard in it, as after an undo, it goes there.
+            surface.focus(rows)
+            area.move(to: 0)
+            surface.layoutSubtreeIfNeeded()
+            selected.value = 50
+            surface.layoutSubtreeIfNeeded()
+            #expect(area.offset > 0, "\(kind), clicked: \(wasClicked)")
+        }
+    }
+
+    // The keyboard comes to a list whose row was selected by the app: to that row, not to the first.
+    @Test func aListTheKeyboardComesToShowsTheRowTheAppSelected() throws {
+        let (surface, rows) = try show {
+            Scroll {
+                List(ListValue(Array(0..<60)), selected: Value<Int?>(40), named: "Numbers") {
+                    Text("\($0)", verbatim: true)
+                }
+            }
+        }
+        surface.focus(rows)
+        surface.layoutSubtreeIfNeeded()
+        let top = rows.frame.minY + 40 * pitch
+        #expect(top >= 0 && top + pitch <= surface.bounds.height)
+        #expect(rows.items.first { $0.hasFocus } != nil)
+    }
 }

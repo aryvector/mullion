@@ -22,7 +22,7 @@ import AppKit
         let bar = LineNode(bar: .sizeBar, edge: .bottom)
         bar.movesWindow = true
         // The title is spoken as the window's own name, so the text in the bar is not told a second time.
-        let title = TextNode(.fixed(window.title), size: .textTitle, bold: true)
+        let title = TextNode(window.follows.map { .value($0) } ?? .fixed(window.title), size: .textTitle, bold: true)
         title.isSpoken = false
         var held: [Node] = [title]
         // "An optional note in `color.muted`", which is spoken, as the title is not.

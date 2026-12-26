@@ -1418,4 +1418,45 @@ struct Worked: CustomPart {
         #expect(moves { shows.value = false } == [nil])
         #expect(moves { surface.pointerMoved(to: two) } == [])
     }
+
+    // SPEC 11, "Hosted": "With `wears` the view is dressed in the theme": once at first and at each change, and never again
+    // once it left.
+    @Test func aHostedViewIsGivenTheThemeAndItsChanges() throws {
+        let told = Value<[String]>([])
+        let there = Value(true)
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 200))
+        look.choose(.pinned("dark"))
+        surface.show(
+            Switcher(there) { there in
+                if there {
+                    Hosted("view", view: NSView(), wears: { told.value.append("\($0.name) \($0[.textBody])") })
+                        .width(.fixed(50)).height(.fixed(50))
+                }
+            })
+        surface.layoutSubtreeIfNeeded()
+        let body = look.theme[.textBody]
+        #expect(told.value == ["dark \(body)"])
+        look.choose(.pinned("light"))
+        #expect(told.value.last == "light \(body)" && told.value.count == 2)
+        look.setTextStep(look.theme.textSteps.indices.last)
+        #expect(
+            told.value.count == 3 && told.value.last == "light \(look.theme[.textBody])" && look.theme[.textBody] > body
+        )
+        there.value = false
+        look.choose(.pinned("dark"))
+        #expect(told.value.count == 3)
+        look.setTextStep(nil)
+    }
+
+    @Test func theFacesOfTheThemeAreGivenToAView() {
+        let theme = look.theme
+        let (plain, bold, prose) = (theme.font(), theme.font(bold: true), theme.font(.textProse, face: .prose))
+        #expect(plain.familyName == theme[.fontMono] && plain.pointSize == theme[.textBody])
+        #expect(prose.familyName == theme[.fontProse] && prose.pointSize == theme[.textProse])
+        #expect(
+            bold.fontDescriptor.symbolicTraits.contains(.bold) && !plain.fontDescriptor.symbolicTraits.contains(.bold))
+        #expect(
+            plain == look.fonts.face(family: theme[.fontMono], size: theme[.textBody], bold: false, evenDigits: true)
+                as NSFont)
+    }
 }

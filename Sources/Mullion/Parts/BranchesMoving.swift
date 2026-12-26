@@ -34,8 +34,28 @@ extension Branches {
         return wanted - before <= after - wanted ? before : after
     }
 
-    func moves() -> RowsNode.Moves {
-        RowsNode.Moves(
+    /// The rows at `places` and a gap among the rows beside them, as the list they are rows of counts them. Nil where they
+    /// have no such place.
+    private func counted(_ places: IndexSet, _ gap: Int) -> (found: Beside, nths: IndexSet, gap: Int)? {
+        guard let found = beside(places), found.within.contains(gap) || gap == found.within.upperBound,
+            gap == found.within.upperBound || level(gap) == found.level
+        else { return nil }
+        let count = found.list.rows.count
+        if found.within.count == count {
+            return (found, IndexSet(places.map { $0 - found.within.lowerBound }), gap - found.within.lowerBound)
+        }
+        // How many rows of the level stand before each place and before the gap, in one pass.
+        var (nths, nthOfGap, passed) = (IndexSet(), count, 0)
+        for place in found.within where level(place) == found.level {
+            if place == gap { nthOfGap = passed }
+            if places.contains(place) { nths.insert(passed) }
+            passed += 1
+        }
+        return (found, nths, nthOfGap)
+    }
+
+    func moves(onMove: (@MainActor ([T], Int, T?) -> Void)? = nil) -> RowsNode.Moves {
+        var moves = RowsNode.Moves(
             gap: { [weak self] places, wanted, step in
                 guard let self, let found = beside(places), let first = places.first, let last = places.last else {
                     return nil
@@ -52,24 +72,9 @@ extension Branches {
                 return gap(nearest: wanted, of: found)
             },
             move: { [weak self] places, gap in
-                guard let self, let found = beside(places), let first = places.first,
-                    found.within.contains(gap) || gap == found.within.upperBound,
-                    gap == found.within.upperBound || level(gap) == found.level
+                guard let self, let first = places.first, let (found, nths, nthOfGap) = counted(places, gap)
                 else { return nil }
                 let count = found.list.rows.count
-                // How many rows of the level stand before each place and before the gap, in one pass.
-                var (nths, nthOfGap) = (IndexSet(), count)
-                if found.within.count == count {
-                    nths = IndexSet(places.map { $0 - found.within.lowerBound })
-                    nthOfGap = gap - found.within.lowerBound
-                } else {
-                    var passed = 0
-                    for place in found.within where level(place) == found.level {
-                        if place == gap { nthOfGap = passed }
-                        if places.contains(place) { nths.insert(passed) }
-                        passed += 1
-                    }
-                }
                 let thing = flat.things[first]
                 // The row these rows are in stands before the first of them. A move that changes nothing
                 // leaves it set for no later change.
@@ -88,5 +93,15 @@ extension Branches {
                 }
                 return now
             })
+        guard let onMove else { return moves }
+        moves.hands = { [weak self] places, gap in
+            guard let self, let (found, nths, nthOfGap) = counted(places, gap),
+                found.list.went(nths, toGap: nthOfGap) != nil
+            else { return false }
+            let above = found.within.lowerBound - 1
+            onMove(nths.map { found.list.rows[$0] }, nthOfGap, above < 0 ? nil : flat.things[above])
+            return true
+        }
+        return moves
     }
 }

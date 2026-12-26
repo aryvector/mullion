@@ -437,10 +437,11 @@ import CoreGraphics
                 setHidden(id, true)
             }
             floats[key] = (shown, watch, true)
-            follow(
-                Window(panel.title, kind: .tool, remember: .named("panel.\(key)"), shown: shown) {
-                    Made { [weak self] in PanelNode(panel, desk: self) }
-                })
+            var window = Window(panel.title.value, kind: .tool, remember: .named("panel.\(key)"), shown: shown) {
+                Made { [weak self] in PanelNode(panel, desk: self) }
+            }
+            window.follows = panel.title
+            follow(window)
         }
     }
 }

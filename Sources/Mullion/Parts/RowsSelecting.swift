@@ -5,6 +5,8 @@ import Foundation
 extension RowsNode {
     /// Scrolls no further than it takes for this row to show whole: in its own box, and in the scrolled areas
     /// around it, where the collection is as tall as all its rows.
+    /// Brings a row into view. The areas around the collection scroll for the keyboard alone: while it is elsewhere, a row
+    /// the app selects moves no panel under the user's hand.
     func reveal(_ place: Int) {
         let top = Double(place) * pitch
         if top < offset {
@@ -12,7 +14,7 @@ extension RowsNode {
         } else if top + pitch > offset + frame.height {
             move(to: top + pitch - frame.height)
         }
-        revealAround(box(of: place))
+        if surface?.focused === self { revealAround(box(of: place)) }
     }
 
     /// Where a row is on the surface.

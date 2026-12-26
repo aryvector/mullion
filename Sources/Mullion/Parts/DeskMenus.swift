@@ -34,7 +34,7 @@ extension Desk {
     func moveEntries(for id: String, look: Look) -> [MenuEntry] {
         guard let space else { return [] }
         let others = space.now.ids.filter { $0 != id && space.now.shows($0) }
-        func name(_ other: String) -> String { look.written(space.panels[other]?.title ?? other) }
+        func name(_ other: String) -> String { look.written(space.panels[other]?.title.value ?? other) }
         func line(_ name: String, _ work: @escaping (inout Arrangement) -> Void) -> MenuEntry {
             MenuEntry(row: MenuRow(name: name)) { [weak self] in self?.change(focus: id, work) }
         }
@@ -69,7 +69,7 @@ extension Desk {
             let shut = !hidden && now.isShut(id)
             let folded = !hidden && (shut || now.folded.contains(id))
             let row = MenuRow(
-                name: look.written(panel.title), isTicked: !hidden && !folded, isDashed: folded,
+                name: look.written(panel.title.value), isTicked: !hidden && !folded, isDashed: folded,
                 note: folded ? Words.folded : "", said: hidden ? Words.hidden : folded ? Words.folded : Words.shown)
             // "Tick a panel to show it." One in an area that is folded away is shown by opening the area.
             return MenuEntry(row: row) { [weak self] in

@@ -13,6 +13,8 @@ extension RowsNode {
         /// Puts the rows before the row at `gap`, and answers where they are then. Nil, and no change, where
         /// they stand there already.
         var move: @MainActor (_ places: IndexSet, _ gap: Int) -> IndexSet?
+        /// Hands the move to the app, which makes the change itself. False where the rows stand there already.
+        var hands: (@MainActor (_ places: IndexSet, _ gap: Int) -> Bool)?
     }
 
     /// The commands "move up" and "move down": the selected rows go one place up or down, side by side.
@@ -28,6 +30,12 @@ extension RowsNode {
 
     /// Moves the rows, as one step of undo with what is selected. False for a gap they stand at already.
     @discardableResult private func carry(_ places: IndexSet, to gap: Int, _ moves: Moves) -> Bool {
+        if let hands = moves.hands {
+            guard hands(places, gap) else { return false }
+            // Only what the app selected by now is known of the change it made.
+            if picked.rows != places, let first = picked.rows.first { wentTo(first) }
+            return true
+        }
         var now: IndexSet?
         func work() {
             now = moves.move(places, gap)
@@ -37,9 +45,13 @@ extension RowsNode {
         }
         step(Words.moveRows) { work() }
         guard let first = now?.first else { return false }
-        reveal(first)
-        surface?.say(Words.movedTo(source.told?(first).value ?? Words.place(first + 1, of: count)))
+        wentTo(first)
         return true
+    }
+
+    private func wentTo(_ place: Int) {
+        reveal(place)
+        surface?.say(Words.movedTo(source.told?(place).value ?? Words.place(place + 1, of: count)))
     }
 
     // shortcut: rows are dragged inside their own window: give the drag to the system when a panel that floats has to take
@@ -123,14 +135,24 @@ extension RowsNode {
 }
 
 extension ListValue {
-    /// The moves of a collection that shows this list in its own order. `allowed` is asked each time.
-    func moves(when allowed: @escaping @MainActor () -> Bool = { true }) -> RowsNode.Moves {
-        RowsNode.Moves(
+    /// The moves of a collection that shows this list in its own order. `allowed` is asked each time. With `onMove` the app
+    /// makes the change.
+    func moves(
+        when allowed: @escaping @MainActor () -> Bool = { true }, onMove: (@MainActor (IndexSet, Int) -> Void)? = nil
+    ) -> RowsNode.Moves {
+        var moves = RowsNode.Moves(
             gap: { [weak self] places, wanted, step in
                 guard let self, allowed(), let first = places.first, let last = places.last else { return nil }
                 let gap = step < 0 ? first - 1 : (step > 0 ? last + 2 : wanted)
                 return (0...rows.count).contains(gap) ? gap : nil
             },
             move: { [weak self] places, gap in self?.move(places, toGap: gap) })
+        guard let onMove else { return moves }
+        moves.hands = { [weak self] places, gap in
+            guard self?.went(places, toGap: gap) != nil else { return false }
+            onMove(places, gap)
+            return true
+        }
+        return moves
     }
 }

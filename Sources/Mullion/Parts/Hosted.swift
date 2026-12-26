@@ -21,21 +21,38 @@ import AppKit
 /// The pointer is Mullion's then: the view hears no press, no scroll and no gesture. A press that takes nothing out is one
 /// on what holds the view, as a row of a list.
 ///
+/// With `wears` the view is dressed in the theme:
+///
+/// ```swift
+/// Hosted("script", view: script, wears: { theme in
+///     script.font = theme.font(.textProse, face: .prose)
+///     let ink = theme[.ink]
+///     script.textColor = NSColor(srgbRed: ink.red, green: ink.green, blue: ink.blue, alpha: ink.alpha)
+/// })
+/// ```
+///
 /// Cost: one node and the view. Mullion draws nothing in the box.
 public struct Hosted: BuiltIn {
     let name: String
     let view: NSView
     let lifts: (@MainActor (CGPoint) -> String?)?
+    let wears: (@MainActor (Theme) -> Void)?
 
     /// - Parameters:
     ///   - name: what a screen reader calls the view.
     ///   - view: the view. It asks for the size the system says fits it; give it a width and a height.
     ///   - lifts: the name of what a drag that starts at this point takes out of the view, for `Dragged.part`. Nil where
     ///     nothing is there to take. Asked at a press, with the point counted from the top left corner.
-    public init(_ name: String, view: NSView, lifts: (@MainActor (CGPoint) -> String?)? = nil) {
+    ///   - wears: called with the theme when the view comes into a window, and again at each change of the theme, of the text
+    ///     size or of "more contrast".
+    public init(
+        _ name: String, view: NSView, lifts: (@MainActor (CGPoint) -> String?)? = nil,
+        wears: (@MainActor (Theme) -> Void)? = nil
+    ) {
         self.name = name
         self.view = view
         self.lifts = lifts
+        self.wears = wears
     }
 
     func node() -> Node { HostedNode(self) }
@@ -65,6 +82,7 @@ public struct Hosted: BuiltIn {
         didSet {
             guard surface !== oldValue else { return }
             oldValue?.hosting.remove(hosted.view)
+            oldValue?.wearing.remove(self)
             hosted.view.removeFromSuperview()
             guard let surface else { return }
             surface.hosting.add(hosted.view)
@@ -74,8 +92,14 @@ public struct Hosted: BuiltIn {
             // later, as a menu, lies over the view.
             hosted.view.layer?.zPosition = -1
             hosted.view.layer?.mask = cut
+            if hosted.wears != nil {
+                surface.wearing.add(self)
+                wear(surface.look.theme)
+            }
         }
     }
+
+    func wear(_ theme: Theme) { hosted.wears?(theme) }
 
     // MARK: What is dragged out of it
 
