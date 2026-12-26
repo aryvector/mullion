@@ -276,8 +276,9 @@ Button("Add", icon: .add, menu: Menu(["add.text", "add.box"])).opensMenu(when: a
 ```
 
 Set the value to true in the command; it goes back to false by itself. On any part, it opens the menu of the first button or
-select in it, or the part's own `.menu(_:)`. A part in a folded panel opens it once the panel is open. One that is off, or
-behind an open dialog, opens none.
+select in it, or the part's own `.menu(_:)`. A part in a folded panel opens it once the panel is open. A button or a
+select that is off opens none of its own, and nothing opens behind an open dialog. In a floating panel the menu takes the
+keyboard with it.
 
 **In the menu.** The arrows move, right opens a submenu, left closes it, typing jumps, return runs and escape closes. A click
 outside closes it too, also one in another window of the app. Spoken: "menu, 5 items", then each item with its state and

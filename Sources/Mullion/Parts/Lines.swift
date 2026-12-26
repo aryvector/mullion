@@ -113,11 +113,11 @@ public struct Rule: BuiltIn {
     /// True for a line that draws nothing outside its box: a cell of a table.
     var cuts = false
 
-    /// True for a line whose parts come and go by a value (`Switcher`): while it has none, it is not there for the line
+    /// True for a line whose parts come and go by a value (`Switcher`): while it has none that shows, it is not there for the line
     /// around it.
     var leavesNoGap = false
 
-    override var isAbsent: Bool { leavesNoGap && children.isEmpty }
+    override var isAbsent: Bool { leavesNoGap && children.allSatisfy(\.isAbsent) }
 
     override var clips: Bool { cuts }
 

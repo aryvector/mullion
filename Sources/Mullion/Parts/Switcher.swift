@@ -36,25 +36,43 @@ public struct Switcher<T: Equatable>: BuiltIn {
     func node() -> Node {
         let line = LineNode(.down, gap: .space4, align: .start)
         line.leavesNoGap = true
-        let (value, parts) = (value, parts)
-        var shown = value.value
-        line.adopt(parts(shown).build())
-        line.acting = [
-            value,
-            value.watch { [weak line] in
-                guard let line, value.value != shown else { return }
-                line.letGoOfKeyboard()
-                // What goes may set a value of the app's, as a field that takes its text, and that may change this one
-                // once more: it is shown by then, or it is what is built here.
-                guard value.value != shown else { return }
-                shown = value.value
-                // They go first: none of them answers a value that the new ones set.
-                line.adopt([])
-                line.adopt(parts(shown).build())
-                line.surface?.itemsChanged()
-            },
-        ]
+        line.acting = [Switching(self, in: line)]
         return line
+    }
+}
+
+/// Keeps the parts of a switcher those that its value asks for.
+@MainActor private final class Switching<T: Equatable> {
+    private let switcher: Switcher<T>
+    private weak var line: LineNode?
+    private var shown: T?
+    private var builds = false
+    private var watch: Watch?
+
+    init(_ switcher: Switcher<T>, in line: LineNode) {
+        self.switcher = switcher
+        self.line = line
+        // Before anything in it is built: the parts of a state are let go of before what they follow changes.
+        watch = switcher.value.watch { [weak self] in self?.follow() }
+        follow()
+    }
+
+    private func follow() {
+        // A part that is built or let go of may set the value once more: the last state is the one that stays.
+        while !builds, let line, shown != .some(switcher.value.value) {
+            line.letGoOfKeyboard()
+            let new = switcher.value.value
+            guard shown != .some(new) else { return }
+            builds = true
+            shown = .some(new)
+            // They go first: none of them answers a value that the new ones set.
+            line.adopt([])
+            let parts = switcher.parts(new).build()
+            builds = false
+            guard switcher.value.value == new else { continue }
+            line.adopt(parts)
+            line.surface?.itemsChanged()
+        }
     }
 }
 

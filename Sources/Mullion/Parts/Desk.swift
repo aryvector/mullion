@@ -49,6 +49,8 @@ import CoreGraphics
         let space: String
         let ids: [String]
         let value: Value<String>
+        /// The panel it named last, or nothing while none of them shows.
+        var named = ""
         var watch: Watch?
     }
 
@@ -216,7 +218,7 @@ import CoreGraphics
         if let id { spaces[place].now.open(id) }
         guard spaces[place].now != old else { return }
         spaces[place].beforeReset = nil
-        keep()
+        keep(brought: id)
         node?.build(focus: id)
         settleFloats()
     }
@@ -254,11 +256,14 @@ import CoreGraphics
         let front = fronts[index]
         let id = front.value.value
         guard front.ids.contains(id), let place = spaces.firstIndex(where: { $0.name == front.space }) else { return }
-        // What the value says of itself, after a tab was brought to the front by the user, changes nothing.
-        guard spaces[place].now.seen(besides: id) != id else { return }
+        fronts[index].named = id
+        guard !spaces[place].now.isSeen(id) else { return }
         spaces[place].now.hidden.remove(id)
-        spaces[place].now.bringToFront(id)
-        spaces[place].now.open(id)
+        // One that floats shows again in its own window.
+        if !spaces[place].now.floating.contains(id) {
+            spaces[place].now.bringToFront(id)
+            spaces[place].now.open(id)
+        }
         spaces[place].beforeReset = nil
         keep()
         guard place == self.place else { return }
@@ -266,13 +271,19 @@ import CoreGraphics
         settleFloats()
     }
 
-    /// Each value names a panel that is in front. Where the user moved the tabs apart several are: it keeps the one it
-    /// names, or names the first.
-    private func nameFronts() {
-        for front in fronts {
+    /// Each value names a panel that shows, and none while none of its panels does: then any name brings one back. Where
+    /// several show, as after the user moved the tabs apart, it is the one the user brought forward last, or the one it
+    /// names already. Only what changed here is told: another window or workspace may have the same value.
+    private func nameFronts(_ brought: String? = nil) {
+        for index in fronts.indices {
+            // As it is by now: the value of the one before may have brought a panel of this one forward.
+            let front = fronts[index]
             guard let now = spaces.first(where: { $0.name == front.space })?.now else { continue }
-            func isSeen(_ id: String) -> Bool { front.ids.contains(id) && now.seen(besides: id) == id }
-            if !isSeen(front.value.value), let seen = front.ids.first(where: isSeen) { front.value.value = seen }
+            let shown = front.ids.filter(now.isSeen)
+            let new = [brought, front.value.value, front.named].lazy.compactMap { $0 }.first(where: shown.contains)
+            guard (new ?? shown.first ?? "") != front.named else { continue }
+            fronts[index].named = new ?? shown.first ?? ""
+            front.value.value = fronts[index].named
         }
     }
 
@@ -363,7 +374,8 @@ import CoreGraphics
     /// Takes what the settings file kept: for each workspace its arrangement, fitted to the panels the app
     /// has now, and the workspace that showed. Once: a desk has one store.
     func attach(_ new: Store?) {
-        guard store == nil, let new else { return }
+        // Tabs that stand in no workspace have nothing to keep, and would write their empty name as the one that shows.
+        guard store == nil, let new, names.contains(where: { !$0.isEmpty }) else { return }
         store = new
         let kept = new.read()
         for (place, space) in spaces.enumerated() where !space.name.isEmpty {
@@ -383,8 +395,8 @@ import CoreGraphics
 
     /// Writes the arrangement of each workspace. The lists of kept ones are written as the settings have them now,
     /// but those that `changed`: another window may have changed them since this one was opened.
-    private func keep(_ changed: [String: [Saved]] = [:]) {
-        nameFronts()
+    private func keep(_ changed: [String: [Saved]] = [:], brought: String? = nil) {
+        nameFronts(brought)
         guard let store else { return }
         let filed = store.read().spaces
         var kept: [String: Kept] = [:]

@@ -10,6 +10,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Part.opensMenu(when:)` opens the menu of a button, a select or a part from a command.
 - Fixed: a panel that floats out of tabs inside another part closes when that part goes. It was there twice when the part
   came back.
+- Fixed: a tab that changed in `Tabs` inside a panel made the app forget which workspace showed at its last end.
+- Fixed: `takesKeyboard(when:)` in a floating panel gives its window the keyboard. With the same part in two windows only
+  one takes it: the one that has the keyboard, if it asks too.
 
 ## 0.2.0
 

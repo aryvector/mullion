@@ -234,7 +234,8 @@ enum Pointer: Equatable {
     final func askForKeyboard() {
         guard let surface, askedByValue?.value == true else { return }
         // The last one that asks has it. The one before it is answered too, or it could not ask again.
-        if let other = surface.asksForKeyboard, other !== self { other.askedByValue?.value = false }
+        if let other = surface.asksForKeyboard?.askedByValue, other !== askedByValue { other.value = false }
+        surface.askedByUser = Surface.answeringAnywhere > 0
         surface.asksForKeyboard = self
         surface.needsLayout = true
     }
@@ -244,7 +245,8 @@ enum Pointer: Equatable {
 
     final func askForMenu() {
         guard let surface, menuAskedByValue?.value == true else { return }
-        if let other = surface.asksForMenu, other !== self { other.menuAskedByValue?.value = false }
+        if let other = surface.asksForMenu?.menuAskedByValue, other !== menuAskedByValue { other.value = false }
+        surface.askedByUser = Surface.answeringAnywhere > 0
         surface.asksForMenu = self
         surface.needsLayout = true
     }

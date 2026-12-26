@@ -54,8 +54,8 @@ extension Part {
     /// ```
     ///
     /// The menu opens where a press opens it, and has the keys while it is open. Then the keyboard is where it was, but
-    /// for a select, which keeps it. A value that is true already as the part appears counts too. A part that is off
-    /// opens no menu, nor does one behind an open dialog.
+    /// for a select, which keeps it. A value that is true already as the part appears counts too. A button or a
+    /// select that is off opens none of its own, and nothing opens behind an open dialog.
     ///
     /// Cost: nothing between changes.
     public func opensMenu(when value: Value<Bool>) -> any Part {

@@ -110,11 +110,14 @@ struct Arrangement: Equatable, Sendable {
         if isFolded { folded.formUnion(stack) } else { folded.subtract(stack) }
     }
 
-    /// The panel that is seen of the stack a panel is in: the one in front, or the first of those that show.
-    func seen(besides id: String) -> String? {
-        guard let stack = root?.stack(of: id) else { return nil }
+    /// True for a panel that shows: in a window of its own, or in front of its stack, folded or open, in an area that is
+    /// not folded away by its line.
+    func isSeen(_ id: String) -> Bool {
+        guard !hidden.contains(id) else { return false }
+        if floating.contains(id) { return true }
+        guard !isShut(id), let stack = root?.stack(of: id) else { return false }
         let shown = stack.tabs.filter(shows)
-        return stack.inFront.flatMap { shown.contains($0) ? $0 : nil } ?? shown.first
+        return (stack.inFront.flatMap { shown.contains($0) ? $0 : nil } ?? shown.first) == id
     }
 
     /// Brings a tab to the front of its stack, which opens with it where it was folded.

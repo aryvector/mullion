@@ -41,7 +41,9 @@ import AppKit
     var commands: CommandBook?
     /// How many presses, keys and commands of the user are handled now. A dialog opens only inside one
     /// (spec section 14: "Each appears only after the user's pointer or key").
-    var answering = 0
+    var answering = 0 { didSet { Self.answeringAnywhere += answering - oldValue } }
+    /// The same over all windows of the app: a command that one window runs may ask for a part of another.
+    private(set) static var answeringAnywhere = 0
 
     /// Runs what a press or a key of the user asked for, when it comes another way than the pointer and the
     /// keyboard of this view: a command of the menu bar, a screen reader's press.
@@ -179,6 +181,8 @@ import AppKit
     /// The part whose menu a value of the app's asked for (`Part.opensMenu`).
     weak var asksForMenu: Node? { didSet { broughtForMenu = false } }
     private var broughtForMenu = false
+    /// True where a press or a key of the user asked for either: its window then takes the keyboard for it.
+    var askedByUser = false
     /// The keys held at the last pointer event.
     var held: Key.Held = []
     /// The shape the pointer was last given.
@@ -301,7 +305,7 @@ import AppKit
         // A surface with no size yet shows nothing: its tree is laid out when it has one.
         // A part may ask for another layout while this one runs, as a scroll that follows the keyboard does.
         // The system forgets what is asked of it inside `layout()` (seen in a test), so that layout is run
-        // here, before the frame is drawn. Three at most: a part that asked every time would let no frame be
+        // here, before the frame is drawn. Four at most: a part that asked every time would let no frame be
         // drawn.
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
@@ -317,17 +321,35 @@ import AppKit
     private func giveAskedKeyboard() {
         guard let asked = asksForKeyboard else { return }
         asksForKeyboard = nil
-        guard asked.surface === self else { return }
+        guard asked.surface === self, isStillAsked(asked.askedByValue, { $0.asksForKeyboard?.askedByValue }) else {
+            return
+        }
         asked.askedByValue?.value = false
         // An open dialog keeps the keyboard.
         if let overlay, overlay.isModal, !asked.isInside(overlay) { return }
         func stop(in node: Node) -> Node? { node.takesFocus ? node : node.children.lazy.compactMap(stop).first }
-        if let stop = stop(in: asked) { focus(stop) }
+        guard let stop = stop(in: asked) else { return }
+        focus(stop)
+        if askedByUser, window?.hasKeyboard == false { window?.makeKey() }
+    }
+
+    /// False for a value that was answered meanwhile in another window with the same part, or will be in the one that
+    /// has the keyboard: the first to be laid out would have it otherwise, and both would answer.
+    private func isStillAsked(_ value: Value<Bool>?, _ asked: (Surface) -> Value<Bool>?) -> Bool {
+        guard let value, value.value else { return false }
+        return window?.hasKeyboard != false
+            || !NSApplication.shared.windows.contains { other in
+                other.hasKeyboard && (other.contentView as? Surface).flatMap(asked) === value
+            }
     }
 
     /// The menu that a value of the app's asked for (`Part.opensMenu`) opens: now its part has its place.
     private func openAskedMenu() {
         guard let asked = asksForMenu, !isStale, !placesStale else { return }
+        guard isStillAsked(asked.menuAskedByValue, { $0.asksForMenu?.menuAskedByValue }) else {
+            asksForMenu = nil
+            return
+        }
         func owner(in node: Node) -> Node? {
             node.hasMenu ? node : node.children.lazy.compactMap(owner).first
         }
@@ -340,11 +362,13 @@ import AppKit
         }
         asksForMenu = nil
         asked.menuAskedByValue?.value = false
-        found?.openMenu()
+        // It is the user's own press or key that opens it: a window without the keyboard takes it for the menu.
+        if askedByUser { answer { found?.openMenu() } } else { found?.openMenu() }
     }
 
     /// Data, not look: how many layouts one frame runs where each asks for the next.
-    static let mostLayouts = 3
+    // One for the change, one for a field that scrolls into view, one for a button that does, one for its menu.
+    static let mostLayouts = 4
 
     private func layOut() {
         let measures = isStale || laidOut != bounds.size

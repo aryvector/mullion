@@ -163,6 +163,8 @@ Panel("inspector") {
   [the tab in front](windows-and-workspaces.md#tabs). The place of a scrolled area is lost.
 - A field that is typed in takes its text first, as when it loses the keyboard. The keyboard then goes to the title of the
   panel around it.
+- Space that `padding` puts around the `Switcher` itself stays while it is empty: put it on the parts inside. In a `Grid` it
+  keeps its row.
 - Give it the kind of what is shown, `selected.map { $0.kind }`, and not the thing itself. Else all its parts are built again
   for each thing.
 
