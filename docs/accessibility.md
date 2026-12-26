@@ -69,7 +69,8 @@ For a field that is typed in, the system's text view announces the changes.
 ## Right-to-left
 
 In a right-to-left language Mullion mirrors your windows with no change to your code, because you write layout in
-reading order (`.start` and `.end`, `Axis.across`).
+reading order (`.start` and `.end`, `Axis.across`). To see it without another language, start the app with
+`-AppleTextDirection YES -NSForceRightToLeftWritingDirection YES`.
 
 - **Layout.** Rows, grids, splits, panels, the title bar and the status line are mirrored. A `Block` reads in the
   app's direction, as its windows do.

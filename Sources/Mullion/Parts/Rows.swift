@@ -302,6 +302,7 @@ import Foundation
         case .moved, .all: stopEditing(relays: false)
         }
         carriedRows = nil
+        defer { carryAnew() }
         var selected = picked.rows
         func moved(_ place: Int?, from start: Int, by count: Int) -> Int? {
             place.map { $0 >= start ? $0 + count : $0 }

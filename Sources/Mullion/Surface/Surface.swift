@@ -302,7 +302,7 @@ import AppKit
         // drawn.
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
-            guard lays || toldStale else { break }
+            guard lays || toldStale || asksForKeyboard != nil else { break }
             if lays { layOut() }
             giveAskedKeyboard()
             if toldStale { followWhatIsTold() }

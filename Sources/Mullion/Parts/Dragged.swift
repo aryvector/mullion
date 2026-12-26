@@ -10,7 +10,7 @@ import Foundation
 /// }
 /// ```
 ///
-/// A `switch` over it needs a `default`: cases may be added.
+/// Cases may be added: a `switch` over it that names them all needs a line more then.
 ///
 /// Cost: the places, the name or the paths it holds.
 public enum Dragged: Equatable, Sendable {
@@ -51,7 +51,7 @@ extension Part {
     /// from the Finder. An outline in the accent colour is around the whole of it meanwhile.
     ///
     /// ```swift
-    /// mediaPanel.takesDrops { dragged in
+    /// mediaList.takesDrops { dragged in
     ///     guard case .files(let files) = dragged else { return nil }
     ///     return "Let go to add \(files.count) files."
     /// } drop: { dragged in

@@ -118,6 +118,7 @@ change again. A command that changes no value leaves no step.
 
 - the values and lists a command changed
 - a row the user moved in a list, tree or table (`reorder: true`)
+- what a part did with something that was dropped on it
 - a cell edited in a table
 - a key changed in the shortcuts editor
 

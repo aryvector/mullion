@@ -242,7 +242,7 @@ A drag is never the only way: give the area a button too. An area that takes row
 a [custom part](custom-parts.md#drag-and-drop):
 
 ```swift
-mediaPanel.takesDrops { dragged in
+mediaList.takesDrops { dragged in
     guard case .files(let files) = dragged else { return nil }
     return "Let go to add \(files.count) files."
 } drop: { dragged in
@@ -261,7 +261,12 @@ first, then the parts around it.
 | `.part(String)` | Something out of a custom part, by the name the part gave it. |
 | `.files([URL])` | Files and folders of another app. They are known while they are still over the window. |
 
-A `switch` over it needs a `default`, since cases may be added.
+Cases may be added: a `switch` over it that names them all needs a line more then.
+
+What the drop changes in values and lists is one step of undo, "Drop". Where `drop` runs a command, it is that command's step.
+
+In a workspace, put `takesDrops` on what stands in the panel, not on the `Panel`: a workspace holds panels and nothing else. A
+folded panel shows none of it, and takes no drop.
 
 Not there: rows of a tree are not dragged out, nothing is dragged out to another app, and rows stay inside their own window, so
 a floating panel's rows do not reach the main window.

@@ -22,6 +22,15 @@ import CoreGraphics
         arrangeRest(pass)
     }
 
+    /// Where the count or the note was drawn cut, counted from the bar's corner. Nil while the whole of it shows.
+    final var cutNote: CGRect?
+
+    /// "Text that does not fit is cut … The full text is in the tooltip" (spec section 10).
+    final func noteTold(at point: CGPoint?) -> Told? {
+        guard let point, cutNote?.contains(point) == true, let line = owner?.head.told else { return nil }
+        return Told(name: "", key: nil, line: line)
+    }
+
     /// Places what stands after the arrow.
     func arrangeRest(_ pass: LayoutPass) {}
 
@@ -191,6 +200,7 @@ import CoreGraphics
         if let point, arrowBox.contains(point), names.indices.contains(frontPlace) {
             return arrowTold(names[frontPlace].written, byKey: false)
         }
+        if let note = noteTold(at: point) { return note }
         let place = point.map { point in boxes.firstIndex { $0.contains(point) } } ?? frontPlace
         guard let place, names.indices.contains(place) else { return nil }
         return Told(name: names[place].written, key: nil, line: Words.tabHint)
@@ -272,8 +282,10 @@ import CoreGraphics
         if let look = surface?.look, let told = owner?.head.afterTitle(look), !told.isEmpty {
             let start = (boxes.last?.maxX ?? 0) + theme[.space3]
             let room = whole.maxX - taken - theme[.space3] - start
+            cutNote = nil
             if room > 0 {
                 let shown = after(told, to: room, painter)
+                if shown != told { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
                 painter.text(shown, at: CGPoint(x: start + room - painter.width(of: shown), y: top), .muted)
             }
         }

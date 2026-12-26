@@ -73,11 +73,7 @@ extension RowsNode {
 
     func dropRows() {
         let gap = drag?.gap
-        // The list may have changed since the pointer moved.
-        if surface?.carried != nil, carriedRows == nil, let held = picked.held {
-            if picked.rows.isEmpty { surface?.callOffCarry() }
-            surface?.carried?.what = .rows(held(picked.rows), of: name)
-        }
+        carryAnew()
         (drag, carriedRows) = (nil, nil)
         showDrop()
         if let place = pressedOne {
@@ -85,6 +81,13 @@ extension RowsNode {
             pick(place, [])
         }
         if surface?.letGo() != true, let gap, let moves = source.moves { carry(picked.rows, to: gap, moves) }
+    }
+
+    /// The list may have changed since the pointer moved: what is dragged is at other places now, or gone.
+    func carryAnew() {
+        guard drag != nil, surface?.carried != nil, carriedRows == nil, let held = picked.held else { return }
+        if picked.rows.isEmpty { surface?.callOffCarry() }
+        surface?.carried?.what = .rows(held(picked.rows), of: name)
     }
 
     /// Escape while rows are dragged: they stay where they were. False when none was dragged.

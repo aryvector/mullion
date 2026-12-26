@@ -553,6 +553,8 @@ extension Words {
     static var moveDownHint: String { text("Moves the selected rows of a list one place down.") }
     /// The name of the step in "undo".
     static var moveRows: String { text("Move rows") }
+    /// The step of undo of what was dragged and let go.
+    static var drop: String { text("Drop") }
     static var editCell: String { text("Edit cell") }
     static var headSortHint: String { text("Click to sort by this column. Drag to move it.") }
     static var headMoveHint: String { text("Drag to move this column.") }

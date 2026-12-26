@@ -36,7 +36,8 @@ TextField("Name", text: name).takesKeyboard(when: asksForName)
 ```
 
 Set the value to true, as in the command that opens a form, and the keyboard goes to the first part in it that the keyboard stops
-at. The value then goes back to false by itself. It may be true already as the part appears. On any part.
+at. The value then goes back to false by itself. It may be true already as the part appears: for a
+part in a folded panel it waits until the panel opens. On any part.
 
 ### `labelled(above:)`
 
@@ -79,6 +80,9 @@ a screen reader say the command's name.
 key are in its tooltip and are spoken. It takes the same `style` and `when` as other buttons. Also `Button(icon: Icon.Name,
 command: String, style: Button.Style = .plain)` and `Button(icon: Icon.Name, name: String, style: Button.Style = .plain, menu:
 Menu)`; the second, with `.more`, holds what has no room in a title bar.
+
+The full form is `Button(icon: Icon.Name, name: String, style: Button.Style = .plain, key: Key? = nil, when: Reading<Bool>? =
+nil) { … }`.
 
 **A name that follows a value.** `Button(count.map { "Remove \($0) clips" }) { remove() }` takes a `Reading<String>` in place of
 the name.
@@ -342,7 +346,8 @@ The user can set it in three ways:
 An arrow key or a drag starts from what was typed, if that is not taken yet. Escape puts back the old number, while typing and
 while dragging.
 
-- `range`: a number outside it is not taken. The field keeps what was typed and says which range it needs. Return then does
+- `range`: a number outside it is not taken. The field keeps what was typed and says which range it needs. Once it has said
+  so, leaving the field puts the old number back. Return then does
   not press the main button. A click on that button, or its own key, still does, with the old number, unless you turn it off
   with `refused`.
 - `refused`: a `Value<Bool>` that the field sets: true while it shows something it does not take. Turn off what would work with

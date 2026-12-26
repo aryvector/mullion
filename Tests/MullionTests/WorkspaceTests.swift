@@ -1066,6 +1066,35 @@ import Testing
         #expect(wide() == open && desk.panels.first?.isFolded == true)
     }
 
+    // A stack that stands in an area folds as a panel does, in a workspace and outside of one: the arrow is in the same
+    // place folded and open, and nothing beside it moves.
+    @Test(arguments: [false, true]) func aStackInAnAreaHasItsArrowInTheSamePlace(inWorkspace: Bool) throws {
+        let split = Split {
+            Area("media", share: 0.1) {
+                Tabs {
+                    Panel("media") { Button("a button with a long name") {} }
+                    Panel("elements") { Text("elements") }
+                }
+            }
+            Area("viewer") { Panel("viewer") { Text("picture") } }
+        }
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
+        surface.commands = CommandBook { [] }
+        surface.adopt((inWorkspace ? Workspaces { Workspace("edit") { split } } as any Part : split).build())
+        surface.layoutSubtreeIfNeeded()
+        func stack() throws -> PanelNode { try #require(find(TabBarNode.self, in: surface.root)?.owner) }
+        func arrow() throws -> CGPoint {
+            let bar = try stack().bar
+            return middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY))
+        }
+        let (place, wide) = (try arrow(), try stack().frame.width)
+        #expect(wide > 200)
+        click(surface, at: place)
+        #expect(try stack().isFolded && arrow() == place && stack().frame.width == wide)
+        click(surface, at: place)
+        #expect(try !stack().isFolded && arrow() == place && stack().frame.width == wide)
+    }
+
     // A folded stack stays folded when the tab in front goes, and a click on the one in front opens it.
     @Test func aFoldedStackIsFoldedWhicheverTabIsInFront() throws {
         let surface = show(window())

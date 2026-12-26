@@ -138,7 +138,7 @@ public struct NumberField: BuiltIn {
 
     private func said(_ number: String) -> String {
         let unit = surface?.look.written(field.unitSpoken.isEmpty ? field.unit : field.unitSpoken) ?? ""
-        return unit.isEmpty ? number : Words.amount(number, of: unit)
+        return unit.isEmpty || number.isEmpty ? number : Words.amount(number, of: unit)
     }
 
     // While it is typed in, what was typed with the unit in words: "41 points".

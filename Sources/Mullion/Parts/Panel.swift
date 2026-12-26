@@ -227,6 +227,7 @@ public struct Panel: BuiltIn {
         if point.map(arrowBox.contains) != false {
             return arrowTold(title.written, byKey: point == nil)
         }
+        if let note = noteTold(at: point) { return note }
         return desk == nil ? nil : Told(name: title.written, key: nil, line: Words.panelTitleHint)
     }
 
@@ -258,9 +259,12 @@ public struct Panel: BuiltIn {
         painter.text(title.shown, at: CGPoint(x: arrowBox.maxX, y: top), bold: true)
         let start = arrowBox.maxX + painter.width(of: title.shown, bold: true) + theme[.space3]
         let room = whole.maxX - taken - theme[.space3] - start
+        cutNote = nil
         if let look = surface?.look, room > 0 {
             let said = afterTitle(look) { painter.width(of: $0) <= room }
-            painter.text(after(said, to: room, painter), at: CGPoint(x: start, y: top), .muted)
+            let shown = after(said, to: room, painter)
+            if shown != said { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
+            painter.text(shown, at: CGPoint(x: start, y: top), .muted)
         }
         painter.rule(across: CGRect(x: 0, y: whole.maxY - theme[.lineThin] / 2, width: whole.width, height: 0))
     }

@@ -230,7 +230,6 @@ enum Pointer: Equatable {
         if let other = surface.asksForKeyboard, other !== self { other.askedByValue?.value = false }
         surface.asksForKeyboard = self
         surface.needsLayout = true
-        surface.toldStale = true
     }
 
     /// What letting go here will do. Nil where it takes nothing, and the part around it is asked.

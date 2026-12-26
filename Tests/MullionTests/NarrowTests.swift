@@ -55,4 +55,23 @@ import Testing
         #expect(widths.allSatisfy { abs($0 - widths[0]) <= 1 }, "\(kind): \(widths)")
         #expect((panels.last?.frame.maxX ?? 0) <= 600, "\(kind)")
     }
+
+    // "Text that does not fit is cut. The full text is in the tooltip": also the note of a panel, in its bar and in tabs.
+    @Test(arguments: [false, true]) func aCutNoteIsWholeInItsTooltip(isStack: Bool) throws {
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 300))
+        surface.commands = CommandBook { [] }
+        let note = Reading(Self.long)
+        surface.adopt(
+            (isStack
+                ? Tabs {
+                    Panel("one", note: note) { Text("one") }
+                    Panel("two") { Text("two") }
+                } : Panel("one", note: note) { Text("one") } as any Part).build())
+        surface.layoutSubtreeIfNeeded()
+        _ = surface.picture()
+        let root = try #require(surface.root)
+        let bar = try #require(all(PanelNode.self, in: root).first).bar
+        #expect(bar.told(at: CGPoint(x: bar.frame.width - 60, y: 10)) == Told(name: "", key: nil, line: Self.long))
+        #expect(bar.told(at: CGPoint(x: 5, y: 10))?.line != Self.long)
+    }
 }

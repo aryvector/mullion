@@ -72,6 +72,11 @@ extension Surface {
     /// the next layout: a list that fills its room changes its rows without one.
     func partLeft(_ node: Node) {
         if tipOwner === node { endTip() }
+        if let carried, carried.over === node {
+            self.carried?.over = nil
+            node.dropLeft()
+            outlineDrop()
+        }
         guard pointedBy === node else { return }
         (pointedBy, pointedTold) = (nil, nil)
         hintMayHaveChanged()

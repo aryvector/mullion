@@ -27,6 +27,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a field that is off shows no problem.
 - Fixed: the button at the end of a colour field is spoken with the name of its field.
 - Fixed: a part that lies over a `Hosted` view gets the press.
+- Changed: what a drop changes is one step of undo, also for `EmptyState.takesRows`.
+- Fixed: the note of a panel that is cut has its full text in its tooltip.
 - New: the test driver's `files` command drags files in.
 
 ## 0.1.5

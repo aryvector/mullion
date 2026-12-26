@@ -39,7 +39,7 @@ Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, _ content, act
 |---|---|
 | `title` | Shown in bold in the title bar, after the fold arrow. |
 | `id` | The name a saved arrangement knows the panel by. Left out, it is the title. Two panels with one id in a workspace are a mistake. In different workspaces they may share one, and each keeps its own place. |
-| `count`, `note` | A number or a short text after the title, in the muted colour. |
+| `count`, `note` | A number or a short text after the title, in the muted colour. With both, only the count shows. |
 | `folded` | A value of yours that folds the panel and follows it. |
 | `smallest` | The size in points an open panel is never under. |
 | `help` | The id of a command that the panel's menu lists as its help. |

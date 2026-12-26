@@ -921,6 +921,16 @@
         }
       }
     },
+    "Drop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "en" : {

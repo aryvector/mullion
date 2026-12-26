@@ -49,7 +49,8 @@ extension Surface {
         guard let node = found?.node else { return false }
         answering += 1
         defer { answering -= 1 }
-        node.dropped(Drop(carried.what, at: local(carried.point, in: node), held: held))
+        // One step of undo, as rows that are moved are. A drop that runs a command is that command's step.
+        node.step(Words.drop) { node.dropped(Drop(carried.what, at: local(carried.point, in: node), held: held)) }
         return true
     }
 
@@ -68,7 +69,7 @@ extension Surface {
     }
 
     /// The outline around a whole area that takes the drop. A custom part and an empty state show it themselves.
-    private func outlineDrop() {
+    func outlineDrop() {
         let new = carried?.over.flatMap { node in
             node.outlinesDrop ? node.frame.intersection(view(of: node)) : nil
         }

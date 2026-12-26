@@ -136,7 +136,8 @@ public struct Hint: BuiltIn {
     }
 
     override var items: [Item] {
-        let said = shown.name.isEmpty ? shown.line : Words.listed(shown.name, shown.line)
+        let said =
+            shown.name.isEmpty || shown.line.isEmpty ? shown.name + shown.line : Words.listed(shown.name, shown.line)
         return said.isEmpty ? [] : [Item(.text, name: said, box: CGRect(origin: .zero, size: frame.size))]
     }
 }

@@ -116,6 +116,8 @@ Points are counted from the top left corner of the window, title bar included. C
 a pixel of `shot` by 2.
 
 - In the bundled themes the title bar, `size.bar`, is 30 points tall. The first part under it starts at about 30 plus the padding.
+- A `drag` is one whole gesture: nothing can be asked, pressed or pictured in the middle of it.
+- `scroll` with a minus in `dy` goes down. `window` needs the title's own capitals.
 - A right-to-left window is counted from the left too, so a part at its leading edge has an `x` near the window's width.
 - A click or the start of a drag lies on the window, from 0 up to but not at its width and height. A drag may end beyond it.
 - What stands in the title bar takes clicks: the workspace tabs, the layout button and the parts of `bar:`. A press on its free

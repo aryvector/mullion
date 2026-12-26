@@ -350,6 +350,7 @@ struct Track: CustomPart {
         surface.pointerDown(at: CGPoint(x: 20, y: 2.5 * pitch))
         surface.pointerDragged(to: over)
         list.remove(at: 0)
+        #expect(surface.carried?.what == .rows([1], of: "L"))
         surface.layoutSubtreeIfNeeded()
         surface.pointerUp(at: over)
         #expect(selected.value == [1] && log.asked.last?.what == .rows([1], of: "L"))
@@ -455,5 +456,41 @@ struct Track: CustomPart {
         #expect(rows.carriedRows == held)
         surface.pointerUp(at: CGPoint(x: track.x + 40, y: track.y + 40))
         #expect(rows.carriedRows == nil && log.told == ["dropped 40 in line"])
+    }
+
+    // The part that something is dragged over goes away under it, as with a panel that folds: it hears that the drag left.
+    @Test func aPartThatGoesAwayUnderADragHearsThatItLeft() throws {
+        let folded = Value(false)
+        let (surface, _, track) = try show(
+            letters(Value([])), Panel("track", folded: folded) { Track(log: log) }.width(.fixed(260)))
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.x + 30, y: track.y + 40))
+        folded.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(log.told == ["left"])
+        surface.pointerUp(at: CGPoint(x: track.x + 30, y: track.y + 40))
+        #expect(log.told == ["left"] && surface.carried == nil)
+    }
+
+    // What a drop changes is one step of undo, as a move of rows is. An older step that is undone keeps it so.
+    @Test func aDropIsOneStepOfUndo() throws {
+        let (clips, count) = (ListValue<String>([]), Value(0))
+        let area = Track(log: log).takesDrops { _ in
+            "Here."
+        } drop: { _ in
+            clips.append("new")
+            count.value += 1
+        }
+        let (surface, _, track) = try show(letters(Value([])), area)
+        let history = History(.builtIn(steps: 10))
+        surface.history = history
+        surface.pointerDown(at: CGPoint(x: 20, y: pitch / 2))
+        surface.pointerDragged(to: CGPoint(x: track.x + 150, y: track.y + 40))
+        surface.pointerUp(at: CGPoint(x: track.x + 150, y: track.y + 40))
+        #expect(clips.rows == ["new"] && history.undoName == "Drop")
+        history.undo()
+        #expect(clips.rows.isEmpty && count.value == 0)
+        history.redo()
+        #expect(clips.rows == ["new"] && count.value == 1)
     }
 }

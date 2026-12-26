@@ -64,6 +64,27 @@ import Testing
         #expect(zoom.watcherCount == 0)
     }
 
+    // A command's key sets the value: the keyboard comes at the next layout, whatever else that key changed.
+    @Test func aCommandsKeyBringsTheKeyboard() throws {
+        let asks = Value(false, undo: false)
+        let commands = { @MainActor @Sendable in
+            [Command("form.edit", name: "Edit", key: .command("e")) { asks.value = true }]
+        }
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 300))
+        surface.commands = CommandBook(commands)
+        surface.adopt(
+            Column {
+                Button("first") {}
+                TextField("Name", text: Value("")).takesKeyboard(when: asks)
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        surface.focus(try find(ButtonNode.self, in: surface))
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.keyPressed(.command("e")))
+        surface.layoutSubtreeIfNeeded()
+        #expect(try surface.focused === find(TextFieldNode.self, in: surface) && !asks.value)
+    }
+
     @Test func whereTwoPartsAskTheLastHasTheKeyboardAndBothCanAskAgain() throws {
         let (one, two) = (Value(false, undo: false), Value(false, undo: false))
         let surface = show {

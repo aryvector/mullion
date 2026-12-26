@@ -135,6 +135,8 @@ import CoreGraphics
         return split
     }
 
+    override var keptWidth: Double { content?.keptWidth ?? 0 }
+
     // MARK: A panel that is dragged by its title
 
     func drag(_ id: String, to point: CGPoint) { set(aim: target(for: id, at: point)) }

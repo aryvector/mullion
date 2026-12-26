@@ -41,7 +41,9 @@ The protocol gives `body`; do not write it.
 
 Copy the signatures exactly: a `take` without the theme compiles, but Mullion never calls it.
 
-- **`size`** gets the room on offer. A side that is not known yet is `.infinity`; answer with a finite size. The layout may
+- **`size`** gets the room on offer. A side that is not known yet is `.infinity`; answer with a finite size. What you answer is
+  also the least it is given: a part that answers with the whole room keeps the window from getting narrower. For a part that
+  fills its room, answer a small size and add `.width(.fill)`. The layout may
   still give the part another box, as with `.width(.fill)`, and `draw` is told the size it got.
 - **`draw`** paints from the part's top left corner. Draw what touches `painter.area` and leave the rest out. Mullion calls
   `draw` on the next frame after a followed value changed; a part never draws on its own schedule.
