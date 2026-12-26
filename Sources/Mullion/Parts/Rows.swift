@@ -103,6 +103,9 @@ import Foundation
     var draft = ""
     /// A drag of the selected rows that may be under way: where the press was, and the gap it is over now.
     var drag: (start: CGPoint, gap: Int?)?
+    /// True once the drag went towards an edge or away from both: one that begins at an edge scrolls nothing by a hand
+    /// that is not quite still.
+    var scrollsUnderDrag = false
     /// A press on one of several selected rows: it selects that row alone when it ends as a click, and drags them all
     /// when it does not.
     var pressedOne: Int?
@@ -265,6 +268,7 @@ import Foundation
             view: surface.view(of: self).intersection(frame))
         settle(pass)
         changed()
+        surface.pointerRests()
     }
 
     override func scrollAtEdge(_ point: CGPoint, moves: Bool) -> Bool {
@@ -469,7 +473,7 @@ import Foundation
         } else {
             pick(place, surface?.held ?? [])
         }
-        if canDrag { drag = (point, nil) }
+        if canDrag { (drag, scrollsUnderDrag) = ((point, nil), false) }
     }
 
     override func pointerDragged(to point: CGPoint, inside: Bool) { dragRows(to: point) }
@@ -533,6 +537,7 @@ import Foundation
             switch key.base {
             case .character(let letter): return jump(typed + String(letter), reads)
             case .named(.space) where !typed.isEmpty: return jump(typed + " ", reads)
+            case .named(.delete) where !typed.isEmpty: return jump(String(typed.dropLast()), reads)
             default: break
             }
         }

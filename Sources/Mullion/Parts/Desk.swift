@@ -49,8 +49,8 @@ import CoreGraphics
         let space: String
         let ids: [String]
         let value: Value<String>
-        /// The panel it named last, or nothing while none of them shows.
-        var named = ""
+        /// The panel it named last, or nothing while none of them shows. Nil until it was named once.
+        var named: String?
         var watch: Watch?
     }
 
@@ -281,9 +281,10 @@ import CoreGraphics
             guard let now = spaces.first(where: { $0.name == front.space })?.now else { continue }
             let shown = front.ids.filter(now.isSeen)
             let new = [brought, front.value.value, front.named].lazy.compactMap { $0 }.first(where: shown.contains)
-            guard (new ?? shown.first ?? "") != front.named else { continue }
-            fronts[index].named = new ?? shown.first ?? ""
-            front.value.value = fronts[index].named
+            let name = new ?? shown.first ?? ""
+            guard name != front.named else { continue }
+            fronts[index].named = name
+            front.value.value = name
         }
     }
 

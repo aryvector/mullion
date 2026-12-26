@@ -819,6 +819,25 @@ struct Worked: CustomPart {
         #expect(log.told.count == 2 && log.told.last == "left")
     }
 
+    // A press on a view in a row, where nothing is there to take or the press does not move, is one on the row.
+    @Test(arguments: [true, false]) func aPressOnAHostedViewInARowSelectsTheRow(lifts: Bool) throws {
+        let selected = Value<Int?>(nil)
+        let views = [NSView(), NSView()]
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 200))
+        surface.commands = CommandBook { [] }
+        surface.show(
+            Column {
+                List(ListValue([0, 1]), selected: selected, named: "l") { place in
+                    Hosted("view", view: views[place]) { _ in lifts ? "it" : nil }.width(.fixed(50)).height(.fixed(20))
+                }
+            })
+        surface.layoutSubtreeIfNeeded()
+        let second = CGPoint(x: 20, y: look.theme[.sizeRow] * 1.5)
+        surface.pointerDown(at: second)
+        surface.pointerUp(at: second)
+        #expect(selected.value == 1)
+    }
+
     @Test func aMenuLiesOverAHostedView() throws {
         let view = NSView()
         let (surface, window) = shown(view)
@@ -1326,6 +1345,29 @@ struct Worked: CustomPart {
         #expect(surface.tip?.told.line == "plays the track again")
     }
 
+    // The pointer rests, and the content goes on under it: the part is told where the pointer is on it now, and that it is
+    // on it no more.
+    @Test func aPartThatIsScrolledFromUnderThePointerIsTold() throws {
+        let told = Value<[CGPoint?]>([])
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 100))
+        surface.show(
+            Scroll {
+                Pointed(told: told)
+                for _ in 0..<20 { Text("more") }
+            })
+        surface.drawNow()
+        func find(_ node: Node) -> ScrollNode? { node as? ScrollNode ?? node.children.lazy.compactMap(find).first }
+        let area = try #require(surface.root.flatMap(find))
+        surface.pointerMoved(to: CGPoint(x: 10, y: 20))
+        told.value = []
+        area.move(to: 10)
+        surface.drawNow()
+        #expect(told.value == [CGPoint(x: 10, y: 30)])
+        area.move(to: 60)
+        surface.drawNow()
+        #expect(told.value == [CGPoint(x: 10, y: 30), nil])
+    }
+
     struct Pointed: CustomPart {
         let told: Value<[CGPoint?]>
 
@@ -1363,6 +1405,14 @@ struct Worked: CustomPart {
             #expect(moves { surface.pointerMoved(to: away) } == [nil])
             #expect(moves { surface.pointerMoved(to: away) } == [])
         }
+        // A press that is dragged out and let go there.
+        surface.pointerMoved(to: one)
+        surface.pointerDown(at: one)
+        #expect(
+            moves {
+                surface.pointerDragged(to: CGPoint(x: 290, y: 190))
+                surface.pointerUp(at: CGPoint(x: 290, y: 190))
+            } == [nil])
         // The part goes while the pointer rests on it.
         surface.pointerMoved(to: one)
         #expect(moves { shows.value = false } == [nil])

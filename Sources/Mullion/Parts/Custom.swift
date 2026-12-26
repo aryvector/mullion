@@ -47,7 +47,7 @@ import CoreGraphics
     func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool
 
     /// The pointer moved over the part, with no button down, or left it: then the point is nil, once. For what the part
-    /// shows only under the pointer. Told as well when the part leaves the window under it.
+    /// shows only under the pointer. Told as well when the part moves under a pointer that rests, and when it goes.
     func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
 
     /// What a screen reader sees: its role, name and value, and the same for each item inside it.

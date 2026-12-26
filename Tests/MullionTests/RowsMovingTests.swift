@@ -379,4 +379,40 @@ import Testing
         surface.pointerDragged(to: CGPoint(x: 20, y: rows.frame.maxY - 3))
         #expect(surface.atEdge == nil)
     }
+
+    // A press on the last row that shows, and a hand that is not quite still: the rows go only the way the drag goes.
+    @Test func aDragAwayFromTheEdgeItBeganAtScrollsNothing() throws {
+        let list = ListValue((0..<30).map { "row \($0)" })
+        let (surface, rows) = try show { letters(list, selected: Value(IndexSet())) }
+        let last = CGPoint(x: 20, y: rows.frame.maxY - 6)
+        func moved(by distance: Double) -> CGPoint { CGPoint(x: last.x, y: last.y + distance) }
+        surface.pointerDown(at: last)
+        surface.pointerDragged(to: moved(by: -10))
+        #expect(rows.drag?.gap != nil && surface.atEdge == nil)
+        surface.pointerDragged(to: moved(by: 5))
+        #expect(surface.atEdge != nil)
+        // Once it was away from the edge, it scrolls wherever it comes back to it.
+        surface.pointerDragged(to: CGPoint(x: 20, y: rows.frame.midY))
+        #expect(surface.atEdge == nil)
+        surface.pointerDragged(to: moved(by: -10))
+        #expect(surface.atEdge != nil)
+        // A key that is held or let go meanwhile changes nothing.
+        let wait = surface.atEdge?.next
+        surface.heldChanged(to: .shift)
+        surface.heldChanged(to: [])
+        #expect(surface.atEdge?.next === wait)
+        surface.pointerUp(at: last)
+    }
+
+    @Test func aSortedTableScrollsUnderNoDrag() throws {
+        let (surface, rows) = try show {
+            Table(
+                ListValue((0..<30).map { "row \($0)" }),
+                columns: [TableColumn("Name", sorts: { $0 < $1 }) { Text($0, verbatim: true) }],
+                selected: Value<Int?>(nil), sortedBy: Value(TableSort("Name")), named: "T", reorder: true)
+        }
+        surface.pointerDown(at: CGPoint(x: 20, y: rows.frame.midY))
+        surface.pointerDragged(to: CGPoint(x: 20, y: rows.frame.maxY - 3))
+        #expect(surface.atEdge == nil)
+    }
 }

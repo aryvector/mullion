@@ -347,6 +347,8 @@ extension Surface {
         var frame = CGRect(x: line.minX, y: top, width: line.width, height: tall)
         // A text that stands at the end or in the middle: the view is as wide as the text and the cursor behind it, and
         // stands there itself. One wider than its box fills it and scrolls, as every other does.
+        // shortcut: a space typed last in Hebrew or Arabic at the end moves the text by its width once a letter follows; ask
+        // the layout for the widths of both ends when somebody writes much of that in such a field.
         let align = (editing as? EntryNode)?.align ?? .start
         let wide = align == .start ? line.width : widthTyped(in: editor)
         let fits = wide < line.width

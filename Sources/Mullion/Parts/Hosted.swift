@@ -18,7 +18,8 @@ import AppKit
 /// Hosted("source viewer", view: videoView) { _ in "source" }
 /// ```
 ///
-/// The pointer is Mullion's then: the view hears no press, no scroll and no gesture.
+/// The pointer is Mullion's then: the view hears no press, no scroll and no gesture. A press that takes nothing out is one
+/// on what holds the view, as a row of a list.
 ///
 /// Cost: one node and the view. Mullion draws nothing in the box.
 public struct Hosted: BuiltIn {
@@ -80,11 +81,18 @@ public struct Hosted: BuiltIn {
 
     /// What the press may take out, where it was, and whether it is on its way.
     private var lifted: (name: String, start: CGPoint, goes: Bool)?
+    /// The clicks of a press that may still be one on what holds the view: it has no use for a click itself.
+    private var clicks: Int?
 
     override var takesPointer: Bool { hosted.lifts != nil }
 
     override func pointerDown(at point: CGPoint, clicks: Int) {
         lifted = hosted.lifts?(point).map { ($0, point, false) }
+        self.clicks = clicks
+        // Where nothing is there to take, what holds it has the whole press.
+        if lifted == nil, surface?.passPress(of: self, at: onSurface(point), clicks: clicks) == true {
+            self.clicks = nil
+        }
     }
 
     override func pointerDragged(to point: CGPoint, inside: Bool) {
@@ -92,18 +100,20 @@ public struct Hosted: BuiltIn {
         let distance = hypot(point.x - now.start.x, point.y - now.start.y)
         guard now.goes || distance >= surface.look.theme[.space2] else { return }
         lifted?.goes = true
+        clicks = nil
         surface.carry(.part(now.name), to: onSurface(point))
     }
 
     override func pointerUp(at point: CGPoint, inside: Bool) {
-        let goes = lifted?.goes == true
-        lifted = nil
+        let (goes, clicks) = (lifted?.goes == true, clicks)
+        (lifted, self.clicks) = (nil, nil)
         if goes { surface?.letGo() }
+        if inside, let clicks { surface?.passClick(of: self, at: onSurface(point), clicks: clicks) }
     }
 
     override func cancelPress() -> Bool {
         let goes = lifted?.goes == true
-        lifted = nil
+        (lifted, clicks) = (nil, nil)
         if goes { surface?.callOffCarry() }
         return goes
     }

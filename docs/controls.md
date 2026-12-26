@@ -343,7 +343,7 @@ got the focus, or the text a command or undo gave it since. A second escape goes
 Spoken: "your name, text field", and the text. A problem is read out when it appears.
 
 Full form: `TextField(_ label: String, text: Value<String>, placeholder: String = "", commit: TextField.Commit = .everyKey,
-mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, check: ((String) -> String?)? = nil)`.
+align: Align = .start, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, check: ((String) -> String?)? = nil)`.
 
 ### Text area
 

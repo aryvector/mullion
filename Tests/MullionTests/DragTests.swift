@@ -140,6 +140,7 @@ struct Track: CustomPart {
         surface.adopt(root)
         surface.layoutSubtreeIfNeeded()
         let area = try #require(find(ScrollNode.self, in: root))
+        let files = Dragged.files([URL(fileURLWithPath: "/Users/you/a.mov")])
         func beat() throws { surface.beats.fireNow(try #require(surface.atEdge?.next)) }
         let box = area.frame
         let far = mirrored ? box.minX + 3 : box.maxX - 3
@@ -148,11 +149,11 @@ struct Track: CustomPart {
             wide
             ? (CGPoint(x: far, y: box.midY), CGPoint(x: near, y: box.midY))
             : (CGPoint(x: box.midX, y: box.maxY - 3), CGPoint(x: box.midX, y: box.minY + 3))
-        surface.carry(.part("tile"), to: CGPoint(x: box.midX, y: box.midY))
+        surface.carry(files, to: CGPoint(x: box.midX, y: box.midY))
         #expect(surface.atEdge == nil)
-        surface.carry(.part("tile"), to: start)
+        surface.carry(files, to: start)
         #expect(surface.atEdge == nil, "there is nothing before the start")
-        surface.carry(.part("tile"), to: end)
+        surface.carry(files, to: end)
         #expect(area.offset == 0)
         let asked = log.asked.count
         try beat()
@@ -160,11 +161,33 @@ struct Track: CustomPart {
         for _ in 0..<60 where surface.atEdge != nil { try beat() }
         #expect(surface.atEdge == nil && area.offset > pitch)
         let last = area.offset
-        surface.carry(.part("tile"), to: start)
+        surface.carry(files, to: start)
         try beat()
         #expect(area.offset == last - pitch)
         surface.callOffCarry()
         #expect(surface.atEdge == nil)
+    }
+
+    // What was dragged came from a part that is gone: nothing goes on by itself.
+    @Test func anAreaStopsWhenWhatADragCameFromIsGone() throws {
+        let (shows, selected) = (Value(true), Value(IndexSet()))
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 200))
+        let root = Row(gap: .space0) {
+            Switcher(shows) { shows in
+                if shows { self.letters(selected).width(.fixed(100)).height(.fixed(150)) }
+            }
+            List(ListValue((0..<50).map { "\($0)" }), selected: Value<Int?>(nil), named: "Other") { Text($0) }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        surface.pointerDown(at: CGPoint(x: 20, y: 100))
+        surface.pointerDragged(to: CGPoint(x: 200, y: 197))
+        surface.beats.fireNow(try #require(surface.atEdge?.next))
+        #expect(surface.atEdge != nil && surface.carried != nil)
+        shows.value = false
+        surface.layoutSubtreeIfNeeded()
+        surface.beats.fireNow(try #require(surface.atEdge?.next))
+        #expect(surface.atEdge == nil && surface.carried == nil)
     }
 
     @Test func escapeAndGoingBackCallTheDropOff() throws {

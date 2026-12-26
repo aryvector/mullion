@@ -69,9 +69,14 @@ extension RowsNode {
         drag.gap = isTaken ? nil : source.moves?.gap(picked.rows, min(max(wanted, 0), count), 0)
         self.drag = drag
         showDrop()
-        // Its own rows scroll under the drag where they can be moved, and so does what the drag is over. Rows that can only
-        // be taken out stand still until they are.
-        guard source.moves != nil || surface.carried != nil else { return }
+        // Its own rows scroll under the drag where they have a place to go to, and so does what the drag is over. Rows that
+        // can only be taken out stand still until they are.
+        let step = surface.edgeStep(at: spot, of: self, .down)
+        if step == 0 || step * (point.y - drag.start.y) > 0 { scrollsUnderDrag = true }
+        guard scrollsUnderDrag, drag.gap != nil || surface.carried != nil else {
+            surface.atEdge = nil
+            return
+        }
         surface.dragIsAt(spot, own: isTaken || source.moves == nil ? nil : self) { [weak self] in
             guard let self, self.drag != nil else { return }
             dragRows(to: surface.local(spot, in: self))

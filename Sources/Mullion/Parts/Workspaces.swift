@@ -106,7 +106,8 @@ public struct Workspace: BuiltIn {
 /// A tab that is brought to the front opens the stack where it was folded, and shows again where it was hidden. The
 /// keyboard stays where it is. The value is empty while none of the panels shows, and so while the stack is folded: any
 /// of them is then brought back by its name, also the one that was in front. A panel that floats in a window of its own
-/// may be the one it names. In a workspace whose arrangement was kept, it starts as the kept one says.
+/// may be the one it names. In a workspace whose arrangement was kept, it starts as the kept one says. Give each stack a
+/// value of its own: one that two of them share says what the last of them did.
 ///
 /// Cost: the parts of the panel in front, and a name for each of the others.
 public struct Tabs: BuiltIn {

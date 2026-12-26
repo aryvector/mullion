@@ -471,6 +471,9 @@ import os
         #expect(surface.keyPressed(Key("n")) && selected.value == 3 && ran.value.count == 4)
         // Space goes on with a name that is being typed.
         #expect(surface.keyPressed(.space) && ran.value.count == 4)
+        // Delete takes the last letter back while a name is being typed, and is the command's again after the pause.
+        #expect(surface.keyPressed(.delete) && surface.keyPressed(.delete) && ran.value.count == 4)
+        #expect(surface.keyPressed(.delete) && ran.value.count == 5)
     }
 
     // A press has 4 ms of the main thread. A list too long to be looked through in the time a press takes for it is

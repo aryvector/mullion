@@ -383,7 +383,7 @@ window frame ("Title bar", below). What a user must know:
 
 - **Use it for** one line of text.
 - **Properties:** `label`; `text` *value*; `placeholder`; `check`: a block that returns a problem or nothing;
-  `commit`: on every key, or on return and on leaving the field.
+  `commit`: on every key, or on return and on leaving the field; `align`: where in the box the text stands.
 - **States:** empty (placeholder in `color.muted`), filled, focus (ring and cursor), problem (outline in `color.bad`
   and a message under the field with a mark), off.
 - **A problem never blocks typing.** The message says what is wrong and how to fix it. It appears when the user
@@ -550,8 +550,9 @@ True of all three:
 - **Look of a selected row:** filled with `color.solid` and bold while the collection has focus; `color.tint` with
   accent text while it does not.
 - **Typing jumps** to the first row that starts with what was typed, only where the app turned on `typeToJump`.
-  It is off by default, so letter keys reach the window's commands. As built: it takes plain letters alone, and space within
-  a name. A key with ⌥, ⌃ or ⌘ and every other key go on to the commands.
+  It is off by default, so letter keys reach the window's commands. As built: it takes the keys that write, letters, digits
+  and signs, also with shift, and within a name space and delete, which takes the last letter back. A key with ⌥, ⌃ or ⌘
+  and every other key go on to the commands.
 - **Right-click** opens the menu for the selected rows, or for the row under the pointer.
   As built: asked for by the keyboard, it is the menu for the selected rows; with none selected, for the row the
   keyboard is on, which is then selected, or for no row. Where there is no menu, nothing is selected.
@@ -647,6 +648,7 @@ True of all three:
   undo, and the panel just dropped is the one being worked with.
 - **As built:** a value of the app's names the tab in front, both ways (`Tabs(front:)`). Set, it moves no keyboard. The value is empty while none of the panels shows, and
   so while the stack is folded: the app then brings any of them back by its name, also the one that was in front.
+  Each stack has a value of its own: one that two share says what the last of them did.
 </details>
 
 <details>

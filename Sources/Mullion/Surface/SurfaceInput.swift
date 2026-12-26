@@ -171,6 +171,12 @@ extension Surface {
         return true
     }
 
+    /// The button came up where it went down, on a part that had no use for the press: it is the click of what holds it.
+    func passClick(of node: Node, at point: CGPoint, clicks: Int) {
+        if passPress(of: node, at: point, clicks: clicks) { return pointerUp(at: point) }
+        _ = sequence(first: node, next: \.parent).dropFirst().contains { $0.press(at: local(point, in: $0)) }
+    }
+
     func pointerDragged(to point: CGPoint) {
         if frameHeld != nil { return resizeFrame(to: point) }
         // What was dragged may be gone, as with a panel that folds.
@@ -193,6 +199,7 @@ extension Surface {
             pressed = nil
             // What the press did may have put another part under the pointer, which has not moved.
             self.point(at: bounds.contains(point) ? point : nil)
+            pointerRests()
             hintMayHaveChanged()
         }
         // The part a drag came from may be gone meanwhile: nothing is dropped.
@@ -233,6 +240,14 @@ extension Surface {
         if let point, let new { new.pointerAt(local(point, in: new)) }
     }
 
+    /// The pointer has not moved, and what is under it may have: a custom part that follows it is told where it is on the
+    /// part now, or that it is on it no more.
+    func pointerRests() {
+        guard pressed == nil, let over = over as? CustomNode else { return }
+        guard let point = pointedAt, control(at: point) === over else { return over.pointerOver(false) }
+        over.pointerAt(local(point, in: over))
+    }
+
     func show(_ shape: Pointer) {
         guard shape != shown else { return }
         shown = shape
@@ -263,7 +278,11 @@ extension Surface {
             // A press on a field gave it the focus and the text view. The view takes this press too, to put
             // the cursor where the pointer is, and follows the pointer until the button is let go.
             if let editor,
-                editor.host?.frame.contains(point) == true || (editor.isFieldEditor && editor.line.contains(point))
+                // One that was scrolled out of sight has no press where it would stand.
+                let host = editor.host,
+                host.frame.contains(point)
+                    || (pressed === editing && editor.isFieldEditor
+                        && editor.line.intersection(host.shows).contains(point))
             {
                 pointerUp(at: point)
                 // The let-go may have ended the typing or begun another. A view that was taken away is in no

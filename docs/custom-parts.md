@@ -36,7 +36,7 @@ Four more members are optional:
 | `var follows: [Follow]` | The values it shows. When one changes, the part draws again. | `[]` |
 | `var movers: [Mover]` | The things that move over it, each on a layer of its own. | `[]` |
 | `func takesKeys(in size: CGSize, _ theme: Theme) -> Bool` | True for a part the keyboard works: tab stops at it, and keys reach it as `Input.key`. | true when `reader` lists items |
-| `func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)` | The pointer is at this point of the part, with no button down. Nil, once, when it left or the part went from under it. For what shows only under the pointer. | nothing |
+| `func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)` | The pointer is at this point of the part, with no button down. Told again when the part moved under a pointer that rests, as in a scrolled area. Nil, once, when it left or the part went from under it. For what shows only under the pointer. | nothing |
 
 The protocol gives `body`; do not write it.
 
@@ -286,7 +286,7 @@ a video frame from the graphics card. Import `AppKit` for `NSView`.
 - In a `Stack`, a part over the view that takes the pointer gets the press. Beside it the view does.
 - `Hosted("source viewer", view: videoView) { point in "source" }` lets something be dragged out of the view: `lifts:` answers with
   the name for `.part(name)`, or nil where nothing is there to take. The pointer is Mullion's then, and the view hears no press, no
-  scroll and no gesture.
+  scroll and no gesture. A press that takes nothing out is one on what holds the view, such as a row of a list.
 - A view that takes the keyboard is in the focus order. A click into it gives it the keyboard, and Mullion's focus moves to it.
   A dialog takes the keyboard from it.
 - A scrolled area cuts the view off at its edge.

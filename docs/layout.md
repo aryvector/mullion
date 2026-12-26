@@ -101,8 +101,8 @@ Form {
 `Form(gap: Token<Double> = .space4, _ parts)` is a column whose names are all as wide as the widest, so that the fields start one
 under the other. A name is the one line of text that a row starts with: the one [`labelled()`](controls.md#labelledabove) draws, or
 a `Text` of your own. Only the first in a row counts, so "To" above is as wide as it is. Everything else stands as in a column: a
-part with its name over it, a text alone, a button. Names in a `Column` or a `Switcher` inside the form line up with the others;
-a `Form` inside a form lines up its own.
+part with its name over it, a text alone, a heading, a button. Names in a `Column` or a `Switcher` inside the form line up with the
+others; a `Form` inside a form lines up its own. In a narrow form names take half of it at most, and are cut there.
 
 ### Split and Area
 

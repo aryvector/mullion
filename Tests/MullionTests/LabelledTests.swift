@@ -197,4 +197,75 @@ import Testing
         let (ink, dimWhileOn) = (try pixels(.ink), try pixels(.off))
         #expect(ink >= 24 && dimWhileOn == 0, "\(part): \(ink) pixels in ink, \(dimWhileOn) off")
     }
+
+    /// A form in a window of that width, and what stands in it.
+    private func form(_ width: Double, @Parts _ parts: () -> [any Part]) throws -> (Surface, [TextNode]) {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let surface = Surface(look: look, size: CGSize(width: width, height: 400))
+        let root = Column { Form(parts) }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        return (surface, all(root).compactMap { $0 as? TextNode })
+    }
+
+    // "Names are cut where they would take more than half of the form": all at the same width, whatever stands after them.
+    @Test(arguments: [600.0, 340, 260, 220, 160, 120]) func theNamesOfANarrowFormLineUpToo(width: Double) throws {
+        let long = "/Users/you/Movies/a folder with a long name/and one more"
+        let (_, texts) = try form(width) {
+            TextField("Background of the title", text: Value("")).labelled()
+            NumberField("Size", number: Value(3.0), unit: "MB").labelled()
+            Select("Case", options: ["Lower", "A longer option"], selected: Value(0)).labelled()
+            Row {
+                Text("Save to")
+                Text(long, verbatim: true)
+            }
+            Row {
+                Text("Codec")
+                Text(long, verbatim: true)
+                Button("Change") {}
+            }
+        }
+        let names = texts.filter {
+            ["Background of the title", "Size", "Case", "Save to", "Codec"].contains($0.written)
+        }
+        let widths = Set(names.map(\.frame.width))
+        #expect(names.count == 5 && widths.count == 1, "\(names.map(\.frame.width))")
+        #expect(try #require(widths.first) <= max(width / 2, 160))
+    }
+
+    @Test func aFormInARowOfAFormLinesUpItsOwnNames() throws {
+        let (_, texts) = try form(600) {
+            TextField("In", text: Value("")).labelled()
+            Row {
+                Form { TextField("A very very long inner name", text: Value("")).labelled() }
+                Button("b") {}
+            }
+            Row {
+                Heading("Everything about the export of this film")
+                Spacer()
+                Button("Reset") {}
+            }
+            Row { Text("a text alone in a row is no name either") }
+        }
+        #expect(try #require(texts.first { $0.written == "In" }).frame.width < 20)
+    }
+
+    @Test func aTextThatIsNoNameAnyMoreIsAsWideAsItself() throws {
+        let locked = Value(false)
+        let (surface, texts) = try form(600) {
+            TextField("A longer name", text: Value("")).labelled()
+            Row {
+                Switcher(locked) { if $0 { Icon(.lock) } }
+                Text("Wide")
+                TextField("w", text: Value(""))
+            }
+        }
+        let wide = try #require(texts.first { $0.written == "Wide" })
+        let name = try #require(texts.first { $0.written == "A longer name" })
+        #expect(wide.frame.width == name.frame.width)
+        locked.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(wide.frame.width < name.frame.width / 2)
+    }
 }

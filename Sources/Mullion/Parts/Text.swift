@@ -197,7 +197,7 @@ public struct Heading: BuiltIn {
     private let selectable: Bool
     let bold: Bool
     /// The level of a heading. Nil for plain text.
-    private let heading: Int?
+    let heading: Int?
     /// False for a text that something else already says, such as a window's title in its bar.
     var isSpoken = true
     /// What a screen reader says in place of the text, for signs that are not words: a key.
@@ -209,8 +209,8 @@ public struct Heading: BuiltIn {
         didSet { offWatch = enabled?.watch { [weak self] in self?.changed() } }
     }
     private var offWatch: Watch?
-    /// How wide it asks to be at least: the names of a form are all as wide as the widest.
-    var leastWide = 0.0
+    /// How wide it is as a name of a form, whatever its text: the names are all as wide as the widest. Nil for any other.
+    var nameWide: Double?
     /// Held so that the watching ends when this node is freed.
     private var watching: Watch?
 
@@ -337,7 +337,7 @@ public struct Heading: BuiltIn {
             // One line may be given less than it asks for; it is then cut where it is placed.
             return Request(
                 least: CGSize(width: 0, height: max(height, least)),
-                wanted: CGSize(width: max(before + width(shown, theme, look), leastWide), height: max(height, least)))
+                wanted: CGSize(width: nameWide ?? before + width(shown, theme, look), height: max(height, least)))
         }
         pass.turnsOnRoom = true
         lay(shown, in: theme, look, width: max(pass.room - before, 0))
@@ -348,6 +348,7 @@ public struct Heading: BuiltIn {
 
     // "Text that does not fit is cut" (spec section 10), and never to less than the pointer can rest on.
     override func narrowest(_ theme: Theme) -> Double {
+        if let nameWide { return nameWide }
         // One that wraps is wrapped anew to the width it gets.
         guard held.width == .hug || (lines == .wrap && held.width.fills) else { return super.narrowest(theme) }
         return min(smallest.width ?? theme[.sizeTarget], request.wanted.width)

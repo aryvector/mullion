@@ -51,6 +51,10 @@ extension Surface {
     }
 
     private func scrollAtEdge() {
+        // The part it came from is gone, and no button of its own will end it. The system ends a drag of files.
+        if pressed == nil, let carried {
+            guard case .files = carried.what else { return callOffCarry() }
+        }
         guard let now = atEdge, let area = now.area, area.surface === self, area.scrollAtEdge(now.point, moves: true)
         else {
             atEdge = nil
@@ -158,7 +162,11 @@ extension Surface {
     func heldChanged(to new: Key.Held) {
         guard new != held else { return }
         held = new
-        if let carried { carry(carried.what, to: carried.point) } else { (pressed as? CustomNode)?.heldChanged() }
+        if let carried {
+            carry(carried.what, to: carried.point, scrolls: false)
+        } else {
+            (pressed as? CustomNode)?.heldChanged()
+        }
     }
 
     // MARK: Files of another app (NSDraggingInfo.h, NSDragging.h)

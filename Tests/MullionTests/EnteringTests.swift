@@ -1483,4 +1483,44 @@ import Testing
         let middle = CGPoint(x: fields[0].box.midX, y: fields[0].box.midY)
         #expect(fields[0].told(at: middle)?.line == "a walk that is longer than its field")
     }
+
+    // A field that is typed in and scrolled out of sight takes no press: what stands there now has it, with its drag.
+    @Test func aPressWhereAFieldWasScrolledAwayIsThatOfWhatStandsThere() throws {
+        let size = Value(100.0)
+        let (surface, _) = show {
+            NumberField("Size", number: size)
+            Scroll {
+                TextField("Name", text: Value("a"))
+                for _ in 0..<20 { Text("more") }
+            }
+        }
+        let window = NSWindow(
+            contentRect: CGRect(origin: .zero, size: surface.bounds.size), styleMask: [.borderless],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = surface
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let nodes = all(try #require(surface.root))
+        let number = try #require(nodes.compactMap { $0 as? NumberFieldNode }.first)
+        let name = try #require(nodes.compactMap { $0 as? TextFieldNode }.first)
+        let area = try #require(nodes.compactMap { $0 as? ScrollNode }.first)
+        surface.focus(name)
+        // The box of the name lies at the height of the box of the number now, behind it.
+        area.move(to: (name.frame.minY + name.box.midY) - (number.frame.minY + number.box.midY))
+        surface.layoutSubtreeIfNeeded()
+        #expect(abs((name.frame.minY + name.box.midY) - (number.frame.minY + number.box.midY)) < 1)
+        let at = CGPoint(x: number.frame.midX, y: number.frame.minY + number.box.midY)
+        func event(_ type: NSEvent.EventType, _ x: Double) throws -> NSEvent {
+            try #require(
+                NSEvent.mouseEvent(
+                    with: type, location: surface.convert(CGPoint(x: x, y: at.y), to: nil), modifierFlags: [],
+                    timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                    pressure: 1))
+        }
+        surface.mouseDown(with: try event(.leftMouseDown, at.x))
+        surface.mouseDragged(with: try event(.leftMouseDragged, at.x + 40))
+        surface.mouseUp(with: try event(.leftMouseUp, at.x + 40))
+        #expect(size.value > 100)
+    }
 }

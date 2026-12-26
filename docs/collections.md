@@ -196,8 +196,8 @@ unfolded.
 ### Typing to jump
 
 `typeToJump: (T) -> String` says how a row reads. Typing then jumps to the first row that starts with what was typed. After a
-pause a new word starts. While the collection has the focus, letter keys no longer reach the window's commands. Without
-`typeToJump`, the default, they do.
+pause a new word starts, and before it delete takes the last letter back. While the collection has the focus, keys that write
+no longer reach the window's commands: letters, digits and signs, also with shift. Without `typeToJump`, the default, they do.
 
 ### Right-click menus
 
@@ -212,7 +212,8 @@ With `reorder: true` the user moves rows by dragging them, or moves the selected
 - A drag that starts on one of several selected rows moves them all, in their order.
 - A table moves rows only while it shows the list's own order (`sortedBy` nil).
 - A tree moves a row among the rows beside it, inside the same parent.
-- A row that is dragged to the edge of its list and rests there scrolls the list a row at a time.
+- A row that is dragged to the edge of its list and rests there scrolls the list a row at a time. A list that cannot move
+  its rows now, as a table that is sorted, stands still.
 
 ### Drops
 

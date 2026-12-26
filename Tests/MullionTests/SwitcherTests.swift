@@ -240,6 +240,21 @@ import Testing
         #expect(front.value == "b" && panels(surface) == ["b"])
     }
 
+    @Test func aStackThatStartsFoldedOpensForItsTabToo() throws {
+        let (front, folded) = (Value("b", undo: false), Value(true))
+        let surface = show {
+            Tabs(front: front) {
+                Panel("a", folded: folded) { Text("in a") }
+                Panel("b", folded: folded) { Text("in b") }
+            }
+        }
+        #expect(try front.value == "" && first(PanelNode.self, in: surface).isFolded)
+        front.value = "b"
+        surface.layoutSubtreeIfNeeded()
+        #expect(try !first(PanelNode.self, in: surface).isFolded && panels(surface) == ["b"] && front.value == "b")
+        #expect(!folded.value)
+    }
+
     @Test func aValueThatNamesNoTabTakesTheNameOfTheFirst() throws {
         let front = Value("", undo: false)
         let surface = show {

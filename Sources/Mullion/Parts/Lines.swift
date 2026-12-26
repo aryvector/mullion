@@ -80,7 +80,8 @@ public struct Row: BuiltIn {
 ///
 /// A name is the one line of text that a row starts with, as `labelled()` draws it, or one of the app's own. Only the
 /// first of a row counts: in "from … to …" the second name is as wide as it is. A part with its name over it, a text
-/// alone and any other part stand in the form as in a column, and a form inside another lines up its own names.
+/// alone, a heading and any other part stand in the form as in a column, and a form inside another lines up its own names.
+/// Names are cut where they would take more than half of the form.
 ///
 /// Cost: a column, and one more measure of each name in a layout.
 public struct Form: BuiltIn {
@@ -157,17 +158,27 @@ public struct Rule: BuiltIn {
     /// True for a form: the texts its rows start with are all as wide as the widest.
     var linesUpNames = false
 
-    /// The names of the rows of a form, in its columns and in the switchers among them.
-    private var names: [TextNode] {
-        guard axis == .down else {
-            // Only what the row starts with: a text, or a line that starts with one.
-            guard let first = children.first(where: { !$0.isAbsent }) else { return [] }
-            if let name = first as? TextNode { return name.wrapsItself ? [] : [name] }
-            return (first as? LineNode)?.names ?? []
+    /// The names in a form: what the rows of its columns start with, and of the switchers among them.
+    private var names: [TextNode] { children.flatMap { ($0 as? LineNode)?.startsWith() ?? [] } }
+
+    /// The name a row starts with: a line of text with something after it, in the row or in a line the row starts with. Of
+    /// a column those of its rows, and none of a form, which lines up its own.
+    private func startsWith(goesOn: Bool = false) -> [TextNode] {
+        guard !linesUpNames else { return [] }
+        guard axis == .across else { return names }
+        let shown = children.filter { !$0.isAbsent && !($0 is SpacerNode) }
+        let goesOn = goesOn || shown.count > 1
+        guard let name = shown.first as? TextNode else {
+            return (shown.first as? LineNode)?.startsWith(goesOn: goesOn) ?? []
         }
-        return children.flatMap { child in
-            guard let line = child as? LineNode, !line.linesUpNames else { return [TextNode]() }
-            return line.names
+        return goesOn && !name.wrapsItself && name.heading == nil ? [name] : []
+    }
+
+    /// Each text is as wide as itself again: one that was a name may stand after something else now.
+    private func freeNames() {
+        for child in children {
+            (child as? TextNode)?.nameWide = nil
+            if let line = child as? LineNode, !line.linesUpNames { line.freeNames() }
         }
     }
 
@@ -233,10 +244,11 @@ public struct Rule: BuiltIn {
     override func ask(_ pass: LayoutPass) -> Request {
         (needs, shared) = (0, nil)
         if linesUpNames {
+            freeNames()
             let names = names
-            for name in names { name.leastWide = 0 }
             let widest = names.map { $0.measure(pass).wanted.width }.max() ?? 0
-            for name in names { name.leastWide = widest }
+            for name in names { name.nameWide = min(widest, pass.room / 2) }
+            pass.turnsOnRoom = true
         }
         var request = Request()
         let between = pass.theme[gap] * Double(gaps)

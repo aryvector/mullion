@@ -32,8 +32,8 @@ enum Gesture: Equatable {
     private enum Lift { case pressed, dragged, calledOff }
     /// Whether the part itself takes what is over it now, and not the area it was made into (`Part.takesDrops`).
     private var takesOver = false
-    /// True while the pointer is over the part, from the first point it was told to the "it left".
-    private var isUnder = false
+    /// Where on the part the pointer is, as it was told last. Nil once it was told that it left.
+    private var toldAt: CGPoint?
     /// Where the button was held last: a change of the held keys is told as another move to there.
     private var heldAt: CGPoint?
     #if DEBUG
@@ -265,8 +265,8 @@ enum Gesture: Equatable {
     // MARK: Input
 
     override func pointerAt(_ point: CGPoint) {
-        guard let theme = surface?.look.theme else { return }
-        isUnder = true
+        guard point != toldAt, let theme = surface?.look.theme else { return }
+        toldAt = point
         part.pointerMoved(to: point, in: frame.size, theme)
     }
 
@@ -275,8 +275,8 @@ enum Gesture: Equatable {
     }
 
     private func pointerLeft(_ theme: Theme) {
-        guard isUnder else { return }
-        isUnder = false
+        guard toldAt != nil else { return }
+        toldAt = nil
         part.pointerMoved(to: nil, in: frame.size, theme)
     }
 
@@ -340,10 +340,7 @@ enum Gesture: Equatable {
         }
         passed = false
         // "It handles the input or passes it on": a press the part had no use for is the click of what holds it.
-        guard inside, let surface, let parent else { return }
-        let place = onSurface(point)
-        if surface.passPress(of: self, at: place, clicks: clicks) { return surface.pointerUp(at: place) }
-        _ = sequence(first: parent, next: \.parent).contains { $0.press(at: surface.local(place, in: $0)) }
+        if inside { surface?.passClick(of: self, at: onSurface(point), clicks: clicks) }
     }
 
     override func cancelPress() -> Bool {

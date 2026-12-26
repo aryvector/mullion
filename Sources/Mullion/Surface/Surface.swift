@@ -313,7 +313,10 @@ import AppKit
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
             guard lays || toldStale || asksForKeyboard != nil || asksForMenu != nil else { break }
-            if lays { layOut() }
+            if lays {
+                layOut()
+                pointerRests()
+            }
             giveAskedKeyboard()
             openAskedMenu()
             if toldStale { followWhatIsTold() }
