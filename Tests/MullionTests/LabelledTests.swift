@@ -49,6 +49,43 @@ import Testing
         #expect(over.name.maxY <= over.control.minY && over.name.minX == over.control.minX)
     }
 
+    // A field draws its label over its box. Beside it, the label stands in the middle of the box, also while a message
+    // shows under it, and is said once; in a panel's title bar all of the field shows.
+    @Test func theLabelOfAFieldStandsBesideItsBox() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let speed = Value(50.0)
+        let surface = Surface(look: look, size: CGSize(width: 600, height: 300))
+        let root = Column {
+            NumberField("Speed", number: speed, range: 0...100).labelled()
+            Panel("keys") {
+                Text("rows")
+            } actions: {
+                TextField("Stretch to", text: Value("")).labelled().width(.fixed(200))
+            }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let nodes = all(root)
+        for name in ["Speed", "Stretch to"] {
+            let label = try #require(nodes.compactMap { $0 as? TextNode }.first { $0.written == name })
+            let field = try #require(nodes.compactMap { $0 as? EntryNode }.first { $0.items.first?.name == name })
+            func middle() -> Double { field.frame.minY + field.box.midY }
+            #expect(abs(label.frame.midY - middle()) <= 1 && label.frame.maxX < field.frame.minX, "\(name)")
+            #expect(nodes.flatMap(\.items).filter { $0.name == name }.count == 1)
+            #expect(field.frame.width > 60)
+        }
+        let number = try #require(nodes.compactMap { $0 as? NumberFieldNode }.first)
+        let label = try #require(nodes.compactMap { $0 as? TextNode }.first { $0.written == "Speed" })
+        let (at, tall) = (label.frame, number.frame.height)
+        speed.value = 500
+        surface.layoutSubtreeIfNeeded()
+        #expect(number.frame.height > tall && label.frame == at)
+        let panel = try #require(nodes.compactMap { $0 as? PanelNode }.first)
+        let field = try #require(nodes.compactMap { $0 as? TextFieldNode }.first)
+        #expect(field.frame.minY >= panel.frame.minY && field.frame.maxY <= panel.frame.minY + look.theme[.sizeHead])
+    }
+
     // CONTROLS, "True of every control": "Off is drawn in `color.off` … and is still read by the screen
     // reader, as 'dimmed'." The name `labelled()` draws follows its part: in `color.off` while the part is
     // off, as a tick box's name is, and in ink again when it is turned on.

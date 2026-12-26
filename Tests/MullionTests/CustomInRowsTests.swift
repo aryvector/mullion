@@ -47,7 +47,9 @@ import Testing
             surface.history = History(.builtIn)
             let (opened, list, selected) = (opened, list, selected)
             let root = Column {
-                List(list, selected: selected, named: "l", onOpen: { opened.value.append($0) }, reorder: true) { _ in bar }
+                List(list, selected: selected, named: "l", onOpen: { opened.value.append($0) }, reorder: true) { _ in
+                    bar
+                }
             }.build()
             surface.adopt(root)
             surface.layoutSubtreeIfNeeded()

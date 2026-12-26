@@ -2,8 +2,10 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
-## 0.3.1
+## 0.4.0
 
+- New: `labelled()` on a text field and a number field draws the label before the box and not over it, as in a panel's title
+  bar.
 - Fixed: a custom part in a row of a list, a tree or a table took every press, also one it had no use for. Such a press is
   now one on the row: it selects, opens, and starts to drag the row.
 

@@ -44,6 +44,20 @@ part in a folded panel it waits until the panel opens. On any part.
 `Slider`, `Meter`, `Choice` and `KeyField` do not draw their name; the other controls do. Add `labelled()` to draw it before
 the control, or `labelled(above: true)` to draw it over the control. A screen reader hears the name once either way.
 
+A `TextField` and a `NumberField` draw their label over the box. `labelled()` puts it before the box, as in a panel's title
+bar, where a line over the field has no room:
+
+```swift
+Panel("keyframes") {
+    Text("the keyframes")
+} actions: {
+    NumberField("Speed", number: speed, unit: "%").labelled().width(.fixed(140))
+}
+```
+
+The width is that of the label and the field together. The message of a problem has no room in a title bar: a number field
+tells the app with `refused:`, and the app says it elsewhere.
+
 Full form: `labelled(above: Bool = false) -> any Part`.
 
 ## Buttons

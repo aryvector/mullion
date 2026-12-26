@@ -249,6 +249,7 @@ Meter: @MainActor struct Meter
 Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escaping @MainActor @Sendable (T, CGSize, Theme) -> CGRect, draw: @escaping @MainActor @Sendable (Painter, CGSize) -> Void)
 Mover: @MainActor struct Mover
 NumberField.init(_:number:unit:unitSpoken:range:step:digits:mixed:when:refused:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
+NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
 Painter.clipped(to:_:): @MainActor func clipped(to box: CGRect, _ draw: () -> Void)
@@ -379,6 +380,7 @@ TextField.Commit.everyKey: case everyKey
 TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
 TextField.init(_:text:placeholder:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 TextField: @MainActor struct TextField
 Theme.color(named:): func color(named name: String) -> Color?
 Theme.name: let name: String

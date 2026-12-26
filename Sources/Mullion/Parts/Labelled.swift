@@ -1,13 +1,17 @@
+/// A name that is drawn and not spoken, in `color.off` while its part is off.
+@MainActor private func drawn(_ name: String, when enabled: Reading<Bool>?) -> any Part {
+    Shaped(part: Text(name)) { node in
+        (node as? TextNode)?.isSpoken = false
+        (node as? TextNode)?.enabled = enabled
+    }
+}
+
 /// A control with its name drawn beside it or over it, and said once (spec section 13): the control says its
 /// name to a screen reader, and the name that is drawn is not spoken a second time.
 @MainActor private func labelled(_ name: String, above: Bool, when enabled: Reading<Bool>? = nil, _ part: any Part)
     -> any Part
 {
-    // The name is drawn as its part is: in `color.off` while the part is off.
-    let label = Shaped(part: Text(name)) { node in
-        (node as? TextNode)?.isSpoken = false
-        (node as? TextNode)?.enabled = enabled
-    }
+    let label = drawn(name, when: enabled)
     if above {
         return Column {
             label
@@ -67,5 +71,47 @@ extension KeyField {
     /// Cost: one more node and a line of text, laid out once.
     public func labelled(above: Bool = false) -> any Part {
         Mullion.labelled(name, above: above, when: enabled, self)
+    }
+}
+
+/// A field that is typed in, its label beside its box. The label stays there while a problem shows under the box.
+@MainActor private func beside(_ label: String, when enabled: Reading<Bool>?, _ field: any Part) -> any Part {
+    Row(align: .start) {
+        Row { drawn(label, when: enabled) }.height(.fixed(.sizeTarget))
+        field
+    }
+}
+
+extension TextField {
+    /// The field with its label drawn before it and not over it, as in a panel's title bar, where a line over the field
+    /// has no room. With `above` it is the field as it is. A screen reader hears the name once.
+    ///
+    /// ```swift
+    /// TextField("Stretch to", text: length).labelled()
+    /// ```
+    ///
+    /// Cost: two more nodes and a line of text, laid out once.
+    public func labelled(above: Bool = false) -> any Part {
+        guard !above else { return self }
+        var field = self
+        field.showsLabel = false
+        return beside(label, when: enabled, field)
+    }
+}
+
+extension NumberField {
+    /// The field with its label drawn before it and not over it, as in a panel's title bar, where a line over the field
+    /// has no room. With `above` it is the field as it is. A screen reader hears the name once.
+    ///
+    /// ```swift
+    /// NumberField("Speed", number: speed, unit: "%").labelled()
+    /// ```
+    ///
+    /// Cost: two more nodes and a line of text, laid out once.
+    public func labelled(above: Bool = false) -> any Part {
+        guard !above else { return self }
+        var field = self
+        field.showsLabel = false
+        return beside(label, when: enabled, field)
     }
 }

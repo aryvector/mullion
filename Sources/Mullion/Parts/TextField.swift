@@ -30,6 +30,8 @@ public struct TextField: BuiltIn {
     }
 
     let label: String
+    /// False where `labelled()` draws the label beside the field.
+    var showsLabel = true
     let text: Value<String>
     let placeholder: String
     let commit: Commit
@@ -65,6 +67,7 @@ public struct TextField: BuiltIn {
     override var keepsTextOfFocus: Bool { true }
 
     private let field: TextField
+    override var showsLabel: Bool { field.showsLabel }
 
     init(_ field: TextField) {
         self.field = field

@@ -15,6 +15,8 @@ import Foundation
 /// Cost: one node. Only the field with the focus holds a text view.
 public struct NumberField: BuiltIn {
     let label: String
+    /// False where `labelled()` draws the label beside the field.
+    var showsLabel = true
     let number: Value<Double>
     let unit: String
     let unitSpoken: String
@@ -62,6 +64,7 @@ public struct NumberField: BuiltIn {
     private static let fine = 0.1
 
     private let field: NumberField
+    override var showsLabel: Bool { field.showsLabel }
     /// A press that may become a drag: the number and the place it started from, whether it moved, and what it
     /// changed, which escape puts back.
     private var drag: (from: Double, at: Double, moved: Bool, changes: History.Recording)?
