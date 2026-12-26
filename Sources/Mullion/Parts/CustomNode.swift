@@ -26,6 +26,7 @@ enum Gesture: Equatable {
     private var shows = CGRect.zero
     /// True while a press goes on that the part did not take: the parts around it are asked when it ends.
     private var passed = false
+    private var clicks = 1
     /// What a drag takes out of the part, from the press until the button comes up.
     private var lifted: (name: String, start: CGPoint, stage: Lift)?
     private enum Lift { case pressed, dragged, calledOff }
@@ -274,7 +275,12 @@ enum Gesture: Equatable {
 
     override func pointerDown(at point: CGPoint, clicks: Int) {
         lifted = surface.flatMap { part.lifts(at: point, in: frame.size, $0.look.theme) }.map { ($0, point, .pressed) }
+        self.clicks = clicks
         passed = !take(.press(at: point, clicks: clicks, held: surface?.held ?? []))
+        // One that a drag may still take something out of keeps the press until the button comes up.
+        if passed, lifted == nil, surface?.passPress(of: self, at: onSurface(point), clicks: clicks) == true {
+            passed = false
+        }
     }
 
     /// The held keys changed while the button is down and the pointer rests.
@@ -315,6 +321,7 @@ enum Gesture: Equatable {
         // "It handles the input or passes it on": a press the part had no use for is the click of what holds it.
         guard inside, let surface, let parent else { return }
         let place = onSurface(point)
+        if surface.passPress(of: self, at: place, clicks: clicks) { return surface.pointerUp(at: place) }
         _ = sequence(first: parent, next: \.parent).contains { $0.press(at: surface.local(place, in: $0)) }
     }
 

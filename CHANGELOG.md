@@ -2,6 +2,11 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.3.1
+
+- Fixed: a custom part in a row of a list, a tree or a table took every press, also one it had no use for. Such a press is
+  now one on the row: it selects, opens, and starts to drag the row.
+
 ## 0.3.0
 
 - New: `Switcher` shows other parts for each state of a value, and none of another state is built. With nothing to show it

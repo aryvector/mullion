@@ -52,7 +52,7 @@ Copy the signatures exactly: a `take` without the theme compiles, but Mullion ne
   screen reader does, at each move of the pointer over the part and where a tooltip is placed. It also asks once for each frame
   in which the part changes under the pointer.
 - **`take`** returns true when the part used the input. False passes it on: a key then goes to the panel, the window and the
-  app.
+  app, and a press to what holds the part. In a row of a list that is a press on the row, which selects it.
 - **`item`** says which of the reader's items is under the point, counted from 0. Mullion shows that item's hint when the
   pointer rests there.
 

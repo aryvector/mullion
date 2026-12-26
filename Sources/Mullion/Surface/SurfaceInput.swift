@@ -159,6 +159,18 @@ extension Surface {
         return true
     }
 
+    /// A part had no use for the press it got at this point: the part around it that follows the pointer has the press
+    /// from here on, as the rows of a list have one on a text in them. False where there is none.
+    func passPress(of node: Node, at point: CGPoint, clicks: Int) -> Bool {
+        guard let around = sequence(first: node, next: \.parent).dropFirst().first(where: \.takesPointer) else {
+            return false
+        }
+        pressed = around
+        if around.takesFocus, around.focusesOnPress { focus(around, byPress: true) }
+        around.pointerDown(at: local(point, in: around), clicks: clicks)
+        return true
+    }
+
     func pointerDragged(to point: CGPoint) {
         if frameHeld != nil { return resizeFrame(to: point) }
         // What was dragged may be gone, as with a panel that folds.

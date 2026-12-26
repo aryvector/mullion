@@ -69,7 +69,7 @@ start: `{"format": 1, "theme": "dark"}`.
 - `--settings <folder>`: a scratch folder for the app's `settings.json`. Without it a driven app reads and keeps no settings, so
   a test never touches a person's own.
 - `--still`: stops the window's clock, so that a picture is the same whenever it is taken. Otherwise, what waits for a pause or
-  moves by itself does so.
+  moves by itself does so. With it a search field writes what is typed only on return: send `key return` after `type`.
 
 Give each app you drive its own pipe, answers file and settings folder.
 
