@@ -42,6 +42,9 @@ enum Pointer: Equatable {
     /// The width on offer to the part that is measured now, for a text that wraps. A container sets it for
     /// each child before it measures the child; where no width is known it is without end.
     var room = Double.infinity
+    /// Set by a part that asked for another size than it would in another width: a text that wraps, a message, a custom
+    /// part. An area without one is not measured again where it gets another width than it was offered.
+    var turnsOnRoom = false
     /// True inside an area that is drawn again whole, as one that scrolled: a part that moves in it marks nothing
     /// of its own. Measured: a thousand parts that each marked where they were and where they are took most of
     /// a scroll's frame.

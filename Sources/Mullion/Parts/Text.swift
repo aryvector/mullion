@@ -337,6 +337,7 @@ public struct Heading: BuiltIn {
                 least: CGSize(width: 0, height: max(height, least)),
                 wanted: CGSize(width: before + width(shown, theme, look), height: max(height, least)))
         }
+        pass.turnsOnRoom = true
         lay(shown, in: theme, look, width: max(pass.room - before, 0))
         let widest = rows.map { width($0, theme, look) }.max() ?? 0
         let whole = CGSize(width: before + widest, height: max(height * Double(rows.count), least))

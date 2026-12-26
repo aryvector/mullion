@@ -406,6 +406,7 @@ import CoreGraphics
         let least = theme[.sizeTarget] + theme[.sizeTarget]
         let wanted = Self.targetsWide * theme[.sizeTarget]
         let wide = pass.room.isFinite ? max(pass.room, least) : wanted
+        if shownProblem != nil || hasLines { pass.turnsOnRoom = true }
         // Measured on a copy: the lines that are drawn are those of the width the field was given.
         var measured = lines
         measured.lay(shownProblem, width: pass.placed(wide), theme, look)

@@ -179,6 +179,7 @@ import CoreGraphics
     override func ask(_ pass: LayoutPass) -> Request {
         let theme = pass.theme
         rowTall = max(theme[.sizeRow], theme[.sizeTarget], 1)
+        pass.turnsOnRoom = true
         wrap(to: pass.room - 2 * theme[.space4], noRow: room == 0)
         let size = CGSize(width: 0, height: rowTall * Double(most) + under(theme))
         return Request(least: size, wanted: size)

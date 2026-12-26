@@ -143,6 +143,7 @@ public struct Progress: BuiltIn {
         line = theme.lineHeight()
         var tall = line
         if let failure {
+            pass.turnsOnRoom = true
             // Measured on a copy: the lines that are drawn are those of the width the part was given, and a
             // window that asks again for its smallest size does not break them anew.
             var measured = lines

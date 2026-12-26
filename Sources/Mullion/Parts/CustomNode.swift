@@ -88,6 +88,7 @@ enum Gesture: Equatable {
     private static let longest = 1e9
 
     override func ask(_ pass: LayoutPass) -> Request {
+        pass.turnsOnRoom = true
         let wanted = part.size(in: CGSize(width: pass.room, height: .infinity), pass.theme)
         // Spec section 16: the app's mistake is told, and the window carries on.
         guard abs(wanted.width) <= Self.longest, abs(wanted.height) <= Self.longest else {

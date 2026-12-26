@@ -104,6 +104,8 @@ public struct Area: BuiltIn {
     var isFolded: Bool { children.isEmpty }
     /// True for a folded panel in a split from the top down: it asks for its title bar and no more.
     private(set) var isFixed = false
+    /// True when something in it asked for a size that goes by the width it was offered.
+    private(set) var turnsOnRoom = false
     /// True while a folded panel in it leaves it with less to ask for than it had.
     var isThin: Bool { leastOpen > least }
     var folds: Bool { area?.folds == true }
@@ -123,7 +125,11 @@ public struct Area: BuiltIn {
 
     override func ask(_ pass: LayoutPass) -> Request {
         guard let content = children.first else { return Request() }
+        let around = pass.turnsOnRoom
+        pass.turnsOnRoom = false
         var asked = content.measure(pass)
+        turnsOnRoom = pass.turnsOnRoom
+        pass.turnsOnRoom = around || turnsOnRoom
         // A text in it is cut before the area takes room from the one beside it.
         asked.least.width = min(asked.least.width, content.narrowest(pass.theme))
         isFixed = axis == .down && (content as? PanelNode)?.isFolded == true
@@ -236,7 +242,7 @@ public struct Area: BuiltIn {
     private func wrapAnew(to lengths: [Double], _ pass: LayoutPass) {
         let room = pass.room
         for (index, holder) in holders.enumerated()
-        where !holder.isFolded && abs((offered[index] ?? lengths[index]) - lengths[index]) > 1 {
+        where holder.turnsOnRoom && !holder.isFolded && abs((offered[index] ?? lengths[index]) - lengths[index]) > 1 {
             pass.room = lengths[index]
             _ = holder.measure(pass)
             offered[index] = lengths[index]

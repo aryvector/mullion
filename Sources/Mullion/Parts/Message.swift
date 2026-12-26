@@ -164,6 +164,7 @@ extension Message.Kind {
         guard isShown, let look = surface?.look else { return Request() }
         let theme = pass.theme
         let offered = pass.room
+        pass.turnsOnRoom = true
         let end = children.first.map { $0.measure(pass).wanted } ?? .zero
         tail = end.width > 0 ? end.width + theme[.space4] : 0
         let least = ControlNode.targetsWide * theme[.sizeTarget] + tail
