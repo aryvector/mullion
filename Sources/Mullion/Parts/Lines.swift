@@ -64,6 +64,43 @@ public struct Row: BuiltIn {
     }
 }
 
+/// A column of fields whose names line up: the names stand in one column, as wide as the widest of them, and the fields
+/// start one under the other (spec section 5).
+///
+/// ```swift
+/// Form {
+///     Select("Format", options: ["H.264", "HEVC"], selected: format).labelled()
+///     NumberField("Size", number: size, unit: "MB", align: .end).labelled()
+///     Row {
+///         Text("Save to")
+///         Text(folder, verbatim: true)
+///     }
+/// }
+/// ```
+///
+/// A name is the one line of text that a row starts with, as `labelled()` draws it, or one of the app's own. Only the
+/// first of a row counts: in "from … to …" the second name is as wide as it is. A part with its name over it, a text
+/// alone and any other part stand in the form as in a column, and a form inside another lines up its own names.
+///
+/// Cost: a column, and one more measure of each name in a layout.
+public struct Form: BuiltIn {
+    let gap: Token<Double>
+    let parts: [any Part]
+
+    /// A form of the parts between the braces.
+    public init(gap: Token<Double> = .space4, @Parts _ parts: () -> [any Part]) {
+        self.gap = gap
+        self.parts = parts()
+    }
+
+    func node() -> Node {
+        let node = LineNode(.down, gap: gap, align: .start)
+        node.linesUpNames = true
+        node.adopt(parts.build())
+        return node
+    }
+}
+
 /// Takes the free room of the row or column it is in: `Row { a; Spacer(); b }` pushes `b` to the far end.
 ///
 /// ```swift
@@ -116,6 +153,23 @@ public struct Rule: BuiltIn {
     /// True for a line whose parts come and go by a value (`Switcher`): while it has none that shows, it is not there for the line
     /// around it.
     var leavesNoGap = false
+
+    /// True for a form: the texts its rows start with are all as wide as the widest.
+    var linesUpNames = false
+
+    /// The names of the rows of a form, in its columns and in the switchers among them.
+    private var names: [TextNode] {
+        guard axis == .down else {
+            // Only what the row starts with: a text, or a line that starts with one.
+            guard let first = children.first(where: { !$0.isAbsent }) else { return [] }
+            if let name = first as? TextNode { return name.wrapsItself ? [] : [name] }
+            return (first as? LineNode)?.names ?? []
+        }
+        return children.flatMap { child in
+            guard let line = child as? LineNode, !line.linesUpNames else { return [TextNode]() }
+            return line.names
+        }
+    }
 
     override var isAbsent: Bool { leavesNoGap && children.allSatisfy(\.isAbsent) }
 
@@ -178,6 +232,12 @@ public struct Rule: BuiltIn {
 
     override func ask(_ pass: LayoutPass) -> Request {
         (needs, shared) = (0, nil)
+        if linesUpNames {
+            let names = names
+            for name in names { name.leastWide = 0 }
+            let widest = names.map { $0.measure(pass).wanted.width }.max() ?? 0
+            for name in names { name.leastWide = widest }
+        }
         var request = Request()
         let between = pass.theme[gap] * Double(gaps)
         let inner = pass.room - 2 * pass.theme[pad.width]
@@ -248,7 +308,7 @@ public struct Rule: BuiltIn {
                 across = max(inner.width, child.narrowest(pass.theme))
             }
             let free = inner.size[axis.other] - across
-            let aside = align == .start ? 0 : align == .center ? free / 2 : free
+            let aside = align.before(free)
             var box = CGRect.zero
             box.size[axis] = length
             box.size[axis.other] = across

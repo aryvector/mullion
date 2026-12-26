@@ -215,6 +215,31 @@ import Testing
         #expect(try !first(PanelNode.self, in: surface).isFolded)
     }
 
+    // CONTROLS, "Tabs": "The value is empty while none of the panels shows, and so while the stack is folded: the app then
+    // brings any of them back by its name, also the one that was in front."
+    @Test func aFoldedStackOpensAlsoForTheTabThatIsInFrontAlready() throws {
+        let front = Value("b", undo: false)
+        let surface = show {
+            Tabs(front: front) {
+                Panel("a") { Text("in a") }
+                Panel("b") { Text("in b") }
+            }
+        }
+        func fold(_ folded: Bool) throws {
+            try first(PanelNode.self, in: surface).set(folded: folded)
+            surface.layoutSubtreeIfNeeded()
+        }
+        try fold(true)
+        #expect(front.value == "")
+        front.value = "b"
+        surface.layoutSubtreeIfNeeded()
+        #expect(try !first(PanelNode.self, in: surface).isFolded && panels(surface) == ["b"] && front.value == "b")
+        // Opened by its arrow, it says again which one shows.
+        try fold(true)
+        try fold(false)
+        #expect(front.value == "b" && panels(surface) == ["b"])
+    }
+
     @Test func aValueThatNamesNoTabTakesTheNameOfTheFirst() throws {
         let front = Value("", undo: false)
         let surface = show {

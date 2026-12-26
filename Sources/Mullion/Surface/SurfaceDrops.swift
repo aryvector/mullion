@@ -13,7 +13,68 @@ struct Carried {
     var hint = ""
 }
 
+/// An area with something dragged at its edge: it scrolls that way, a row at a time, for as long as that rests there.
+struct EdgeScroll {
+    weak var area: Node?
+    var point: CGPoint
+    /// What the drag does at the same point once other things stand there.
+    var again: @MainActor () -> Void
+    var next: Beat
+}
+
 extension Surface {
+    // MARK: At the edge of an area that scrolls
+
+    /// Something dragged is at this point. Where that is by the edge of an area with more to show that way, the area
+    /// scrolls after a rest, so that a drag that only passes the edge moves nothing. `own` is the area the drag came
+    /// from, which scrolls also for a point beyond its edge.
+    func dragIsAt(_ point: CGPoint, own: RowsNode? = nil, again: @escaping @MainActor () -> Void) {
+        func can(_ node: Node, _ point: CGPoint) -> Bool { node.scrollAtEdge(point, moves: false) }
+        let found = node(at: point).flatMap { start in
+            sequence(first: start, next: \.parent).first { can($0, point) }.map { ($0, point) }
+        }
+        let beyond = own.flatMap { own -> (Node, CGPoint)? in
+            let shows = own.frame.intersection(view(of: own))
+            guard !shows.isEmpty else { return nil }
+            let near = CGPoint(
+                x: min(max(point.x, shows.minX), shows.maxX), y: min(max(point.y, shows.minY), shows.maxY))
+            return can(own, near) ? (own, near) : nil
+        }
+        guard let (area, near) = found ?? beyond else {
+            atEdge = nil
+            return
+        }
+        let isNew = atEdge?.area !== area
+        let next = isNew ? beats.after(look.theme[.motionSlow]) { [weak self] in self?.scrollAtEdge() } : atEdge?.next
+        guard let next else { return }
+        atEdge = EdgeScroll(area: area, point: near, again: again, next: next)
+    }
+
+    private func scrollAtEdge() {
+        guard let now = atEdge, let area = now.area, area.surface === self, area.scrollAtEdge(now.point, moves: true)
+        else {
+            atEdge = nil
+            return
+        }
+        atEdge?.next = beats.after(look.theme[.motionFast]) { [weak self] in self?.scrollAtEdge() }
+        // The parts are where they are now before the drag asks what is under it.
+        layoutSubtreeIfNeeded()
+        now.again()
+    }
+
+    /// How far an area is to scroll for a point by one of its edges, along its axis: a row back or on, or not at all.
+    func edgeStep(at point: CGPoint, of area: Node, _ axis: Axis) -> Double {
+        let shows = area.frame.intersection(view(of: area))
+        // Its far edges count too, where a point from beyond them is brought to.
+        guard !shows.isEmpty, (shows.minX...shows.maxX).contains(point.x), (shows.minY...shows.maxY).contains(point.y)
+        else { return 0 }
+        let (at, start, end) = axis == .down ? (point.y, shows.minY, shows.maxY) : (point.x, shows.minX, shows.maxX)
+        // A low area keeps a middle where a drag rests and nothing moves.
+        let near = min(look.theme[.sizeTarget], (end - start) / 4)
+        let step = look.theme[.sizeRow]
+        return at - start < near ? -step : (end - at < near ? step : 0)
+    }
+
     /// The nearest part around a point that takes this, and what letting go there will do.
     private func taker(of what: Dragged, at point: CGPoint) -> (node: Node, hint: String)? {
         guard let start = node(at: point) else { return nil }
@@ -24,7 +85,8 @@ extension Surface {
     }
 
     /// Something is dragged to this point of the surface. True where a part takes it.
-    @discardableResult func carry(_ what: Dragged, to point: CGPoint) -> Bool {
+    /// `scrolls`: false for a caller that says itself what scrolls at an edge.
+    @discardableResult func carry(_ what: Dragged, to point: CGPoint, scrolls: Bool = true) -> Bool {
         endTip()
         let found = taker(of: what, at: point)
         let old = carried?.over
@@ -36,6 +98,12 @@ extension Surface {
         outlineDrop()
         show(found == nil ? .carrying : .taking)
         hintMayHaveChanged()
+        if scrolls {
+            dragIsAt(point) { [weak self] in
+                guard let self, let carried else { return }
+                carry(carried.what, to: carried.point)
+            }
+        }
         return found != nil
     }
 
@@ -62,7 +130,7 @@ extension Surface {
     }
 
     private func endCarry() {
-        carried = nil
+        (carried, atEdge) = (nil, nil)
         outlineDrop()
         show(over?.pointer ?? .arrow)
         hintMayHaveChanged()

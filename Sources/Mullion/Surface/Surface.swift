@@ -96,6 +96,8 @@ import AppKit
     // What the pointer and the keyboard are on (`SurfaceInput.swift`). Set there only.
     weak var pressed: Node?
     weak var over: Node?
+    /// The area that something dragged rests at the edge of.
+    var atEdge: EdgeScroll?
     /// The areas that scroll around the pointer, which show their bars meanwhile. Held weakly.
     let overAreas = NSHashTable<Node>.weakObjects()
     /// The part the keyboard works. Nil when none has the focus.
@@ -239,7 +241,8 @@ import AppKit
         guard let host = hosting.allObjects.first(where: { found.isDescendant(of: $0) }) else { return found }
         func holds(_ node: Node) -> Bool { node.hostedView === host || node.children.contains(where: holds) }
         let over = control(at: superview.map { convert(point, from: $0) } ?? point)
-        return over.map(holds) == false ? self : found
+        // A view that something is dragged out of leaves the pointer to its part.
+        return over.map { !holds($0) || $0 is HostedNode } == true ? self : found
     }
 
     /// Shows this part, in place of what it showed.

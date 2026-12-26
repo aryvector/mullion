@@ -262,7 +262,9 @@ extension Surface {
         guard !took else {
             // A press on a field gave it the focus and the text view. The view takes this press too, to put
             // the cursor where the pointer is, and follows the pointer until the button is let go.
-            if let editor, editor.host?.frame.contains(point) == true {
+            if let editor,
+                editor.host?.frame.contains(point) == true || (editor.isFieldEditor && editor.line.contains(point))
+            {
                 pointerUp(at: point)
                 // The let-go may have ended the typing or begun another. A view that was taken away is in no
                 // window, and one that waits there for the button to be let go waits for ever.

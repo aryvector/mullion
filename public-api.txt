@@ -47,6 +47,7 @@ Button.Style.plain: case plain
 Button.Style: enum Style
 Button.init(_:style:icon:key:when:action:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(_:style:icon:key:when:running:stop:action:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stop: (@MainActor @Sendable () -> Void)? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Button.init(_:style:icon:menu:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(command:style:icon:label:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil)
 Button.init(icon:command:style:): @MainActor init(icon: Icon.Name, command id: String, style: Button.Style = .plain)
@@ -74,6 +75,7 @@ ColorField.Pick.fixed(_:): case fixed(Color)
 ColorField.Pick.token(_:): case token(Token<Color>)
 ColorField.Pick: enum Pick
 ColorField.init(_:color:tokens:mixed:when:refused:): @MainActor init(_ label: String, color: Value<ColorField.Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
+ColorField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 ColorField: @MainActor struct ColorField
 Column.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .start, @Parts _ parts: () -> [any Part])
 Column: @MainActor struct Column
@@ -103,6 +105,8 @@ CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CG
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.movers: @MainActor var movers: [Mover] { get }
 CustomPart.movers: @MainActor var movers: [Mover] { get }
+CustomPart.pointerMoved(to:in:_:): @MainActor func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
+CustomPart.pointerMoved(to:in:_:): @MainActor func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
 CustomPart.reader(in:_:): @MainActor func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
 CustomPart.size(in:_:): @MainActor func size(in room: CGSize, _ theme: Theme) -> CGSize
 CustomPart.take(_:in:_:): @MainActor func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool
@@ -126,13 +130,15 @@ EmptyState.takesRows(hint:_:): @MainActor func takesRows(hint: String, _ take: @
 EmptyState: @MainActor struct EmptyState
 Follow.init(_:resizes:area:): @MainActor init<T>(_ reading: Reading<T>, resizes: Bool = false, area: (@MainActor @Sendable (CGSize, Theme) -> CGRect)? = nil)
 Follow: @MainActor struct Follow
+Form.init(gap:_:): @MainActor init(gap: Token<Double> = .space4, @Parts _ parts: () -> [any Part])
+Form: @MainActor struct Form
 Grid.init(columns:_:): @MainActor init(columns: Int, @Parts _ cells: () -> [any Part])
 Grid: @MainActor struct Grid
 Heading.init(_:level:): @MainActor init(_ text: String, level: Int = 1)
 Heading: @MainActor struct Heading
 Hint.init(_:): @MainActor init(_ own: Reading<String>? = nil)
 Hint: @MainActor struct Hint
-Hosted.init(_:view:): @MainActor init(_ name: String, view: NSView)
+Hosted.init(_:view:lifts:): @MainActor init(_ name: String, view: NSView, lifts: (@MainActor @Sendable (CGPoint) -> String?)? = nil)
 Hosted: @MainActor struct Hosted
 Icon.Name.add: case add
 Icon.Name.clear: case clear
@@ -145,6 +151,7 @@ Icon.Name.folder: case folder
 Icon.Name.hide: case hide
 Icon.Name.layout: case layout
 Icon.Name.lock: case lock
+Icon.Name.loop: case loop
 Icon.Name.minimise: case minimise
 Icon.Name.more: case more
 Icon.Name.mute: case mute
@@ -248,7 +255,7 @@ Meter.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Par
 Meter: @MainActor struct Meter
 Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escaping @MainActor @Sendable (T, CGSize, Theme) -> CGRect, draw: @escaping @MainActor @Sendable (Painter, CGSize) -> Void)
 Mover: @MainActor struct Mover
-NumberField.init(_:number:unit:unitSpoken:range:step:digits:mixed:when:refused:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
+NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
@@ -329,6 +336,7 @@ SearchField: @MainActor struct SearchField
 SearchRow.init(_:group:action:): @MainActor init(_ name: String, group: String, action: @escaping @MainActor @Sendable () -> Void)
 SearchRow: @MainActor struct SearchRow
 Select.init(_:options:selected:mixed:when:): @MainActor init(_ label: String, options: [String], selected: Value<Int>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+Select.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 Select: @MainActor struct Select
 ShortcutSet.init(_:keys:): init(_ name: String, keys: [String : [Key]])
 ShortcutSet: struct ShortcutSet
@@ -371,6 +379,7 @@ Text.init(_:rank:size:face:lines:cut:verbatim:selectable:): @MainActor init(_ te
 Text.init(_:rank:size:face:lines:cut:verbatim:selectable:): @MainActor init(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
 Text: @MainActor struct Text
 TextArea.init(_:text:placeholder:lines:commit:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextArea.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 TextArea: @MainActor struct TextArea
 TextCase.asWritten: case asWritten
 TextCase.init(rawValue:): init?(rawValue: String)
@@ -379,7 +388,7 @@ TextCase: enum TextCase
 TextField.Commit.everyKey: case everyKey
 TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
-TextField.init(_:text:placeholder:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextField.init(_:text:placeholder:align:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 TextField: @MainActor struct TextField
 Theme.color(named:): func color(named name: String) -> Color?
@@ -402,6 +411,8 @@ TickBox.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>,
 TickBox: @MainActor struct TickBox
 ToggleButton.init(_:on:when:): @MainActor init(_ name: String, on: Value<Bool>, when enabled: Reading<Bool>? = nil)
 ToggleButton.init(command:): @MainActor init(command id: String)
+ToggleButton.init(icon:command:): @MainActor init(icon: Icon.Name, command id: String)
+ToggleButton.init(icon:name:on:when:): @MainActor init(icon: Icon.Name, name: String, on: Value<Bool>, when enabled: Reading<Bool>? = nil)
 ToggleButton: @MainActor struct ToggleButton
 Token.accent: static var accent: Token<Color> { get }
 Token.bad: static var bad: Token<Color> { get }

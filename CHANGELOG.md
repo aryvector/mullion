@@ -2,6 +2,20 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.5.0
+
+- New: `Form`, a column of fields whose names line up.
+- New: `labelled()` on a select, a colour field and a text area.
+- New: `align:` on a number field and a text field puts the text at the end of its box, at rest and while it is typed in.
+- New: `ToggleButton(icon:name:on:)` and `ToggleButton(icon:command:)` show an icon alone. The icon `loop` came to the set.
+- New: the name of a button with a menu can follow a value.
+- New: a list and a scrolled area scroll while something dragged rests at their edge.
+- New: something can be dragged out of a `Hosted` view, with `lifts:`.
+- New: a custom part is told where the pointer is over it and that it left (`CustomPart.pointerMoved`).
+- Changed: the value of `Tabs(front:)` is empty while the stack is folded. Setting it opens the stack also for the tab that was
+  in front.
+- Fixed: a list with `typeToJump` kept keys it has no use for from the commands: those with ⌥, delete, and space at rest.
+
 ## 0.4.0
 
 - New: `labelled()` on a text field and a number field draws the label before the box and not over it, as in a panel's title

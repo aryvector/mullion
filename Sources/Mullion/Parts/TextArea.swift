@@ -17,6 +17,8 @@ import Foundation
 /// keyboard. Only the lines that show are laid out and drawn, however long the text is.
 public struct TextArea: BuiltIn {
     let label: String
+    /// False where `labelled()` draws the label beside the area.
+    var showsLabel = true
     let text: Value<String>
     let placeholder: String
     let lines: ClosedRange<Int>
@@ -58,6 +60,7 @@ public struct TextArea: BuiltIn {
     private static let mostMeasured = 4096
 
     private let area: TextArea
+    override var showsLabel: Bool { area.showsLabel }
     /// What the area shows while another part has the keyboard.
     private(set) var shown: AreaText
     /// The steps of its typing, kept while another part has the keyboard. Made when it is first typed in.

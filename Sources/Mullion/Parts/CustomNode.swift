@@ -32,6 +32,8 @@ enum Gesture: Equatable {
     private enum Lift { case pressed, dragged, calledOff }
     /// Whether the part itself takes what is over it now, and not the area it was made into (`Part.takesDrops`).
     private var takesOver = false
+    /// True while the pointer is over the part, from the first point it was told to the "it left".
+    private var isUnder = false
     /// Where the button was held last: a change of the held keys is told as another move to there.
     private var heldAt: CGPoint?
     #if DEBUG
@@ -66,7 +68,10 @@ enum Gesture: Equatable {
 
     override weak var surface: Surface? {
         didSet {
-            guard !movers.isEmpty, surface !== oldValue else { return }
+            guard surface !== oldValue else { return }
+            // No move of the pointer comes to a part that is gone.
+            if let oldValue { pointerLeft(oldValue.look.theme) }
+            guard !movers.isEmpty else { return }
             oldValue?.moving.remove(self)
             holder.removeFromSuperlayer()
             guard let surface else { return }
@@ -258,6 +263,22 @@ enum Gesture: Equatable {
     }
 
     // MARK: Input
+
+    override func pointerAt(_ point: CGPoint) {
+        guard let theme = surface?.look.theme else { return }
+        isUnder = true
+        part.pointerMoved(to: point, in: frame.size, theme)
+    }
+
+    override func pointerOver(_ over: Bool) {
+        if !over, let theme = surface?.look.theme { pointerLeft(theme) }
+    }
+
+    private func pointerLeft(_ theme: Theme) {
+        guard isUnder else { return }
+        isUnder = false
+        part.pointerMoved(to: nil, in: frame.size, theme)
+    }
 
     private func take(_ input: Input) -> Bool {
         // Input reaches a part only from its window.

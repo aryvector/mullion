@@ -198,6 +198,9 @@ enum Pointer: Equatable {
     /// button goes down on it and where it is let go. Points are counted from its own corner.
     var takesPointer: Bool { false }
     func pointerOver(_ over: Bool) {}
+    /// Something dragged rests at this point of the surface: an area with more to show past the edge near it scrolls a row
+    /// that way. False where there is no such edge, or no more to show. `moves`: false only asks.
+    func scrollAtEdge(_ point: CGPoint, moves: Bool) -> Bool { false }
     /// Where the pointer is while it is over the part.
     func pointerAt(_ point: CGPoint) {}
     /// `clicks` is 2 for the second press of a double click.

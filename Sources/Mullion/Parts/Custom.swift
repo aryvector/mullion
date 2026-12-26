@@ -46,6 +46,10 @@ import CoreGraphics
     /// What it does with a key, a click, a drag, a scroll or a trackpad gesture. False passes the input on.
     func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool
 
+    /// The pointer moved over the part, with no button down, or left it: then the point is nil, once. For what the part
+    /// shows only under the pointer. Told as well when the part leaves the window under it.
+    func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
+
     /// What a screen reader sees: its role, name and value, and the same for each item inside it.
     func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
 
@@ -83,6 +87,9 @@ extension CustomPart {
 
     /// Takes no input.
     public func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool { false }
+
+    /// Shows nothing of its own under the pointer.
+    public func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme) {}
 
     /// Takes nothing that is dragged onto it.
     public func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String? { nil }

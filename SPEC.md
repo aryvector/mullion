@@ -107,6 +107,7 @@ Parts ask for a size, and the part around them gives each one a box. An app neve
 | Part | What it does |
 |---|---|
 | `Column`, `Row`, `Grid` | Stack parts, put them side by side, or line them up in both directions. |
+| `Form` | A column of fields: the names stand in one column, as wide as the widest of them, and the fields start one under the other. |
 | `Split` | Areas with a line between them that the user drags. |
 | `Stack` | Parts on top of each other. |
 | `Scroll` | Shows a part of something bigger. |

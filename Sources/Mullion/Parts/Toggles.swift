@@ -20,6 +20,8 @@ public struct ToggleButton: BuiltIn {
     let enabled: Reading<Bool>?
     /// The id of the command it is made from.
     let command: String?
+    /// Shown alone, with the name in the tooltip.
+    private(set) var icon: Icon.Name?
 
     /// A toggle button that reads and writes `on`.
     /// - Parameter enabled: while it reads false the button is off.
@@ -37,6 +39,38 @@ public struct ToggleButton: BuiltIn {
     /// Cost: as a toggle button; it watches the app's commands.
     public init(command id: String) { self.init(id, on: Reading(false), flip: {}, when: nil, command: id) }
 
+    /// A toggle button that shows an icon and no word. Its name is spoken, and stands in its tooltip.
+    ///
+    /// ```swift
+    /// ToggleButton(icon: .loop, name: "Loop", on: loops)
+    /// ```
+    ///
+    /// On, it is filled, as the active tool of a strip is. For a setting whose picture everybody knows: a word is
+    /// plainer wherever there is room for it.
+    ///
+    /// Cost: as a toggle button.
+    /// - Parameters:
+    ///   - icon: the picture.
+    ///   - name: looked up in the app's strings table.
+    ///   - on: the value it reads and writes.
+    ///   - enabled: while it reads false the button is off.
+    public init(icon: Icon.Name, name: String, on: Value<Bool>, when enabled: Reading<Bool>? = nil) {
+        self.init(name, on: on, when: enabled)
+        self.icon = icon
+    }
+
+    /// A toggle button of a command that shows an icon and no word. The command's name and key stand in its tooltip.
+    ///
+    /// ```swift
+    /// ToggleButton(icon: .loop, command: "play.loop")
+    /// ```
+    ///
+    /// Cost: as a toggle button; it watches the app's commands.
+    public init(icon: Icon.Name, command id: String) {
+        self.init(command: id)
+        self.icon = icon
+    }
+
     init(
         _ name: String, on: Reading<Bool>, flip: @escaping @MainActor () -> Void, when enabled: Reading<Bool>?,
         command: String?
@@ -53,6 +87,7 @@ public struct ToggleButton: BuiltIn {
 
 @MainActor final class ToggleButtonNode: ControlNode {
     private var button: ToggleButton
+    private let icon: Icon.Name?
     private var bound: Watch?
     private var onWatch: Watch?
     private var written = ""
@@ -63,6 +98,7 @@ public struct ToggleButton: BuiltIn {
 
     init(_ button: ToggleButton) {
         self.button = button
+        icon = button.icon
         super.init(when: button.enabled)
         onWatch = button.on.watch { [weak self] in self?.valueChanged() }
     }
@@ -94,8 +130,9 @@ public struct ToggleButton: BuiltIn {
     override func act() { button.flip() }
 
     override func told(at point: CGPoint?) -> Told? {
-        guard var told = super.told(at: point) else { return nil }
-        told.key = shownKey
+        // What an icon alone does not show is read here.
+        var told = super.told(at: point) ?? (icon == nil ? nil : Told(name: written, key: nil, line: ""))
+        told?.key = shownKey
         return told
     }
 
@@ -105,6 +142,10 @@ public struct ToggleButton: BuiltIn {
         written = look.written(button.name)
         shown = look.shown(written)
         tall = theme[.sizeControl]
+        if icon != nil {
+            let side = max(tall, theme[.sizeIcon] + 2 * theme[.space1], theme[.sizeTarget])
+            return Request(least: CGSize(width: side, height: side), wanted: CGSize(width: side, height: side))
+        }
         var wide = 2 * theme[.space6] + theme[.sizeIcon] + theme[.space3] + width(shown, theme)
         if let shownKey { wide += theme[.space4] + width(shownKey.signs, theme, size: .textSmall) }
         let size = CGSize(width: max(wide, theme[.sizeTarget]), height: max(tall, theme[.sizeTarget]))
@@ -117,6 +158,7 @@ public struct ToggleButton: BuiltIn {
 
     override func draw(_ painter: Painter) {
         let (theme, box, on) = (painter.theme, ringBox, button.on.value)
+        if let icon { return draw(icon, on: on, painter) }
         if !isOff, isPressed {
             painter.fill(box, .track)
         } else if !isOff, isOver {
@@ -138,6 +180,24 @@ public struct ToggleButton: BuiltIn {
                 x: start + painter.width(of: shown) + theme[.space4],
                 y: box.midY - painter.lineHeight(.textSmall) / 2),
             size: .textSmall, isOff ? .off : (on ? .accent : .muted))
+    }
+
+    // A state is never shown by colour alone: on, the box is filled.
+    private func draw(_ icon: Icon.Name, on: Bool, _ painter: Painter) {
+        let (box, side) = (ringBox, painter.theme[.sizeIcon])
+        let isHeld = isPressed && !isOff
+        if isHeld {
+            painter.fill(box, .track)
+        } else if on {
+            painter.fill(box, isOff ? .track : .solid)
+        } else if isOver, !isOff {
+            painter.fill(box, .tint)
+        }
+        painter.outline(box, isOff ? .line : (isHeld || isOver ? .ink : .edge))
+        painter.stroke(
+            icon.strokes, grid: IconShapes.grid,
+            in: CGRect(x: box.midX - side / 2, y: box.midY - side / 2, width: side, height: side),
+            isOff ? .off : (on && !isHeld ? .onSolid : .ink))
     }
 
     override var items: [Item] { [item(.toggleButton(on: button.on.value), name: written)] }

@@ -88,6 +88,74 @@ import Testing
         }
     }
 
+    // "As an icon alone: on, the box is filled with `color.solid`, as the active tool of a strip is. The name is spoken and
+    // stands in the tooltip."
+    @Test func aToggleButtonOfAnIconAloneIsFilledWhileItIsOn() throws {
+        let loops = Value(false)
+        let (surface, controls) = show {
+            ToggleButton(icon: .loop, name: "Loop", on: loops)
+            ToggleButton(icon: .loop, name: "Loop", on: loops, when: Value(false))
+            Button(icon: .loop, name: "Loop") {}
+        }
+        let (button, off) = (controls[0], controls[1])
+        #expect(button.frame.size == controls[2].frame.size)
+        // Between the outline and the picture.
+        func ground(_ control: ControlNode) throws -> [UInt8] {
+            try pixel(surface, CGPoint(x: box(control).minX + 2, y: box(control).midY))
+        }
+        #expect(try ground(button) == bytes(.bg) && ground(off) == bytes(.bg))
+        click(surface, middle(button))
+        #expect(try loops.value && ground(button) == bytes(.solid) && ground(off) == bytes(.track))
+        click(surface, middle(off))
+        #expect(loops.value)
+        let item = try #require(button.items.first)
+        guard case .toggleButton(on: true) = item.role else {
+            Issue.record("spoken as \(item.role)")
+            return
+        }
+        #expect(item.name == "Loop" && button.told(at: .zero) == Told(name: "Loop", key: nil, line: ""))
+        surface.focus(button)
+        surface.keyPressed(.space)
+        #expect(try !loops.value && ground(button) == bytes(.bg))
+    }
+
+    @Test func aToggleButtonOfAnIconAloneTakesTheNameAndTheKeyOfItsCommand() throws {
+        let loops = Value(false)
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 260))
+        surface.commands = CommandBook {
+            [
+                Command("play.loop", name: "Loop the clip", key: Key("l"), hint: "Plays it again.", on: loops) {
+                    loops.value.toggle()
+                }
+            ]
+        }
+        let root = Column { ToggleButton(icon: .loop, command: "play.loop") }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let button = try #require(root.children.first as? ToggleButtonNode)
+        #expect(button.told(at: .zero) == Told(name: "Loop the clip", key: Key("l"), line: "Plays it again."))
+        #expect(button.frame.width == button.frame.height)
+        button.act()
+        #expect(loops.value)
+    }
+
+    @Test func theNameOfAMenuButtonFollowsAValue() throws {
+        let preset = Value("small")
+        let (surface, controls) = show {
+            Button(preset.map { "Preset: \($0)" }, menu: Menu(["preset.small", "preset.large"]))
+        }
+        let button = try #require(controls.first)
+        let wide = button.frame.width
+        preset.value = "very large"
+        surface.layoutSubtreeIfNeeded()
+        let item = try #require(button.items.first)
+        guard case .menuButton(open: false) = item.role else {
+            Issue.record("spoken as \(item.role)")
+            return
+        }
+        #expect(item.name == "Preset: very large" && button.frame.width > wide)
+    }
+
     // "Look: underlined text … Keys: return follows it. Spoken: 'free space, link'."
     @Test func aLinkIsFollowedByReturnAndByAClick() throws {
         var followed = 0

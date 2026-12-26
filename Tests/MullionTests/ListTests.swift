@@ -447,6 +447,32 @@ import os
         #expect(other.keyPressed(Key("z")) && jumps.value == 0)
     }
 
+    // SPEC 7: "A focused control other than a text entry takes only the keys in its table in `CONTROLS.md`. Every other key
+    // goes on to the panel, the window and the app."
+    @Test func aListThatJumpsPassesOnTheKeysItHasNoUseFor() throws {
+        let kinds = ListValue(Self.kinds)
+        let selected = Value<Int?>(nil)
+        let (surface, _) = try show {
+            List(kinds, selected: selected, named: "Kinds", typeToJump: { $0 }) { Text($0, verbatim: true) }
+        }
+        let ran = Value<[String]>([])
+        let keys: [Key] = [
+            Key("5").holding([.option, .shift]), Key("e").holding(.option), .delete, .space, Key("n"),
+        ]
+        surface.commands = CommandBook {
+            keys.enumerated().map { at, key in
+                Command("test.k\(at)", name: "k\(at)", key: key) { ran.value.append("k\(at)") }
+            }
+        }
+        surface.keyPressed(.tab)
+        for key in keys.dropLast() { #expect(surface.keyPressed(key), "\(key.signs)") }
+        #expect(ran.value == ["k0", "k1", "k2", "k3"])
+        // A plain letter is the list's own: it jumps, and no command has it.
+        #expect(surface.keyPressed(Key("n")) && selected.value == 3 && ran.value.count == 4)
+        // Space goes on with a name that is being typed.
+        #expect(surface.keyPressed(.space) && ran.value.count == 4)
+    }
+
     // A press has 4 ms of the main thread. A list too long to be looked through in the time a press takes for it is
     // looked through beat by beat, and the row is jumped to when it is found.
     @Test func aListTooLongForOnePressIsLookedThroughBeatByBeat() throws {

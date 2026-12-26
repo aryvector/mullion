@@ -225,6 +225,14 @@ public struct Scroll: BuiltIn {
         }
     }
 
+    override func scrollAtEdge(_ point: CGPoint, moves: Bool) -> Bool {
+        guard let surface else { return false }
+        let step = surface.edgeStep(at: point, of: self, axis)
+        // Counted from the leading edge, as the content runs.
+        let new = min(max(offset + (axis == .across && surface.mirrored ? -step : step), 0), hidden)
+        return moves ? move(to: new) : new != offset
+    }
+
     /// Moves the content so that this box of the surface shows, as far as it fits: for the keyboard's focus.
     // shortcut: counted from the leading edge; in a mirrored window an across-scroll may reveal the far end.
     func reveal(_ box: CGRect) {

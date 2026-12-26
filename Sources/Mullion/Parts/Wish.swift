@@ -58,6 +58,15 @@ public enum Align: Sendable {
     case center
     /// At the bottom of a row, at the trailing edge of a column.
     case end
+
+    /// How much of the free room stands before what is aligned.
+    func before(_ free: Double) -> Double {
+        switch self {
+        case .start: 0
+        case .center: free / 2
+        case .end: free
+        }
+    }
 }
 
 /// A part with a wish, a limit or padding laid on it.

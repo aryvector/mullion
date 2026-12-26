@@ -24,7 +24,7 @@ let package = Package(
     name: "hello",
     platforms: [.macOS("27.0")],
     dependencies: [
-        .package(url: "https://github.com/aryvector/mullion.git", from: "0.4.0")
+        .package(url: "https://github.com/aryvector/mullion.git", from: "0.5.0")
     ],
     targets: [
         .executableTarget(

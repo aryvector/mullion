@@ -110,12 +110,12 @@ struct Arrangement: Equatable, Sendable {
         if isFolded { folded.formUnion(stack) } else { folded.subtract(stack) }
     }
 
-    /// True for a panel that shows: in a window of its own, or in front of its stack, folded or open, in an area that is
-    /// not folded away by its line.
+    /// True for a panel whose parts show: in a window of its own, or in front of a stack that is open, in an area that
+    /// is not folded away by its line.
     func isSeen(_ id: String) -> Bool {
         guard !hidden.contains(id) else { return false }
         if floating.contains(id) { return true }
-        guard !isShut(id), let stack = root?.stack(of: id) else { return false }
+        guard !isShut(id), !folded.contains(id), let stack = root?.stack(of: id) else { return false }
         let shown = stack.tabs.filter(shows)
         return (stack.inFront.flatMap { shown.contains($0) ? $0 : nil } ?? shown.first) == id
     }

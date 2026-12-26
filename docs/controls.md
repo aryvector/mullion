@@ -44,8 +44,9 @@ part in a folded panel it waits until the panel opens. On any part.
 `Slider`, `Meter`, `Choice` and `KeyField` do not draw their name; the other controls do. Add `labelled()` to draw it before
 the control, or `labelled(above: true)` to draw it over the control. A screen reader hears the name once either way.
 
-A `TextField` and a `NumberField` draw their label over the box. `labelled()` puts it before the box, as in a panel's title
-bar, where a line over the field has no room:
+A `TextField`, a `NumberField`, a `ColorField`, a `TextArea` and a `Select` draw their label over the box. `labelled()` puts it
+before the box. In a [`Form`](layout.md#form) the names of the fields line up. In a panel's title bar a line over the field has no
+room:
 
 ```swift
 Panel("keyframes") {
@@ -102,7 +103,8 @@ nil) { … }`.
 the name.
 
 **With a menu.** `Button(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)` opens a
-[menu](#menu) of commands under itself, such as a "more" button. Without an icon it shows a small arrow after its name.
+[menu](#menu) of commands under itself, such as a "more" button. Without an icon it shows a small arrow after its name. The name
+may be a `Reading<String>`, and then follows its value.
 Spoken: "menu button".
 
 ### Main button
@@ -140,13 +142,19 @@ For a setting in a bar that takes effect at once: snap, loop, mute.
 ```swift
 ToggleButton("Snap", on: snap)
 ToggleButton(command: "view.snap")
+ToggleButton(icon: .loop, name: "Loop", on: loops)
 ```
 
 Space, return or a click flips it. On, it wears the accent colour and shows a tick before its name. The tick's room is always
 kept, so nothing beside it moves. Spoken: "snap, toggle button, on".
 
+With `icon:` it shows the picture and no word. On, it is filled with `color.solid`, as the active tool of a strip is. Its name is
+spoken and stands in the tooltip. Use it where everybody knows the picture.
+
 Full forms: `ToggleButton(_ name: String, on: Value<Bool>, when: Reading<Bool>? = nil)` and `ToggleButton(command id:
-String)`. The second needs a command with an `on:` reading. A press runs it, and its key is shown after the name.
+String)`. The second needs a command with an `on:` reading. A press runs it, and its key is shown after the name. For an icon
+alone: `ToggleButton(icon: Icon.Name, name: String, on: Value<Bool>, when: Reading<Bool>? = nil)` and `ToggleButton(icon:
+Icon.Name, command: String)`.
 
 ### Tool strip
 
@@ -379,12 +387,14 @@ while dragging.
 - `refused`: a `Value<Bool>` that the field sets: true while it shows something it does not take. Turn off what would work with
   the old number: `Button("Export", when: refused.map { !$0 }) { export() }`.
 - `digits`: how many digits show after the decimal sign.
+- `align`: `.end` puts the number at the right, before the unit, so that numbers one over the other line up. It stays there while it
+  is typed in. A `TextField` has `align:` too, as for a time.
 - `unitSpoken`: what a screen reader says for the unit.
 
 Spoken: "height, 30 points, stepper".
 
 Full form: `NumberField(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range:
-ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, refused:
+ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, refused:
 Value<Bool>? = nil)`.
 
 ### Search field

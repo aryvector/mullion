@@ -12,17 +12,29 @@ import AppKit
 /// Mullion gives the view its box and keeps it in the focus order when the view takes the keyboard. What
 /// Mullion draws over the box, as a menu, lies over the view. The app names it for the screen reader.
 ///
+/// With `lifts` something is dragged out of the view, onto a part that takes it (`Dragged.part`):
+///
+/// ```swift
+/// Hosted("source viewer", view: videoView) { _ in "source" }
+/// ```
+///
+/// The pointer is Mullion's then: the view hears no press, no scroll and no gesture.
+///
 /// Cost: one node and the view. Mullion draws nothing in the box.
 public struct Hosted: BuiltIn {
     let name: String
     let view: NSView
+    let lifts: (@MainActor (CGPoint) -> String?)?
 
     /// - Parameters:
     ///   - name: what a screen reader calls the view.
     ///   - view: the view. It asks for the size the system says fits it; give it a width and a height.
-    public init(_ name: String, view: NSView) {
+    ///   - lifts: the name of what a drag that starts at this point takes out of the view, for `Dragged.part`. Nil where
+    ///     nothing is there to take. Asked at a press, with the point counted from the top left corner.
+    public init(_ name: String, view: NSView, lifts: (@MainActor (CGPoint) -> String?)? = nil) {
         self.name = name
         self.view = view
+        self.lifts = lifts
     }
 
     func node() -> Node { HostedNode(self) }
@@ -62,6 +74,38 @@ public struct Hosted: BuiltIn {
             hosted.view.layer?.zPosition = -1
             hosted.view.layer?.mask = cut
         }
+    }
+
+    // MARK: What is dragged out of it
+
+    /// What the press may take out, where it was, and whether it is on its way.
+    private var lifted: (name: String, start: CGPoint, goes: Bool)?
+
+    override var takesPointer: Bool { hosted.lifts != nil }
+
+    override func pointerDown(at point: CGPoint, clicks: Int) {
+        lifted = hosted.lifts?(point).map { ($0, point, false) }
+    }
+
+    override func pointerDragged(to point: CGPoint, inside: Bool) {
+        guard let now = lifted, let surface else { return }
+        let distance = hypot(point.x - now.start.x, point.y - now.start.y)
+        guard now.goes || distance >= surface.look.theme[.space2] else { return }
+        lifted?.goes = true
+        surface.carry(.part(now.name), to: onSurface(point))
+    }
+
+    override func pointerUp(at point: CGPoint, inside: Bool) {
+        let goes = lifted?.goes == true
+        lifted = nil
+        if goes { surface?.letGo() }
+    }
+
+    override func cancelPress() -> Bool {
+        let goes = lifted?.goes == true
+        lifted = nil
+        if goes { surface?.callOffCarry() }
+        return goes
     }
 
     override var paints: Bool { true }

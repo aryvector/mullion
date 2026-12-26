@@ -86,10 +86,10 @@ Icon(.search, name: "Search")
 icon beside its name needs no `name` and is not spoken. An icon that stands alone needs one, which a screen reader
 says. Never let an icon be the only way to tell what something does.
 
-`Icon.Name` has 26 cases. It is `CaseIterable`, so `Icon.Name.allCases` lists them:
+`Icon.Name` has 27 cases. It is `CaseIterable`, so `Icon.Name.allCases` lists them:
 
 `add`, `clear`, `close`, `dash`, `file`, `foldArrow`, `foldArrowClosed`, `folder`, `hide`, `layout`,
-`lock`, `minimise`, `more`, `mute`, `noteMark`, `play`, `problemMark`, `record`, `remove`, `search`,
+`lock`, `loop`, `minimise`, `more`, `mute`, `noteMark`, `play`, `problemMark`, `record`, `remove`, `search`,
 `stepBack`, `stepForward`, `stop`, `tick`, `warningMark`, `zoom`.
 
 You cannot add to the set. If you need another icon, draw it with the painter in

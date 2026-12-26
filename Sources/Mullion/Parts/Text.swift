@@ -209,6 +209,8 @@ public struct Heading: BuiltIn {
         didSet { offWatch = enabled?.watch { [weak self] in self?.changed() } }
     }
     private var offWatch: Watch?
+    /// How wide it asks to be at least: the names of a form are all as wide as the widest.
+    var leastWide = 0.0
     /// Held so that the watching ends when this node is freed.
     private var watching: Watch?
 
@@ -335,7 +337,7 @@ public struct Heading: BuiltIn {
             // One line may be given less than it asks for; it is then cut where it is placed.
             return Request(
                 least: CGSize(width: 0, height: max(height, least)),
-                wanted: CGSize(width: before + width(shown, theme, look), height: max(height, least)))
+                wanted: CGSize(width: max(before + width(shown, theme, look), leastWide), height: max(height, least)))
         }
         pass.turnsOnRoom = true
         lay(shown, in: theme, look, width: max(pass.room - before, 0))

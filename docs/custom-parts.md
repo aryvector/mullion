@@ -29,13 +29,14 @@ A custom part is a type that follows `CustomPart`, which is itself a `Part`. It 
 | What do you do with this input? | `func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool` | `false`: takes nothing |
 | What is under this point? | `func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?` | nil: the last item of `reader` whose box holds the point |
 
-Three more members are optional:
+Four more members are optional:
 
 | Member | What it is | Default |
 |---|---|---|
 | `var follows: [Follow]` | The values it shows. When one changes, the part draws again. | `[]` |
 | `var movers: [Mover]` | The things that move over it, each on a layer of its own. | `[]` |
 | `func takesKeys(in size: CGSize, _ theme: Theme) -> Bool` | True for a part the keyboard works: tab stops at it, and keys reach it as `Input.key`. | true when `reader` lists items |
+| `func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)` | The pointer is at this point of the part, with no button down. Nil, once, when it left or the part went from under it. For what shows only under the pointer. | nothing |
 
 The protocol gives `body`; do not write it.
 
@@ -129,6 +130,8 @@ func drop(_ drop: Drop, in size: CGSize, _ theme: Theme) {
 - After `dropHint` answered with a line, the part hears either `drop` or `dropLeft`, once.
 - `lifts` is asked at a press. Once the pointer moved, the part gets `.cancel`, and the drag goes to whatever takes
   `.part(name)`. A press that does not move stays the part's own.
+- Where a drag rests at the edge of a list or a `Scroll`, that scrolls a row at a time, and the part is asked again. A part that
+  scrolls what it draws itself has to do this by itself.
 - A drag is never the only way: give the app a command or a button that does the same.
 
 ## ReaderItem
@@ -274,13 +277,16 @@ Hosted("program viewer", view: videoView)
     .height(.fill)
 ```
 
-`Hosted(_ name: String, view: NSView)` puts a system view in a box of the layout. Use it for content Mullion cannot draw, such as
+`Hosted(_ name: String, view: NSView, lifts: ((CGPoint) -> String?)? = nil)` puts a system view in a box of the layout. Use it for content Mullion cannot draw, such as
 a video frame from the graphics card. Import `AppKit` for `NSView`.
 
 - `name` is what a screen reader calls the view.
 - The view asks for the size the system says fits it, so give it a width and a height.
 - Mullion draws nothing in the box. What it draws over the box, such as a menu, lies over the view.
 - In a `Stack`, a part over the view that takes the pointer gets the press. Beside it the view does.
+- `Hosted("source viewer", view: videoView) { point in "source" }` lets something be dragged out of the view: `lifts:` answers with
+  the name for `.part(name)`, or nil where nothing is there to take. The pointer is Mullion's then, and the view hears no press, no
+  scroll and no gesture.
 - A view that takes the keyboard is in the focus order. A click into it gives it the keyboard, and Mullion's focus moves to it.
   A dialog takes the keyboard from it.
 - A scrolled area cuts the view off at its edge.

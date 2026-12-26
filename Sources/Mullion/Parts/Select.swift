@@ -15,6 +15,8 @@ import CoreGraphics
 /// Cost: one node; the menu exists only while it is open.
 public struct Select: BuiltIn {
     let label: String
+    /// False where `labelled()` draws the label beside the select.
+    var showsLabel = true
     let options: [String]
     let selected: Value<Int>
     let mixed: Reading<Bool>?
@@ -143,13 +145,16 @@ public struct Select: BuiltIn {
         }
         (inset, arrow, row) = (theme[.space3], theme[.sizeIcon], theme[.sizeRow])
         // Under the label there is room for the focus ring, which stands off the box.
-        top = label.shown.isEmpty ? 0 : theme.lineHeight(.textSmall) + theme[.space2]
+        let drawsLabel = select.showsLabel && !label.shown.isEmpty
+        top = drawsLabel ? theme.lineHeight(.textSmall) + theme[.space2] : 0
         var words = names.map(\.shown)
         if select.mixed != nil { words.append(look.shown(Words.mixed)) }
         // As wide as its longest option, so it is as wide whatever is selected.
         let widest = words.map { width($0, theme) }.max() ?? 0
         let size = CGSize(
-            width: max(inset + widest + theme[.space4] + arrow + inset, theme[.sizeTarget], width(label.shown, theme)),
+            width: max(
+                inset + widest + theme[.space4] + arrow + inset, theme[.sizeTarget],
+                drawsLabel ? width(label.shown, theme) : 0),
             height: top + max(theme[.sizeControl], theme[.sizeTarget]))
         return Request(least: size, wanted: size)
     }

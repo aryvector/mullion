@@ -670,6 +670,74 @@ import Testing
         #expect(abs(rest.minY - typed.minY) <= 0.5 && abs(rest.maxY - typed.maxY) <= 0.5)
     }
 
+    // CONTROLS, "Number field": "`align: .end` puts the number before the unit." At rest, while it is typed in, and as it
+    // grows and shrinks: the end of the text stays where it is, and a click before a short number puts the cursor there.
+    @Test(arguments: [Align.center, .end]) func aTextStandsWhereItIsAlignedAtRestAndWhileItIsTyped(align: Align) throws
+    {
+        let number = Value(42.0)
+        let (surface, nodes) = show { NumberField("Size", number: number, unit: "MB", align: align) }
+        let field = try #require(nodes.first as? EntryNode)
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 300, height: 200), styleMask: [.borderless], backing: .buffered,
+            defer: false)
+        window.contentView = surface
+        surface.layoutSubtreeIfNeeded()
+        let inside = field.box.offsetBy(dx: field.frame.minX, dy: field.frame.minY).insetBy(dx: 2, dy: 2)
+        /// The first and the last point of the row of the box that hold ink before the unit.
+        func ink() throws -> (first: Double, last: Double) {
+            surface.layoutSubtreeIfNeeded()
+            let image = try #require(surface.picture())
+            let picture = try #require(Picture(image))
+            let ground = picture.pixel(Int(inside.minX * 2), Int(inside.midY * 2))
+            let unit = surface.look.fonts.width(
+                of: "mb", family: surface.look.theme[.fontMono], size: surface.look.theme[.textBody], bold: false)
+            let end = inside.maxX - unit - surface.look.theme[.space3]
+            let columns = (Int(inside.minX * 2)..<Int(end * 2)).filter { x in
+                (Int(inside.minY * 2)..<Int(inside.maxY * 2)).contains { picture.pixel(x, $0) != ground }
+            }
+            let (first, last) = (try #require(columns.first), try #require(columns.last))
+            return (Double(first) / 2, Double(last) / 2)
+        }
+        let rest = try ink()
+        #expect(rest.first > inside.midX - 30)
+        surface.keyPressed(.tab)
+        let editor = try #require(surface.editor)
+        let host = try #require(editor.host)
+        let line = editor.line
+        /// Where the text ends in the window, and how far it is scrolled in its view.
+        func end() -> (at: Double, scrolled: Double) {
+            let wide = surface.look.fonts.width(
+                of: editor.string, family: surface.look.theme[.fontMono], size: surface.look.theme[.textBody],
+                bold: false)
+            let scrolled = Double(editor.enclosingScrollView?.documentVisibleRect.minX ?? 0)
+            return (host.box.minX - scrolled + wide, scrolled)
+        }
+        func free(_ wide: Double) -> Double { align == .end ? line.maxX : line.midX + wide / 2 }
+        #expect(abs(end().at - rest.last) <= 2)
+        for typed in ["7", "71", "712.5", "71"] {
+            editor.selectAll(nil)
+            editor.insertText(typed, replacementRange: NSRange(location: NSNotFound, length: 0))
+            let now = end()
+            let wide = now.at + now.scrolled - host.box.minX
+            #expect(abs(now.at - free(wide)) < 0.01 && now.scrolled == 0, "\(typed)")
+            #expect(editor.string == typed)
+        }
+        // One that is wider than its box fills it, with the cursor at its end in view.
+        editor.insertText(String(repeating: "1", count: 80), replacementRange: NSRange(location: 2, length: 0))
+        #expect(host.box.width == line.width && end().scrolled > 0)
+        editor.selectAll(nil)
+        editor.insertText("71", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(end().scrolled == 0 && host.box.width < line.width)
+        // A press in the box before the text is one on the text: it is no smaller to hit than another.
+        #expect(line.contains(CGPoint(x: line.minX + 1, y: line.midY)) && host.box.minX > line.minX + 1)
+        // Escape puts the old number back in its place.
+        surface.keyPressed(.escape)
+        #expect(editor.string == "42" && number.value == 42 && end().scrolled == 0)
+        surface.focus(nil)
+        let again = try ink()
+        #expect(again == rest)
+    }
+
     // A value that is wrong before anyone typed shows its problem too: when the field first shows, and when
     // the value is set from elsewhere.
     @Test func aValueThatIsWrongAtRestShowsItsProblem() throws {

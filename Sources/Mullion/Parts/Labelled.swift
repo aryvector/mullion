@@ -74,7 +74,7 @@ extension KeyField {
     }
 }
 
-/// A field that is typed in, its label beside its box. The label stays there while a problem shows under the box.
+/// A field that is typed in or opens a menu, its label beside its box. The label stays there while a problem shows under the box.
 @MainActor private func beside(_ label: String, when enabled: Reading<Bool>?, _ field: any Part) -> any Part {
     Row(align: .start) {
         Row { drawn(label, when: enabled) }.height(.fixed(.sizeTarget))
@@ -105,6 +105,57 @@ extension NumberField {
     ///
     /// ```swift
     /// NumberField("Speed", number: speed, unit: "%").labelled()
+    /// ```
+    ///
+    /// Cost: two more nodes and a line of text, laid out once.
+    public func labelled(above: Bool = false) -> any Part {
+        guard !above else { return self }
+        var field = self
+        field.showsLabel = false
+        return beside(label, when: enabled, field)
+    }
+}
+
+extension Select {
+    /// The select with its label drawn before it and not over it. With `above` it is the select as it is. A screen reader
+    /// hears the name once.
+    ///
+    /// ```swift
+    /// Select("Case", options: ["As written", "Lowercase"], selected: textCase).labelled()
+    /// ```
+    ///
+    /// Cost: two more nodes and a line of text, laid out once.
+    public func labelled(above: Bool = false) -> any Part {
+        guard !above else { return self }
+        var field = self
+        field.showsLabel = false
+        return beside(label, when: enabled, field)
+    }
+}
+
+extension ColorField {
+    /// The field with its label drawn before it and not over it. With `above` it is the field as it is. A screen reader
+    /// hears the name once.
+    ///
+    /// ```swift
+    /// ColorField("Fill", color: fill).labelled()
+    /// ```
+    ///
+    /// Cost: two more nodes and a line of text, laid out once.
+    public func labelled(above: Bool = false) -> any Part {
+        guard !above else { return self }
+        var field = self
+        field.showsLabel = false
+        return beside(label, when: enabled, field)
+    }
+}
+
+extension TextArea {
+    /// The area with its label drawn before it and not over it. With `above` it is the area as it is. A screen reader
+    /// hears the name once.
+    ///
+    /// ```swift
+    /// TextArea("Notes", text: notes).labelled()
     /// ```
     ///
     /// Cost: two more nodes and a line of text, laid out once.

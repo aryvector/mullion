@@ -165,7 +165,8 @@ import Foundation
     override var takesFocus: Bool { count > 0 }
     /// An empty one has no row to press: a press in its empty state is one beside every control. A drag goes on.
     override var takesPointer: Bool { count > 0 || drag != nil }
-    override var takesText: Bool { source.reads != nil || edited != nil }
+    // Typing that jumps is no text: the letters it uses are taken as keys, and every other key goes on to the commands.
+    override var takesText: Bool { edited != nil }
     override var keepsTab: Bool { edited != nil }
     override var speaksAlone: Bool { count > 0 }
     /// The keyboard's row, or the first: a collection that takes the focus in a scrolled area does not move
@@ -266,8 +267,20 @@ import Foundation
         changed()
     }
 
+    override func scrollAtEdge(_ point: CGPoint, moves: Bool) -> Bool {
+        guard let surface else { return false }
+        let new = held(offset + surface.edgeStep(at: point, of: self, .down))
+        guard moves else { return new != offset }
+        // As under the wheel: the row of a cell that is typed in may go out of view.
+        commitCell()
+        return move(to: new)
+    }
+
+    /// The nearest place it can be scrolled to.
+    private func held(_ new: Double) -> Double { min(max(new, 0), max(Double(count) * pitch - frame.height, 0)) }
+
     @discardableResult func move(to new: Double) -> Bool {
-        let new = min(max(new, 0), max(Double(count) * pitch - frame.height, 0))
+        let new = held(new)
         guard new != offset else { return false }
         offset = new
         bar.scrolled()

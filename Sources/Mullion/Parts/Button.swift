@@ -168,6 +168,18 @@ public struct Button: BuiltIn {
         self.menu = menu
     }
 
+    /// A button that opens a menu of commands under itself, and whose name follows a value.
+    ///
+    /// ```swift
+    /// Button(preset.map { "Preset: \($0)" }, menu: Menu(["preset.small", "preset.large"]))
+    /// ```
+    ///
+    /// Cost: as a button; it is laid out again when the name changes, and the menu is built when it opens.
+    public init(_ name: Reading<String>, style: Style = .plain, icon: Icon.Name? = nil, menu: Menu) {
+        self.init(name.value, style: style, icon: icon, menu: menu)
+        naming = name
+    }
+
     /// A button that shows an icon and no word, and opens a menu of commands under itself.
     ///
     /// ```swift

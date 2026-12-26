@@ -330,4 +330,53 @@ import Testing
         #expect(!surface.keyPressed(Self.down) && !surface.keyPressed(Self.up))
         #expect(list.rows == ["a", "b", "c"])
     }
+
+    // CONTROLS, "Collections": "Rows that are dragged to an edge and rest there scroll the list a row at a time, until the
+    // drag moves on or there is no more."
+    @Test func rowsScrollWhileADragRestsAtTheirEdge() throws {
+        let list = ListValue((0..<30).map { "row \($0)" })
+        let (surface, rows) = try show { letters(list, selected: Value(IndexSet())) }
+        func beat() throws { surface.beats.fireNow(try #require(surface.atEdge?.next)) }
+        let edge = CGPoint(x: 20, y: rows.frame.maxY - 3)
+        surface.pointerDown(at: point(rows, row: 1))
+        surface.pointerDragged(to: point(rows, row: 3))
+        #expect(surface.atEdge == nil)
+        // One that only passes the edge moves nothing.
+        surface.pointerDragged(to: edge)
+        #expect(surface.atEdge != nil && rows.offset == 0)
+        surface.pointerDragged(to: point(rows, row: 3))
+        #expect(surface.atEdge == nil && rows.offset == 0)
+        // The pointer rests there: the rows go on under it, and the line with them. A move along the edge starts nothing
+        // anew.
+        surface.pointerDragged(to: edge)
+        let wait = surface.atEdge?.next
+        surface.pointerDragged(to: CGPoint(x: edge.x + 5, y: edge.y))
+        #expect(surface.atEdge?.next === wait)
+        let before = try #require(rows.drag?.gap)
+        try beat()
+        try beat()
+        #expect(rows.offset == 2 * pitch && rows.drag?.gap == before + 2 && lined(rows).count == 1)
+        // To the end, and no further; also with the pointer under the rows.
+        surface.pointerDragged(to: CGPoint(x: edge.x, y: rows.frame.maxY + 30))
+        for _ in 0..<40 where surface.atEdge != nil { try beat() }
+        #expect(surface.atEdge == nil && rows.offset == 30 * pitch - rows.frame.height && rows.drag?.gap == 30)
+        // Back up from there, and let go: no beat is left, and the row is where the line was.
+        surface.pointerDragged(to: CGPoint(x: 20, y: rows.frame.minY + 3))
+        try beat()
+        let gap = try #require(rows.drag?.gap)
+        surface.pointerUp(at: CGPoint(x: 20, y: rows.frame.minY + 3))
+        #expect(surface.atEdge == nil && list.rows[gap - 1] == "row 1")
+        // Escape ends it as well.
+        surface.pointerDown(at: CGPoint(x: 20, y: rows.frame.midY))
+        surface.pointerDragged(to: edge)
+        #expect(surface.atEdge != nil && surface.keyPressed(.escape) && surface.atEdge == nil)
+    }
+
+    @Test func rowsThatMayNotBeMovedStandStillUnderADrag() throws {
+        let list = ListValue((0..<30).map { "row \($0)" })
+        let (surface, rows) = try show { letters(list, selected: Value(IndexSet()), reorder: false) }
+        surface.pointerDown(at: point(rows, row: 1))
+        surface.pointerDragged(to: CGPoint(x: 20, y: rows.frame.maxY - 3))
+        #expect(surface.atEdge == nil)
+    }
 }

@@ -27,6 +27,7 @@ the next. `Field` is a [part of the app's own](#a-part-of-your-own-made-of-parts
 | `Column(gap:align:_:)` | Stacks parts top to bottom. A window and a panel are columns already. |
 | `Row(gap:align:_:)` | Places parts side by side, centred on the text line. |
 | `Grid(columns:_:)` | Rows and columns that line up, for forms. |
+| `Form(gap:_:)` | A column of fields whose names line up. |
 | `Split(_:_:)` | Two or more areas with a line between them that the user drags. |
 | `Area(_:share:smallest:folds:_:)` | One area of a split. |
 | `Stack(_:)` | Parts on top of each other, the first at the back, for an overlay on a picture. |
@@ -79,6 +80,29 @@ Grid(columns: 2) {
 
 `Grid(columns: Int, _ cells)`, with 1 column at least. The cells fill it row by row. A column is as wide as its widest cell,
 and the last one takes the room that is left. A text in a grid stays on one line.
+
+### Form
+
+```swift
+Form {
+    Select("Format", options: ["H.264", "HEVC"], selected: format).labelled()
+    NumberField("Size", number: size, unit: "MB", align: .end).labelled()
+    Row {
+        TextField("From", text: from, align: .end).labelled()
+        TextField("To", text: to, align: .end).labelled()
+    }
+    Row {
+        Text("Save to")
+        Text(folder, verbatim: true)
+    }
+}
+```
+
+`Form(gap: Token<Double> = .space4, _ parts)` is a column whose names are all as wide as the widest, so that the fields start one
+under the other. A name is the one line of text that a row starts with: the one [`labelled()`](controls.md#labelledabove) draws, or
+a `Text` of your own. Only the first in a row counts, so "To" above is as wide as it is. Everything else stands as in a column: a
+part with its name over it, a text alone, a button. Names in a `Column` or a `Switcher` inside the form line up with the others;
+a `Form` inside a form lines up its own.
 
 ### Split and Area
 

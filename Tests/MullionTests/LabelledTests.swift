@@ -57,6 +57,9 @@ import Testing
         let surface = Surface(look: look, size: CGSize(width: 600, height: 300))
         let root = Column {
             NumberField("Speed", number: speed, range: 0...100).labelled()
+            Select("Case", options: ["Lower", "Upper"], selected: Value(0)).labelled()
+            ColorField("Fill", color: Value(.token(.accent))).labelled()
+            TextArea("Notes", text: Value("a line")).labelled()
             Panel("keys") {
                 Text("rows")
             } actions: {
@@ -67,10 +70,15 @@ import Testing
         surface.layoutSubtreeIfNeeded()
         func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
         let nodes = all(root)
-        for name in ["Speed", "Stretch to"] {
+        for name in ["Speed", "Case", "Fill", "Notes", "Stretch to"] {
             let label = try #require(nodes.compactMap { $0 as? TextNode }.first { $0.written == name })
-            let field = try #require(nodes.compactMap { $0 as? EntryNode }.first { $0.items.first?.name == name })
-            func middle() -> Double { field.frame.minY + field.box.midY }
+            let field = try #require(nodes.first { $0 is ControlNode && $0.items.first?.name == name })
+            let box = try #require((field as? EntryNode)?.box ?? (field as? SelectNode)?.box)
+            // Beside the first line of an area, which is as tall as a control's box.
+            func middle() -> Double {
+                field.frame.minY + (field is TextAreaNode ? look.theme[.sizeTarget] / 2 : box.midY)
+            }
+            #expect(box.minY < look.theme[.sizeTarget] / 2, "no room is kept for a label over \(name)")
             #expect(abs(label.frame.midY - middle()) <= 1 && label.frame.maxX < field.frame.minX, "\(name)")
             #expect(nodes.flatMap(\.items).filter { $0.name == name }.count == 1)
             #expect(field.frame.width > 60)
@@ -84,6 +92,67 @@ import Testing
         let panel = try #require(nodes.compactMap { $0 as? PanelNode }.first)
         let field = try #require(nodes.compactMap { $0 as? TextFieldNode }.first)
         #expect(field.frame.minY >= panel.frame.minY && field.frame.maxY <= panel.frame.minY + look.theme[.sizeHead])
+    }
+
+    // SPEC 5, "Form": "the names stand in one column, as wide as the widest of them, and the fields start one under the
+    // other."
+    @Test(arguments: [false, true]) func theNamesOfAFormLineUp(mirrored: Bool) throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let named = Value("Save to")
+        let shows = Value(false)
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 500))
+        surface.mirrored = mirrored
+        let root = Column {
+            Form {
+                Slider("Opacity", number: Value(0.5)).labelled()
+                Select("A longer name", options: ["Lower", "Upper"], selected: Value(0)).labelled()
+                NumberField("In", number: Value(3.0)).labelled()
+                Row {
+                    TextField("From", text: Value("")).labelled()
+                    TextField("To", text: Value("")).labelled()
+                }
+                Row {
+                    Text(named)
+                    Text("asked on export")
+                }
+                Text("17 letters, much longer than any of the names there are")
+                TextField("Over", text: Value("")).labelled(above: true)
+                Switcher(shows) { shows in if shows { Meter("The longest of all names", level: Value(0.3)).labelled() }
+                }
+            }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        func label(_ name: String) throws -> TextNode {
+            try #require(all(root).compactMap { $0 as? TextNode }.first { $0.written == name })
+        }
+        /// Where what follows a name starts, from the leading edge of the window.
+        func after(_ name: String) throws -> Double {
+            let label = try label(name)
+            var line = label.parent
+            if line?.children.count == 1 { line = line?.parent }
+            let next = try #require(line?.children.last)
+            return mirrored ? 700 - next.frame.maxX : next.frame.minX
+        }
+        func starts(_ names: [String]) throws -> Set<Double> { Set(try names.map(after)) }
+        let first = ["Opacity", "A longer name", "In", "From"]
+        #expect(try starts(first + ["Save to"]).count == 1)
+        let wide = try label("A longer name").frame.width
+        #expect(try label("Opacity").frame.width == wide && label("To").frame.width < wide / 2)
+        #expect(try after("In") < 200, "a text alone is no name")
+        // A name that changes, and one that comes and goes, move all the others with them.
+        named.value = "Save the finished file to"
+        surface.layoutSubtreeIfNeeded()
+        let then = try after("In")
+        #expect(try starts(first + ["Save the finished file to"]) == [then] && label("In").frame.width > wide)
+        named.value = "Save to"
+        shows.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(try starts(first + ["Save to", "The longest of all names"]).count == 1)
+        shows.value = false
+        surface.layoutSubtreeIfNeeded()
+        #expect(try label("In").frame.width == wide)
     }
 
     // CONTROLS, "True of every control": "Off is drawn in `color.off` … and is still read by the screen

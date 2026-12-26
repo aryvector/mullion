@@ -30,6 +30,7 @@ import CoreText
             readAsDrawn()
             undoList.removeAllActions()
             settled = newValue
+            surface?.fitEditor(self)
         }
     }
 
@@ -72,7 +73,7 @@ import CoreText
     // One line is as wide as its text, and at the edge of a text wider than the box the cursor stood just past what shows.
     // So the view is wider than the text by the cursor, and the cursor's own width is brought into view: at the right end
     // of what shows, or at the left in a text that is read from the right.
-    private var cursorRoom: Double { max(2, surface?.look.theme[.lineThin] ?? 0) }
+    var cursorRoom: Double { max(2, surface?.look.theme[.lineThin] ?? 0) }
 
     override func setConstrainedFrameSize(_ desiredSize: NSSize) {
         let room = isFieldEditor ? cursorRoom : 0
@@ -171,8 +172,10 @@ import CoreText
     // A screen reader is told the box that shows: of a long text that scrolls in its box, not the whole text,
     // most of which is cut off.
     override func accessibilityFrame() -> NSRect {
-        guard let host, let window else { return super.accessibilityFrame() }
-        return window.convertToScreen(host.convert(host.bounds, to: nil))
+        guard let host, let window, let surface else { return super.accessibilityFrame() }
+        // A short text at the end of its box has a view as wide as the text: the whole line is told.
+        let box = isFieldEditor ? host.frame.union(line.intersection(host.shows)) : host.frame
+        return window.convertToScreen(surface.convert(box, to: nil))
     }
 
     // A text area scrolls with the keyboard as it does without it: the surface hands it the distance.
@@ -228,6 +231,7 @@ import CoreText
     override func didChangeText() {
         super.didChangeText()
         readAsDrawn()
+        surface?.fitEditor(self)
         typed?(text)
     }
 
@@ -248,6 +252,7 @@ import CoreText
     @objc private func undone(_ notice: Notification) {
         guard (notice.object as AnyObject?) === undoManager else { return }
         readAsDrawn()
+        surface?.fitEditor(self)
         typed?(text)
         // The view brings its cursor into view after typing, and not after these. Last, as the value may change the text.
         scrollRangeToVisible(selectedRange())
@@ -319,6 +324,8 @@ extension Surface {
         addSubview(host)
         self.editor = editor
         editing = node
+        // The line of the field before is not this one's.
+        editor.line = .zero
         editor.string = text
         editor.selectAll(nil)
         editor.typed = typed
@@ -337,13 +344,37 @@ extension Surface {
         let baseline = Painter.baseline(of: font, inLineAt: line.minY, tall: line.height, scale: scale)
         let top = baseline - layout.defaultBaselineOffset(for: font as NSFont)
         let tall = layout.defaultLineHeight(for: font as NSFont)
-        let frame = CGRect(x: line.minX, y: top, width: line.width, height: tall)
+        var frame = CGRect(x: line.minX, y: top, width: line.width, height: tall)
+        // A text that stands at the end or in the middle: the view is as wide as the text and the cursor behind it, and
+        // stands there itself. One wider than its box fills it and scrolls, as every other does.
+        let align = (editing as? EntryNode)?.align ?? .start
+        let wide = align == .start ? line.width : widthTyped(in: editor)
+        let fits = wide < line.width
+        if fits {
+            frame.origin.x += align.before(line.width - wide)
+            frame.size.width = wide + editor.cursorRoom
+        }
         guard host.put(in: frame, showing: view(of: editing)) else { return }
         // As tall as the line, and as wide as the box or its text, whichever is more.
         editor.minSize = frame.size
         editor.setFrameSize(CGSize(width: max(editor.frame.width, frame.width), height: tall))
         editor.sizeToFit()
+        // The view scrolled for the letter that is new, before it was given the room for it.
+        if fits { host.scroll?.contentView.scroll(to: .zero) }
         editor.scrollRangeToVisible(editor.selectedRange())
+    }
+
+    private func widthTyped(in editor: FieldEditor) -> Double {
+        look.fonts.width(
+            of: editor.string, family: look.theme[.fontMono], size: look.theme[.textBody], bold: false, kept: false)
+    }
+
+    /// The text of the view changed: one that stands at the end of its box, or in the middle, stands there still.
+    func fitEditor(_ changed: FieldEditor) {
+        guard changed === editor, changed.isFieldEditor, !changed.line.isEmpty,
+            let align = (editing as? EntryNode)?.align, align != .start
+        else { return }
+        placeEditor(in: changed.line)
     }
 
     /// The text view that every field of the surface is lent in turn. One is kept rather than one made for
@@ -421,13 +452,16 @@ extension Surface {
     func paintEditor(_ painter: Painter) {
         guard let editor, editor.isFieldEditor, let host = editor.host else { return }
         let (line, selected) = (editor.line, editor.selectedRange())
-        let start = line.minX - (editor.enclosingScrollView?.documentVisibleRect.minX ?? 0)
+        let start = host.box.minX - (editor.enclosingScrollView?.documentVisibleRect.minX ?? 0)
         // In a text that is read from the right the end of the selection lies before its start.
         // shortcut: one that takes in text of both directions is drawn as one piece.
         let ends = [selected.location, NSMaxRange(selected)].map { painter.place(of: $0, in: editor.string) }
         let before = min(ends[0], ends[1])
         let wide = selected.length > 0 ? abs(ends[1] - ends[0]) : painter.theme[.lineThin]
-        painter.clipped(to: line.intersection(host.shows)) {
+        // The cursor of a text at the end of its box stands behind it.
+        let room = CGRect(
+            x: line.minX, y: line.minY, width: max(line.maxX, host.box.maxX) - line.minX, height: line.height)
+        painter.clipped(to: room.intersection(host.shows)) {
             painter.fill(
                 CGRect(x: start + before, y: line.minY, width: wide, height: line.height),
                 selected.length > 0 ? .tint : .ink)

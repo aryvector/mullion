@@ -23,6 +23,7 @@ public struct NumberField: BuiltIn {
     let range: ClosedRange<Double>?
     let step: Double
     let digits: Int
+    let align: Align
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
     let refused: Value<Bool>?
@@ -35,14 +36,16 @@ public struct NumberField: BuiltIn {
     ///   - range: the numbers it takes. Nil takes any.
     ///   - step: what one arrow key or a short drag changes.
     ///   - digits: how many digits are shown after the decimal sign.
+    ///   - align: where the number stands in its box: `.end` puts it before the unit, so that those of several fields one
+    ///     over the other line up.
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first number sets all.
     ///   - enabled: while it reads false the field is off.
     ///   - refused: set by the field: true while it shows something that it does not take, and the value is still the
     ///     one before. A button that uses the value is off then: `when: refused.map { !$0 }`.
     public init(
         _ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "",
-        range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, mixed: Reading<Bool>? = nil,
-        when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil
+        range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start,
+        mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil
     ) {
         self.label = label
         self.number = number
@@ -51,6 +54,7 @@ public struct NumberField: BuiltIn {
         self.range = range
         self.step = step
         self.digits = digits
+        self.align = align
         self.mixed = mixed
         self.enabled = enabled
         self.refused = refused
@@ -65,6 +69,7 @@ public struct NumberField: BuiltIn {
 
     private let field: NumberField
     override var showsLabel: Bool { field.showsLabel }
+    override var align: Align { field.align }
     /// A press that may become a drag: the number and the place it started from, whether it moved, and what it
     /// changed, which escape puts back.
     private var drag: (from: Double, at: Double, moved: Bool, changes: History.Recording)?

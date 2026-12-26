@@ -34,6 +34,7 @@ public struct TextField: BuiltIn {
     var showsLabel = true
     let text: Value<String>
     let placeholder: String
+    let align: Align
     let commit: Commit
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
@@ -43,17 +44,19 @@ public struct TextField: BuiltIn {
     /// - Parameters:
     ///   - label: looked up in the app's strings table, shown over the field and spoken as its name.
     ///   - placeholder: shown in the empty field.
+    ///   - align: where the text stands in its box: `.end` for a time or another figure, as numbers stand.
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and what is typed sets all.
     ///   - enabled: while it reads false the field is off.
     ///   - check: what is wrong with the text and how to fix it, or nil when nothing is.
     public init(
-        _ label: String, text: Value<String>, placeholder: String = "", commit: Commit = .everyKey,
-        mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil,
+        _ label: String, text: Value<String>, placeholder: String = "", align: Align = .start,
+        commit: Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil,
         check: (@MainActor (String) -> String?)? = nil
     ) {
         self.label = label
         self.text = text
         self.placeholder = placeholder
+        self.align = align
         self.commit = commit
         self.mixed = mixed
         self.enabled = enabled
@@ -68,6 +71,7 @@ public struct TextField: BuiltIn {
 
     private let field: TextField
     override var showsLabel: Bool { field.showsLabel }
+    override var align: Align { field.align }
 
     init(_ field: TextField) {
         self.field = field

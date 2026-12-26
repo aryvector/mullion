@@ -42,8 +42,8 @@ extension RowsNode {
         return true
     }
 
-    // shortcut: the rows do not scroll under a drag that reaches an edge: the wheel scrolls them meanwhile. Rows are
-    // dragged inside their own window: give the drag to the system when a panel that floats has to take them.
+    // shortcut: rows are dragged inside their own window: give the drag to the system when a panel that floats has to take
+    // them.
     func dragRows(to point: CGPoint) {
         guard var drag, let surface, pitch > 0 else { return }
         let spot = onSurface(point)
@@ -58,7 +58,7 @@ extension RowsNode {
         if !isInside, isFar, !picked.rows.isEmpty, let held = picked.held {
             let places = carriedRows ?? held(picked.rows)
             carriedRows = places
-            isTaken = surface.carry(.rows(places, of: name), to: spot)
+            isTaken = surface.carry(.rows(places, of: name), to: spot, scrolls: false)
         } else {
             surface.callOffCarry()
         }
@@ -69,12 +69,20 @@ extension RowsNode {
         drag.gap = isTaken ? nil : source.moves?.gap(picked.rows, min(max(wanted, 0), count), 0)
         self.drag = drag
         showDrop()
+        // Its own rows scroll under the drag where they can be moved, and so does what the drag is over. Rows that can only
+        // be taken out stand still until they are.
+        guard source.moves != nil || surface.carried != nil else { return }
+        surface.dragIsAt(spot, own: isTaken || source.moves == nil ? nil : self) { [weak self] in
+            guard let self, self.drag != nil else { return }
+            dragRows(to: surface.local(spot, in: self))
+        }
     }
 
     func dropRows() {
         let gap = drag?.gap
         carryAnew()
         (drag, carriedRows) = (nil, nil)
+        surface?.atEdge = nil
         showDrop()
         if let place = pressedOne {
             pressedOne = nil
@@ -94,6 +102,7 @@ extension RowsNode {
     func callOffDrag() -> Bool {
         let wasDragged = drag?.gap != nil || surface?.carried != nil
         (drag, pressedOne, carriedRows) = (nil, nil, nil)
+        surface?.atEdge = nil
         surface?.callOffCarry()
         showDrop()
         return wasDragged

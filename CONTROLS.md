@@ -217,7 +217,7 @@ window frame ("Title bar", below). What a user must know:
 - **How the set is made:** stroke paths written in Swift on a 14-point grid. No SF Symbols, no picture files, no
   SVG reading.
 - **The set:** fold arrow (open and closed), tick, dash, close, minimise, zoom, search, clear, more, add, remove, layout, note mark,
-  warning mark, problem mark, play, step back, step forward, stop, record, lock, hide, mute, folder, file. An app that needs more draws them
+  warning mark, problem mark, play, step back, step forward, stop, record, lock, hide, mute, folder, file, loop. An app that needs more draws them
   with the painter in the same way.
 - **Spoken:** nothing when it sits beside its name. A name of its own when it stands alone.
 </details>
@@ -276,7 +276,9 @@ window frame ("Title bar", below). What a user must know:
 
 - **Use it for** a setting that is on or off and takes effect at once, in a bar: snap, loop, mute.
 - **Properties:** a name and an `on` *value*, or a command id.
-- **States:** off, on (a tick before the name, and the accent colour), each with pointer over, pressed, focus.
+- **States:** off, on (a tick before the name, and the accent colour), each with pointer over, pressed, focus. As an
+  icon alone: on, the box is filled with `color.solid`, as the active tool of a strip is. The name is spoken and stands in
+  the tooltip.
 - **Keys:** space or return flips it.
 - **Spoken:** "snap, toggle button, on".
 </details>
@@ -418,7 +420,8 @@ window frame ("Title bar", below). What a user must know:
 
 - **Use it for** a number, with or without a unit. It is three ways in one control, so a new user and an expert
   each have theirs.
-- **Properties:** `label`; `number` *value*; `unit`; `range`; `step`; `digits` after the point.
+- **Properties:** `label`; `number` *value*; `unit`; `range`; `step`; `digits` after the point; `align`: `.end` puts the
+  number before the unit, at rest and while it is typed in.
 - **Ways to set it:**
   1. Type a number and press return. Simple sums work: `30+12`, `1920/2`.
   2. Up and down arrows change it by one step. With shift: ten steps. With option: a tenth of a step.
@@ -547,12 +550,14 @@ True of all three:
 - **Look of a selected row:** filled with `color.solid` and bold while the collection has focus; `color.tint` with
   accent text while it does not.
 - **Typing jumps** to the first row that starts with what was typed, only where the app turned on `typeToJump`.
-  It is off by default, so letter keys reach the window's commands.
+  It is off by default, so letter keys reach the window's commands. As built: it takes plain letters alone, and space within
+  a name. A key with ⌥, ⌃ or ⌘ and every other key go on to the commands.
 - **Right-click** opens the menu for the selected rows, or for the row under the pointer.
   As built: asked for by the keyboard, it is the menu for the selected rows; with none selected, for the row the
   keyboard is on, which is then selected, or for no row. Where there is no menu, nothing is selected.
 - **Dragging rows** to reorder or move them is on when the app allows it. The same is offered as "move up" and
-  "move down" commands.
+  "move down" commands. As built: rows that are dragged to an edge and rest there scroll the list a row at a time, until
+  the drag moves on or there is no more. So does whatever is dragged over a list or a scrolled area.
 - **Empty:** an empty state (see Messages), never a blank box.
 
 <details>
@@ -640,7 +645,8 @@ True of all three:
 - **As built:** a stack folds as one, and a tab that is brought to its front opens it.
 - **As built:** a panel dropped onto a stack comes to its front. The drop is a new act, not an
   undo, and the panel just dropped is the one being worked with.
-- **As built:** a value of the app's names the tab in front, both ways (`Tabs(front:)`). Set, it moves no keyboard.
+- **As built:** a value of the app's names the tab in front, both ways (`Tabs(front:)`). Set, it moves no keyboard. The value is empty while none of the panels shows, and
+  so while the stack is folded: the app then brings any of them back by its name, also the one that was in front.
 </details>
 
 <details>

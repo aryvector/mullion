@@ -20,7 +20,8 @@ List(rows, selected: row, named: "Sections") { Text($0, verbatim: true) }
 - A button that shows only an icon: its name, as in `Button("Close", style: .bare, icon: .close)`.
 
 **A label for a slider, a meter, a choice or a key field.** These say their name but do not draw it. `labelled()`
-draws the name before the control, and `labelled(above: true)` draws it above. The drawn name is not spoken, so a
+draws the name before the control, and `labelled(above: true)` draws it above. On a field or a select, which draw their
+label over the box, it moves the label before the box. The drawn name is not spoken, so a
 screen reader says it once. If you put a `Text` of the same name beside the control, it is heard twice.
 
 **Units in words.** Give a number field `unitSpoken:` ("points" for "pt") and a meter `speaks:` ("minus 6 decibels"
@@ -141,7 +142,7 @@ A screen reader says the name of every part here once. The icon in the "Close" b
 
 ## Types on this page
 
-`labelled(above:)` on `Slider`, `Meter`, `Choice` and `KeyField`; `App.mistake(_:)`; `ReaderItem`, described in
+`labelled(above:)` on `Slider`, `Meter`, `Choice`, `KeyField`, the fields and `Select`; `App.mistake(_:)`; `ReaderItem`, described in
 [Your own part](custom-parts.md#readeritem).
 
 ## Cost

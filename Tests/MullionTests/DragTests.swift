@@ -120,6 +120,53 @@ struct Track: CustomPart {
         #expect(surface.carried == nil && hint.shown.line != "At 60.")
     }
 
+    // The same for what is dragged over any area that scrolls, along its own axis: the part under the point is asked again
+    // once others stand there.
+    @Test(arguments: [Axis.down, .across], [false, true]) func anAreaScrollsUnderWhatIsDraggedToItsEdge(
+        axis: Axis, mirrored: Bool
+    ) throws {
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 200))
+        surface.mirrored = mirrored
+        let wide = axis == .across
+        let root = Column {
+            Scroll(axis) {
+                if wide {
+                    Row(gap: .space0) { for _ in 0..<5 { Track(log: log) } }
+                } else {
+                    Column(gap: .space0) { for _ in 0..<5 { Track(log: log) } }
+                }
+            }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let area = try #require(find(ScrollNode.self, in: root))
+        func beat() throws { surface.beats.fireNow(try #require(surface.atEdge?.next)) }
+        let box = area.frame
+        let far = mirrored ? box.minX + 3 : box.maxX - 3
+        let near = mirrored ? box.maxX - 3 : box.minX + 3
+        let (end, start) =
+            wide
+            ? (CGPoint(x: far, y: box.midY), CGPoint(x: near, y: box.midY))
+            : (CGPoint(x: box.midX, y: box.maxY - 3), CGPoint(x: box.midX, y: box.minY + 3))
+        surface.carry(.part("tile"), to: CGPoint(x: box.midX, y: box.midY))
+        #expect(surface.atEdge == nil)
+        surface.carry(.part("tile"), to: start)
+        #expect(surface.atEdge == nil, "there is nothing before the start")
+        surface.carry(.part("tile"), to: end)
+        #expect(area.offset == 0)
+        let asked = log.asked.count
+        try beat()
+        #expect(area.offset == pitch && log.asked.count > asked && surface.carried != nil)
+        for _ in 0..<60 where surface.atEdge != nil { try beat() }
+        #expect(surface.atEdge == nil && area.offset > pitch)
+        let last = area.offset
+        surface.carry(.part("tile"), to: start)
+        try beat()
+        #expect(area.offset == last - pitch)
+        surface.callOffCarry()
+        #expect(surface.atEdge == nil)
+    }
+
     @Test func escapeAndGoingBackCallTheDropOff() throws {
         let (surface, _, track) = try show(letters(Value([])), Track(log: log))
         let over = CGPoint(x: track.x + 30, y: track.y + 40)

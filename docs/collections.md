@@ -212,7 +212,7 @@ With `reorder: true` the user moves rows by dragging them, or moves the selected
 - A drag that starts on one of several selected rows moves them all, in their order.
 - A table moves rows only while it shows the list's own order (`sortedBy` nil).
 - A tree moves a row among the rows beside it, inside the same parent.
-- A list does not scroll by itself under a row dragged to its edge. The wheel scrolls it meanwhile.
+- A row that is dragged to the edge of its list and rests there scrolls the list a row at a time.
 
 ### Drops
 

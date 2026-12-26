@@ -786,6 +786,39 @@ struct Worked: CustomPart {
     }
 
     // What Mullion draws over the box, as a menu, lies over the view; a press there is the surface's own.
+    // SPEC 11, "Hosted": "With `lifts` something is dragged out of the view, onto a part that takes it."
+    @Test func somethingIsDraggedOutOfAHostedView() throws {
+        let log = TrackLog()
+        let view = NSView()
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 200))
+        let root = Row(gap: .space0) {
+            Hosted("viewer", view: view) { $0.x < 80 ? "source" : nil }.width(.fixed(100)).height(.fixed(60))
+            Track(log: log)
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let track = try #require(root.children.last).frame
+        let (from, over) = (CGPoint(x: 20, y: track.midY), CGPoint(x: track.minX + 30, y: track.midY))
+        #expect(surface.hitTest(from) === surface, "the press is the part's, not the view's")
+        surface.pointerDown(at: from)
+        surface.pointerDragged(to: CGPoint(x: from.x + 1, y: from.y))
+        #expect(surface.carried == nil)
+        surface.pointerDragged(to: over)
+        #expect(log.asked.last?.what == .part("source"))
+        surface.pointerUp(at: over)
+        #expect(log.told.count == 1 && log.told.first?.hasPrefix("dropped 30") == true && surface.carried == nil)
+        // Escape calls it off, and where nothing is there to take nothing is dragged.
+        surface.pointerDown(at: from)
+        surface.pointerDragged(to: over)
+        #expect(surface.keyPressed(.escape) && surface.carried == nil)
+        surface.pointerUp(at: over)
+        surface.pointerDown(at: CGPoint(x: 90, y: from.y))
+        surface.pointerDragged(to: over)
+        #expect(surface.carried == nil)
+        surface.pointerUp(at: over)
+        #expect(log.told.count == 2 && log.told.last == "left")
+    }
+
     @Test func aMenuLiesOverAHostedView() throws {
         let view = NSView()
         let (surface, window) = shown(view)
@@ -1291,5 +1324,48 @@ struct Worked: CustomPart {
         surface.drawNow()
         #expect(surface.toldNow?.line == "plays the track again")
         #expect(surface.tip?.told.line == "plays the track again")
+    }
+
+    struct Pointed: CustomPart {
+        let told: Value<[CGPoint?]>
+
+        func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 100, height: 40) }
+        func draw(_ painter: Painter, in size: CGSize) {}
+        func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme) { told.value.append(point) }
+        func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "track") }
+    }
+
+    // SPEC 11: "What it shows only under the pointer goes when the pointer does: the part is told each point the pointer
+    // rests on or passes, and once that it left", also where the part itself went from under it.
+    @Test func aPartIsToldWhereThePointerIsAndThatItLeft() throws {
+        let (told, shows) = (Value<[CGPoint?]>([]), Value(true))
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 200))
+        surface.show(
+            Column {
+                Switcher(shows) { shows in if shows { Pointed(told: told) } }
+                Button("b") {}
+            })
+        surface.drawNow()
+        func moves(_ work: () -> Void) -> [CGPoint?] {
+            told.value = []
+            work()
+            surface.drawNow()
+            return told.value
+        }
+        let (one, two) = (CGPoint(x: 10, y: 10), CGPoint(x: 30, y: 20))
+        #expect(moves { surface.pointerMoved(to: one) } == [one])
+        #expect(moves { surface.pointerMoved(to: two) } == [two])
+        // Out of the window, onto another control, and beside every control: once each.
+        #expect(moves { surface.pointerMoved(to: nil) } == [nil])
+        #expect(moves { surface.pointerMoved(to: nil) } == [])
+        for away in [CGPoint(x: 10, y: 60), CGPoint(x: 290, y: 190)] {
+            surface.pointerMoved(to: one)
+            #expect(moves { surface.pointerMoved(to: away) } == [nil])
+            #expect(moves { surface.pointerMoved(to: away) } == [])
+        }
+        // The part goes while the pointer rests on it.
+        surface.pointerMoved(to: one)
+        #expect(moves { shows.value = false } == [nil])
+        #expect(moves { surface.pointerMoved(to: two) } == [])
     }
 }

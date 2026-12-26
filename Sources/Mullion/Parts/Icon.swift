@@ -76,6 +76,8 @@ public struct Icon: BuiltIn {
         case folder
         /// A file.
         case file
+        /// Loop: play again from the start.
+        case loop
     }
 
     let name: Name

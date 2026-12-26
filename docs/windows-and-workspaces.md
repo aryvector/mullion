@@ -80,17 +80,16 @@ The arrow at the start folds the stack as one, and so does space. A tab that is 
 let shown = Value("stage", undo: false)
 Tabs(front: shown) {
     Panel("stage") { Text("the picture") }
-    Panel("motion", folded: folded) { Text("the curves") }
+    Panel("motion") { Text("the curves") }
 }
 // in a command:
 shown.value = "motion"
-folded.value = false
 ```
 
-A tab that comes to the front opens the stack if it was folded, and shows again if it was hidden. The one that is in front
-already opens by its own `folded` value, as in the last line. The keyboard stays where it is; to move it, see
-[`takesKeyboard(when:)`](controls.md#takeskeyboardwhen). The value is empty while the user has hidden all of the panels or
-put something else in front of them. A panel that floats shows too: the value may name it. In a workspace whose arrangement was kept, the value starts with the
+A tab that comes to the front opens the stack if it was folded, and shows again if it was hidden. The keyboard stays where it is;
+to move it, see [`takesKeyboard(when:)`](controls.md#takeskeyboardwhen). The value is empty while none of the panels shows: while
+the stack is folded, or the user has hidden all of them or put something else in front of them. So setting it always brings the
+panel back, also the one that was in front. A panel that floats shows too: the value may name it. In a workspace whose arrangement was kept, the value starts with the
 tab that was in front last time.
 
 A screen reader says "stage, tab, 1 of 2, selected".

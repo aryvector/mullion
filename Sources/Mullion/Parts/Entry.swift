@@ -82,6 +82,8 @@ import CoreGraphics
 
     /// False for a field whose label is spoken and not drawn.
     var showsLabel: Bool { true }
+    /// Where the text stands in its box.
+    var align: Align { .start }
 
     /// What stands at the end of the box after the text, such as a unit.
     var suffix: String { "" }
@@ -516,7 +518,10 @@ import CoreGraphics
         // A placeholder is slanted as well as muted, so that colour is not its only sign (spec section 13).
         func drawOwnLine(at corner: CGPoint) {
             guard let own = ownLine else { return }
-            painter.text(fitted(own.text, to: own.room, painter), at: corner, own.ink, italic: own.isPlaceholder)
+            let shown = fitted(own.text, to: own.room, painter)
+            let free = align == .start || hasLines ? 0 : own.room - painter.width(of: shown)
+            let at = CGPoint(x: corner.x + align.before(max(free, 0)), y: corner.y)
+            painter.text(shown, at: at, own.ink, italic: own.isPlaceholder)
         }
         if hasLines {
             // An empty area shows the placeholder on its first line.

@@ -40,6 +40,8 @@ public struct ColorField: BuiltIn {
     }
 
     let label: String
+    /// False where `labelled()` draws the label beside the field.
+    var showsLabel = true
     let color: Value<Pick>
     let tokens: [Token<Color>]
     let mixed: Reading<Bool>?
@@ -73,6 +75,7 @@ public struct ColorField: BuiltIn {
 
 @MainActor final class ColorFieldNode: EntryNode {
     private let field: ColorField
+    override var showsLabel: Bool { field.showsLabel }
     private var menu: MenuNode?
 
     init(_ field: ColorField) {
