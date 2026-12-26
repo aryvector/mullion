@@ -98,6 +98,7 @@ enum Pointer: Equatable {
             if let surface, surface !== oldValue {
                 joined()
                 askForKeyboard()
+                askForMenu()
             }
             if surface == nil, let oldValue { oldValue.partLeft(self) }
         }
@@ -141,6 +142,9 @@ enum Pointer: Equatable {
 
     /// What a screen reader is told is here, boxes counted from this node's corner.
     var items: [Item] { [] }
+
+    /// True for a part that has nothing to show now: the line it stands in leaves no gap for it.
+    var isAbsent: Bool { false }
 
     /// True for a part whose own items speak for everything inside it: the rows of a collection.
     var speaksAlone: Bool { false }
@@ -234,6 +238,21 @@ enum Pointer: Equatable {
         surface.asksForKeyboard = self
         surface.needsLayout = true
     }
+
+    /// True asks for the part's menu (`Part.opensMenu`). Set back once it is open.
+    var menuAskedByValue: Value<Bool>?
+
+    final func askForMenu() {
+        guard let surface, menuAskedByValue?.value == true else { return }
+        if let other = surface.asksForMenu, other !== self { other.menuAskedByValue?.value = false }
+        surface.asksForMenu = self
+        surface.needsLayout = true
+    }
+
+    /// True for a part with a menu that a value can open: a button's or a select's own, or the one the app gave it.
+    var hasMenu: Bool { contextMenu != nil }
+    /// Opens it, unless the part is off.
+    func openMenu() { _ = menu(at: keySpot, byKey: true) }
 
     /// What letting go here will do. Nil where it takes nothing, and the part around it is asked.
     func dropHint(_ drop: Drop) -> String? { dropping?.hint(drop.what) }

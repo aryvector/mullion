@@ -113,6 +113,12 @@ public struct Rule: BuiltIn {
     /// True for a line that draws nothing outside its box: a cell of a table.
     var cuts = false
 
+    /// True for a line whose parts come and go by a value (`Switcher`): while it has none, it is not there for the line
+    /// around it.
+    var leavesNoGap = false
+
+    override var isAbsent: Bool { leavesNoGap && children.isEmpty }
+
     override var clips: Bool { cuts }
 
     enum Edge {
@@ -163,6 +169,9 @@ public struct Rule: BuiltIn {
     /// Only a measure changes what they ask for.
     private var shared: (room: Double, lengths: [Double])?
 
+    /// How many gaps there are between its parts.
+    private var gaps: Int { max(children.reduce(0) { $0 + ($1.isAbsent ? 0 : 1) } - 1, 0) }
+
     private func needed(_ child: Node) -> Double {
         child.held[axis].fills ? child.request.least[axis] : child.request.wanted[axis]
     }
@@ -170,7 +179,7 @@ public struct Rule: BuiltIn {
     override func ask(_ pass: LayoutPass) -> Request {
         (needs, shared) = (0, nil)
         var request = Request()
-        let between = pass.theme[gap] * Double(max(children.count - 1, 0))
+        let between = pass.theme[gap] * Double(gaps)
         let inner = pass.room - 2 * pass.theme[pad.width]
         func count(_ child: Node, room: Double) {
             pass.room = room
@@ -229,7 +238,7 @@ public struct Rule: BuiltIn {
     override func arrange(_ pass: LayoutPass) {
         let inner = frame.drawnIn(by: pass.theme[pad.width], pass.theme[pad.height])
         let between = pass.theme[gap]
-        let room = inner.size[axis] - between * Double(max(children.count - 1, 0))
+        let room = inner.size[axis] - between * Double(gaps)
         let lengths = shared.flatMap { $0.room == room ? $0.lengths : nil } ?? share(room, pass)
         shared = (room, lengths)
         var along = 0.0
@@ -245,7 +254,7 @@ public struct Rule: BuiltIn {
             box.size[axis.other] = across
             box.origin = axis == .across ? CGPoint(x: along, y: aside) : CGPoint(x: aside, y: along)
             child.place(in: box.laid(in: inner, mirrored: pass.mirrored), pass)
-            along += length + between
+            along += length + (child.isAbsent ? 0 : between)
         }
     }
 
@@ -256,7 +265,7 @@ public struct Rule: BuiltIn {
     override func narrowest(_ theme: Theme) -> Double {
         guard [.hug, .fill].contains(held.width) else { return super.narrowest(theme) }
         let parts = children.map { $0.narrowest(theme) }
-        let between = theme[gap] * Double(max(parts.count - 1, 0))
+        let between = theme[gap] * Double(gaps)
         let least = axis == .across ? parts.reduce(between, +) : parts.max() ?? 0
         return max(least + 2 * theme[pad.width], smallest.width ?? 0)
     }

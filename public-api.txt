@@ -275,6 +275,7 @@ Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
 Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part
 Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
 Part.onChange(of:_:): @MainActor func onChange<T>(of value: Reading<T>, _ act: @escaping @MainActor @Sendable (T) -> Void) -> any Part
+Part.opensMenu(when:): @MainActor func opensMenu(when value: Value<Bool>) -> any Part
 Part.padding(_:): @MainActor func padding(_ space: Token<Double>) -> any Part
 Part.smallest(width:height:): @MainActor func smallest(width: Double? = nil, height: Double? = nil) -> any Part
 Part.takesDrops(hint:drop:): @MainActor func takesDrops(hint: @escaping @MainActor @Sendable (Dragged) -> String?, drop: @escaping @MainActor @Sendable (Dragged) -> Void) -> any Part
@@ -343,6 +344,8 @@ Stack.init(_:): @MainActor init(@Parts _ parts: () -> [any Part])
 Stack: @MainActor struct Stack
 Switch.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
 Switch: @MainActor struct Switch
+Switcher.init(_:_:): @MainActor init(_ value: Reading<T>, @Parts _ parts: @escaping @MainActor @Sendable (T) -> [any Part])
+Switcher: @MainActor struct Switcher<T> where T : Equatable
 Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
 Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
 Table: @MainActor struct Table<T> where T : Equatable
@@ -352,7 +355,7 @@ TableSort.ascending: var ascending: Bool
 TableSort.column: var column: String
 TableSort.init(_:ascending:): init(_ column: String, ascending: Bool = true)
 TableSort: struct TableSort
-Tabs.init(_:): @MainActor init(@Parts _ panels: () -> [any Part])
+Tabs.init(front:_:): @MainActor init(front: Value<String>? = nil, @Parts _ panels: () -> [any Part])
 Tabs: @MainActor struct Tabs
 Text.Cut.end: case end
 Text.Cut.middle: case middle

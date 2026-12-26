@@ -34,8 +34,7 @@
     }
 
     /// `tell` runs after each change, until the watch that is handed back is let go of.
-    // shortcut: of `package` access, for the demo; an app has no way yet to act when a value changes, other
-    // than a button or a command. It becomes public with the first app that needs it.
+    // Of `package` access, for the demo: an app acts on a change with `Part.onChange`.
     package func watch(_ tell: @escaping @MainActor () -> Void) -> Watch {
         let key = watchers.add { tell() }
         return Watch { [weak self] in self?.watchers.remove(key) }

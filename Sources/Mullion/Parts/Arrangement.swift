@@ -110,6 +110,13 @@ struct Arrangement: Equatable, Sendable {
         if isFolded { folded.formUnion(stack) } else { folded.subtract(stack) }
     }
 
+    /// The panel that is seen of the stack a panel is in: the one in front, or the first of those that show.
+    func seen(besides id: String) -> String? {
+        guard let stack = root?.stack(of: id) else { return nil }
+        let shown = stack.tabs.filter(shows)
+        return stack.inFront.flatMap { shown.contains($0) ? $0 : nil } ?? shown.first
+    }
+
     /// Brings a tab to the front of its stack, which opens with it where it was folded.
     mutating func bringToFront(_ id: String) {
         root = root?.changing(id) { $0.front = id }
@@ -188,9 +195,12 @@ extension Arrangement.Spot {
     }
 
     /// The panels stacked with a panel, itself among them.
-    func neighbours(of id: String) -> [String] {
-        if isStack { return tabs.contains(id) ? tabs : [] }
-        return areas.lazy.map { $0.neighbours(of: id) }.first { !$0.isEmpty } ?? []
+    func neighbours(of id: String) -> [String] { stack(of: id)?.tabs ?? [] }
+
+    /// The stack that holds a panel.
+    func stack(of id: String) -> Self? {
+        if isStack { return tabs.contains(id) ? self : nil }
+        return areas.lazy.compactMap { $0.stack(of: id) }.first
     }
 
     /// The tab in front: the one named, or the first.

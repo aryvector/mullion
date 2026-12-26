@@ -31,6 +31,7 @@ the next. `Field` is a [part of the app's own](#a-part-of-your-own-made-of-parts
 | `Area(_:share:smallest:folds:_:)` | One area of a split. |
 | `Stack(_:)` | Parts on top of each other, the first at the back, for an overlay on a picture. |
 | `Scroll(_:_:)` | Shows part of something bigger, with scroll bars drawn in the theme. |
+| `Switcher(_:_:)` | Shows other parts for each state of a value. |
 | `Spacer()` | Takes the free room. `Row { a; Spacer(); b }` pushes `b` to the far end. |
 | `Rule()` | A one-line divider in `color.line`: across a column, or upright between the parts of a row. |
 
@@ -136,6 +137,34 @@ part is never out of view.
 
 A list, a tree and a table scroll by themselves and need no `Scroll`. Inside one, the area also moves to show the row the
 arrow keys walk to.
+
+### Switcher
+
+The braces of the other parts are read once. A `Switcher` reads its braces again after each change of a value, and shows
+the parts they name now.
+
+```swift
+Panel("inspector") {
+    Switcher(kind) { kind in
+        switch kind {
+        case "clip": ClipFields()
+        case "title": TitleFields()
+        default: Text("nothing selected")
+        }
+    }
+}
+```
+
+`Switcher(_ value: Reading<T>, _ parts: (T) -> parts)`
+
+- Its parts stand under each other, as in a `Column`. With no parts it takes no room, and the column or row around it leaves no
+  gap for it: `Switcher(isWrong) { if $0 { Text("too long") } }`.
+- The parts of the state before are let go of. Keep in a value what is to be there when they come back: a text, a selection,
+  [the tab in front](windows-and-workspaces.md#tabs). The place of a scrolled area is lost.
+- A field that is typed in takes its text first, as when it loses the keyboard. The keyboard then goes to the title of the
+  panel around it.
+- Give it the kind of what is shown, `selected.map { $0.kind }`, and not the thing itself. Else all its parts are built again
+  for each thing.
 
 ### Spacer and Rule
 

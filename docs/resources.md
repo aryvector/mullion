@@ -84,6 +84,7 @@ Each public type also says its cost in a `Cost:` line of its documentation.
 | `Window` | One surface, and a small layer for each area something draws on. |
 | `Column`, `Row`, `Grid`, `Stack` | One node. A layout measures each part once and places it once. |
 | `Split`, `Area` | One node for each area and each line. A folded area holds no parts. |
+| `Switcher` | One node, and the parts that show. A change of its value builds the new ones; those of another state are gone. |
 | `Scroll` | One node and its content ([below](#scrolled-areas)). |
 | `Spacer`, `Rule` | One node; a rule is one filled box. |
 | `Value`, `Reading` | One small object, and one entry for each part that shows it. |

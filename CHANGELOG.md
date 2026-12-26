@@ -2,6 +2,15 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.3.0
+
+- New: `Switcher` shows other parts for each state of a value, and none of another state is built. With nothing to show it
+  takes no room and leaves no gap.
+- New: `Tabs(front:)` names the tab in front with a value: set it to bring a tab to the front.
+- New: `Part.opensMenu(when:)` opens the menu of a button, a select or a part from a command.
+- Fixed: a panel that floats out of tabs inside another part closes when that part goes. It was there twice when the part
+  came back.
+
 ## 0.2.0
 
 - New: any part takes what is dragged onto it, with `Part.takesDrops(hint:drop:)`: rows, something out of a custom part,

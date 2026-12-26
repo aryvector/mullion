@@ -263,6 +263,13 @@ public struct Button: BuiltIn {
         !isOff && !isRunning && ((key == button.key && button.command == nil) || (isMain && key == .return))
     }
 
+    override var hasMenu: Bool { button.menu != nil || super.hasMenu }
+
+    override func openMenu() {
+        guard button.menu != nil else { return super.openMenu() }
+        if !isOff { act() }
+    }
+
     override func act() {
         if let menu = button.menu {
             surface?.open(menu, at: onSurface(ringBox), for: self)

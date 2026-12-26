@@ -268,6 +268,17 @@ In a list, a tree or a table, a right click first selects the row under the poin
 the keyboard, the menu is for the selected rows. With none selected, it selects the row the keyboard is on, or is for no row.
 Where there is no menu, nothing opens and nothing is selected.
 
+**From a command.** `.opensMenu(when:)` opens a menu when a value becomes true, as for a key that opens "add an element":
+
+```swift
+let addsElement = Value(false, undo: false)
+Button("Add", icon: .add, menu: Menu(["add.text", "add.box"])).opensMenu(when: addsElement)
+```
+
+Set the value to true in the command; it goes back to false by itself. On any part, it opens the menu of the first button or
+select in it, or the part's own `.menu(_:)`. A part in a folded panel opens it once the panel is open. One that is off, or
+behind an open dialog, opens none.
+
 **In the menu.** The arrows move, right opens a submenu, left closes it, typing jumps, return runs and escape closes. A click
 outside closes it too, also one in another window of the app. Spoken: "menu, 5 items", then each item with its state and
 place.

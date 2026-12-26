@@ -42,4 +42,26 @@ extension Part {
             node.acting.append(value.watch { [weak node] in node?.askForKeyboard() })
         }
     }
+
+    /// The same part, whose menu opens when a value becomes true: the menu of the first button or select in it, or the
+    /// one it was given with `menu(_:)`. The value goes back to false by itself, so that it can ask again.
+    ///
+    /// ```swift
+    /// let addsElement = Value(false, undo: false)
+    /// Button("Add", icon: .add, menu: Menu(["add.text", "add.box"])).opensMenu(when: addsElement)
+    /// // in the command "add an element", with a key of its own:
+    /// addsElement.value = true
+    /// ```
+    ///
+    /// The menu opens where a press opens it, and has the keys while it is open. Then the keyboard is where it was, but
+    /// for a select, which keeps it. A value that is true already as the part appears counts too. A part that is off
+    /// opens no menu, nor does one behind an open dialog.
+    ///
+    /// Cost: nothing between changes.
+    public func opensMenu(when value: Value<Bool>) -> any Part {
+        Shaped(part: self) { node in
+            node.menuAskedByValue = value
+            node.acting.append(value.watch { [weak node] in node?.askForMenu() })
+        }
+    }
 }

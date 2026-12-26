@@ -59,7 +59,7 @@ For a set of tools of which one is active, use a [`ToolStrip`](controls.md#tool-
 
 ## Tabs
 
-`Tabs(_ panels)` puts panels in one area. Only the one in front shows and does work.
+`Tabs(front: Value<String>? = nil, _ panels)` puts panels in one area. Only the one in front shows and does work.
 
 ```swift
 Tabs {
@@ -73,6 +73,24 @@ click or the left and right keys change the tab in front. A tab is dragged out t
 longest are cut first and the one in front last; the whole name is in the tooltip.
 
 The arrow at the start folds the stack as one, and so does space. A tab that is brought to the front opens it again.
+
+`front` holds the id of the panel in front. Set it to bring a tab to the front, and read it to know which one is:
+
+```swift
+let shown = Value("stage", undo: false)
+Tabs(front: shown) {
+    Panel("stage") { Text("the picture") }
+    Panel("motion", folded: folded) { Text("the curves") }
+}
+// in a command:
+shown.value = "motion"
+folded.value = false
+```
+
+A tab that comes to the front opens the stack if it was folded, and shows again if it was hidden. The one that is in front
+already opens by its own `folded` value, as in the last line. The keyboard stays where it is; to move it, see
+[`takesKeyboard(when:)`](controls.md#takeskeyboardwhen). In a workspace whose arrangement was kept, the value starts with the
+tab that was in front last time.
 
 A screen reader says "stage, tab, 1 of 2, selected".
 

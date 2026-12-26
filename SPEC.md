@@ -110,6 +110,7 @@ Parts ask for a size, and the part around them gives each one a box. An app neve
 | `Split` | Areas with a line between them that the user drags. |
 | `Stack` | Parts on top of each other. |
 | `Scroll` | Shows a part of something bigger. |
+| `Switcher` | Shows other parts for each state of a value. |
 | `Spacer`, `Rule` | Takes the free room. Draws a dividing line. |
 
 On each axis a part has one of three wishes: `hug` its content, `fill` the free room, or a `fixed` size.
@@ -195,7 +196,7 @@ flowchart TD
 
 Users can fold, resize, move, stack, float and hide panels, by pointer or by keyboard. The layout menu lists every panel, so a
 hidden one can always be found, and it can reset the workspace. A panel that is folded, hidden or behind another tab does no
-work.
+work. The app can name the tab in front with a value.
 
 ## 9. Tokens and themes
 

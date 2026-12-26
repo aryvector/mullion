@@ -176,6 +176,9 @@ import AppKit
     var focusesByPress = false
     /// The part that a value of the app's asked the keyboard for, until the layout that places it.
     weak var asksForKeyboard: Node?
+    /// The part whose menu a value of the app's asked for (`Part.opensMenu`).
+    weak var asksForMenu: Node? { didSet { broughtForMenu = false } }
+    private var broughtForMenu = false
     /// The keys held at the last pointer event.
     var held: Key.Held = []
     /// The shape the pointer was last given.
@@ -302,9 +305,10 @@ import AppKit
         // drawn.
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
-            guard lays || toldStale || asksForKeyboard != nil else { break }
+            guard lays || toldStale || asksForKeyboard != nil || asksForMenu != nil else { break }
             if lays { layOut() }
             giveAskedKeyboard()
+            openAskedMenu()
             if toldStale { followWhatIsTold() }
         }
     }
@@ -319,6 +323,24 @@ import AppKit
         if let overlay, overlay.isModal, !asked.isInside(overlay) { return }
         func stop(in node: Node) -> Node? { node.takesFocus ? node : node.children.lazy.compactMap(stop).first }
         if let stop = stop(in: asked) { focus(stop) }
+    }
+
+    /// The menu that a value of the app's asked for (`Part.opensMenu`) opens: now its part has its place.
+    private func openAskedMenu() {
+        guard let asked = asksForMenu, !isStale, !placesStale else { return }
+        func owner(in node: Node) -> Node? {
+            node.hasMenu ? node : node.children.lazy.compactMap(owner).first
+        }
+        let found = asked.surface === self && overlay?.isModal != true ? owner(in: asked) : nil
+        // One that was scrolled out of sight comes back first, and the menu hangs at its new place.
+        if let found, !broughtForMenu {
+            broughtForMenu = true
+            found.revealAround(found.frame)
+            if placesStale { return }
+        }
+        asksForMenu = nil
+        asked.menuAskedByValue?.value = false
+        found?.openMenu()
     }
 
     /// Data, not look: how many layouts one frame runs where each asks for the next.

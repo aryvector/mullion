@@ -640,6 +640,7 @@ True of all three:
 - **As built:** a stack folds as one, and a tab that is brought to its front opens it.
 - **As built:** a panel dropped onto a stack comes to its front. The drop is a new act, not an
   undo, and the panel just dropped is the one being worked with.
+- **As built:** a value of the app's names the tab in front, both ways (`Tabs(front:)`). Set, it moves no keyboard.
 </details>
 
 <details>

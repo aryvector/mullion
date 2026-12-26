@@ -92,12 +92,28 @@ public struct Workspace: BuiltIn {
 /// `color.accent` under it. A click brings a tab to the front, left and right change it by keyboard, and a
 /// tab is dragged out to stand alone.
 ///
+/// `front` is the id of the panel in front. Set it to bring a tab to the front, from a command or as something is
+/// selected; it is set in turn when the user does:
+///
+/// ```swift
+/// let shown = Value("clip", undo: false)
+/// Tabs(front: shown) {
+///     Panel("clip") { ClipFields() }
+///     Panel("sound") { SoundFields() }
+/// }
+/// ```
+///
+/// A tab that is brought to the front opens the stack where it was folded, and shows again where it was hidden. The
+/// keyboard stays where it is. In a workspace whose arrangement was kept, the value starts as the kept one says.
+///
 /// Cost: the parts of the panel in front, and a name for each of the others.
 public struct Tabs: BuiltIn {
     let panels: [Panel]
+    let front: Value<String>?
 
-    /// The panels between the braces as tabs, the first in front.
-    public init(@Parts _ panels: () -> [any Part]) {
+    /// The panels between the braces as tabs. Without `front`, or where it names none of them, the first is in front.
+    public init(front: Value<String>? = nil, @Parts _ panels: () -> [any Part]) {
+        self.front = front
         self.panels = panels().compactMap { part in
             if let panel = part as? Panel { return panel }
             Mistake.found(Words.onlyPanels)

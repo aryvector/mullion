@@ -72,6 +72,15 @@ public struct Select: BuiltIn {
 
     override func act() { isOpen ? close() : open() }
 
+    override var hasMenu: Bool { true }
+
+    override func openMenu() {
+        guard !isOff, !isOpen else { return }
+        // Its menu closes with its focus.
+        surface?.focus(self)
+        open()
+    }
+
     override func key(_ key: Key) -> Bool {
         guard !isOff else { return false }
         if isOpen, let menu { return menu.key(key) }

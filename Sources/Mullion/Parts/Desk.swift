@@ -44,7 +44,16 @@ import CoreGraphics
         var beforeReset: Arrangement?
     }
 
+    /// A value of the app's that names the panel in front of a `Tabs`.
+    private struct Front {
+        let space: String
+        let ids: [String]
+        let value: Value<String>
+        var watch: Watch?
+    }
+
     private(set) var spaces: [Space]
+    private var fronts: [Front] = []
     let current: Value<String>
     private var following: Watch?
     weak var node: DeskNode?
@@ -63,6 +72,7 @@ import CoreGraphics
     private var floats: [String: (shown: Value<Bool>, watch: Watch, isOpen: Bool)] = [:]
 
     init(_ parts: [any Part], current: Value<String>?) {
+        var found: [Front] = []
         spaces = parts.compactMap { part in
             guard let space = part as? Workspace else {
                 Mistake.found(Words.onlyWorkspaces)
@@ -70,45 +80,59 @@ import CoreGraphics
             }
             var panels: [String: Panel] = [:]
             var start = Arrangement()
-            start.root = Self.spot(of: space.parts, into: &panels, &start)
+            var named: [(ids: [String], value: Value<String>)] = []
+            start.root = Self.spot(of: space.parts, into: &panels, &start, &named)
+            found += named.map { Front(space: space.name, ids: $0.ids, value: $0.value) }
             return Space(name: space.name, key: space.key, start: start, panels: panels, now: start)
         }
         self.current = current ?? Value(parts.lazy.compactMap { ($0 as? Workspace)?.name }.first ?? "", undo: false)
         following = self.current.watch { [weak self] in self?.switched() }
+        fronts = found
+        for index in fronts.indices {
+            fronts[index].watch = fronts[index].value.watch { [weak self] in self?.bringNamed(index) }
+        }
+        nameFronts()
     }
+
+    // The tabs of a part that is let go of stand in their stack again when they come back.
+    isolated deinit { for float in floats.values where float.isOpen { float.shown.value = false } }
 
     // MARK: The arrangement the app wrote
 
-    private static func spot(of parts: [any Part], into panels: inout [String: Panel], _ start: inout Arrangement)
-        -> Arrangement.Spot?
-    {
-        let spots = parts.compactMap { spot(of: $0, into: &panels, &start) }
+    private static func spot(
+        of parts: [any Part], into panels: inout [String: Panel], _ start: inout Arrangement,
+        _ fronts: inout [(ids: [String], value: Value<String>)]
+    ) -> Arrangement.Spot? {
+        let spots = parts.compactMap { spot(of: $0, into: &panels, &start, &fronts) }
         // Several parts with no split round them stand one over the other.
         return spots.count > 1 ? Arrangement.Spot(areas: spots, isAcross: false) : spots.first
     }
 
-    private static func spot(of part: any Part, into panels: inout [String: Panel], _ start: inout Arrangement)
-        -> Arrangement.Spot?
-    {
-        func stack(_ stacked: [Panel]) -> Arrangement.Spot? {
+    private static func spot(
+        of part: any Part, into panels: inout [String: Panel], _ start: inout Arrangement,
+        _ fronts: inout [(ids: [String], value: Value<String>)]
+    ) -> Arrangement.Spot? {
+        func stack(_ stacked: [Panel], front: Value<String>? = nil) -> Arrangement.Spot? {
             // An id that is written twice names one panel: the first.
             let new = stacked.filter { panels[$0.id] == nil }
             for panel in new {
                 panels[panel.id] = panel
             }
+            let first = new.first { $0.id == front?.value } ?? new.first
+            if let front, !new.isEmpty { fronts.append((new.map(\.id), front)) }
             // A stack starts as the panel in front says.
-            if new.first?.folded?.value == true { start.folded.formUnion(new.map(\.id)) }
+            if first?.folded?.value == true { start.folded.formUnion(new.map(\.id)) }
             if new.count < stacked.count { Mistake.found(Words.panelTwice) }
-            return new.isEmpty ? nil : Arrangement.Spot(tabs: new.map(\.id), front: new.first?.id)
+            return new.isEmpty ? nil : Arrangement.Spot(tabs: new.map(\.id), front: first?.id)
         }
         switch part {
         case let panel as Panel: return stack([panel])
-        case let tabs as Tabs: return stack(tabs.panels)
+        case let tabs as Tabs: return stack(tabs.panels, front: tabs.front)
         case let split as Split:
-            let areas = split.areas.compactMap { spot(of: $0, into: &panels, &start) }
+            let areas = split.areas.compactMap { spot(of: $0, into: &panels, &start, &fronts) }
             return areas.isEmpty ? nil : Arrangement.Spot(areas: areas, isAcross: split.axis == .across)
         case let area as Area:
-            guard var spot = spot(of: area.parts, into: &panels, &start) else { return nil }
+            guard var spot = spot(of: area.parts, into: &panels, &start, &fronts) else { return nil }
             // "With a share of 0 it starts folded": an area that may fold keeps a share of nothing.
             let share = area.share.isFinite && (area.share > 0 || (area.share == 0 && area.folds)) ? area.share : 1
             (spot.share, spot.smallest, spot.folds) = (share, area.smallest, area.folds)
@@ -223,6 +247,35 @@ import CoreGraphics
         }
     }
 
+    // MARK: The panel in front, as a value of the app's names it
+
+    /// The app set the value: that panel comes to the front of its stack, in its own workspace.
+    private func bringNamed(_ index: Int) {
+        let front = fronts[index]
+        let id = front.value.value
+        guard front.ids.contains(id), let place = spaces.firstIndex(where: { $0.name == front.space }) else { return }
+        // What the value says of itself, after a tab was brought to the front by the user, changes nothing.
+        guard spaces[place].now.seen(besides: id) != id else { return }
+        spaces[place].now.hidden.remove(id)
+        spaces[place].now.bringToFront(id)
+        spaces[place].now.open(id)
+        spaces[place].beforeReset = nil
+        keep()
+        guard place == self.place else { return }
+        node?.build()
+        settleFloats()
+    }
+
+    /// Each value names a panel that is in front. Where the user moved the tabs apart several are: it keeps the one it
+    /// names, or names the first.
+    private func nameFronts() {
+        for front in fronts {
+            guard let now = spaces.first(where: { $0.name == front.space })?.now else { continue }
+            func isSeen(_ id: String) -> Bool { front.ids.contains(id) && now.seen(besides: id) == id }
+            if !isSeen(front.value.value), let seen = front.ids.first(where: isSeen) { front.value.value = seen }
+        }
+    }
+
     // MARK: Reset, and the arrangements that are kept
 
     var canUndoReset: Bool { space?.beforeReset != nil }
@@ -322,6 +375,7 @@ import CoreGraphics
                 spaces[place].now = now
             }
         }
+        nameFronts()
         if let name = kept.current, names.contains(name) { current.value = name }
         // A workspace the file has no arrangement for says nothing of what another window keeps.
         bringSaved(of: names.filter { !saved(in: $0).isEmpty })
@@ -330,6 +384,7 @@ import CoreGraphics
     /// Writes the arrangement of each workspace. The lists of kept ones are written as the settings have them now,
     /// but those that `changed`: another window may have changed them since this one was opened.
     private func keep(_ changed: [String: [Saved]] = [:]) {
+        nameFronts()
         guard let store else { return }
         let filed = store.read().spaces
         var kept: [String: Kept] = [:]
