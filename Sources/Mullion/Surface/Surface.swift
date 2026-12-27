@@ -231,6 +231,8 @@ import AppKit
     package override var isFlipped: Bool { true }
     package override var acceptsFirstResponder: Bool { true }
     package override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    // It moves the window itself, where a part says so: left to the system, a drag on a tab in the title bar would too.
+    package override var mouseDownCanMoveWindow: Bool { false }
 
     /// Pixels for one point, for a surface that stands in no window: a block.
     func setScale(_ new: Double) {
@@ -482,7 +484,6 @@ import AppKit
 
     package override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        wear(look.theme)
         responder = window?.observe(\.firstResponder) { [weak self] window, _ in
             // The window's first responder is changed on the main thread.
             MainActor.assumeIsolated { self?.responderChanged(window.firstResponder) }
@@ -566,7 +567,18 @@ import AppKit
     private func wear(_ theme: Theme) {
         // On the view's own layer, under everything: a hosted view lies between it and the grid.
         layer?.backgroundColor = theme[.bg].cgColor
-        guard let window else { return }
+        if let window { dress(window, theme) }
+    }
+
+    /// Makes this the content of a window, which wears the theme before: a window whose colour is set while its content
+    /// moves in puts the content over its title bar, and its buttons are hidden and take no press (measured on macOS 27).
+    func fill(_ window: NSWindow) {
+        layer?.backgroundColor = look.theme[.bg].cgColor
+        dress(window, look.theme)
+        window.contentView = self
+    }
+
+    private func dress(_ window: NSWindow, _ theme: Theme) {
         window.backgroundColor = NSColor(cgColor: theme[.bg].cgColor)
         let name: NSAppearance.Name = theme.scheme == .dark ? .darkAqua : .aqua
         // Measured: setting an appearance costs main-thread time even when it is the one already worn.

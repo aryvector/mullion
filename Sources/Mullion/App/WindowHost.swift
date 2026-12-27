@@ -95,7 +95,7 @@ import AppKit
         // (spec section 23): it takes no Space of the screen.
         window.collectionBehavior.insert(
             driven ? .fullScreenNone : described.kind == .main ? .fullScreenPrimary : .fullScreenAuxiliary)
-        window.contentView = surface
+        surface.fill(window)
         window.delegate = self
         let buttons = [
             FrameButtonNode(.minimise, when: canMinimise), FrameButtonNode(.zoom),

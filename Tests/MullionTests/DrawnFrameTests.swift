@@ -56,6 +56,41 @@ private let themes = ["dark", "light", "dark-contrast", "light-contrast"]
         return [color.red, color.green, color.blue, color.alpha].map { UInt8(($0 * 255).rounded()) }
     }
 
+    // CONTROLS, "Title bar": "the system's window buttons" are the first in it. The content reaches under them, and never
+    // over them: a press on one is the button's. Also after the window wore another theme, or a drawn frame.
+    @Test(arguments: [Window.Kind.main, .tool], [true, false])
+    func nothingLiesOverTheSystemsButtons(kind: Window.Kind, driven: Bool) throws {
+        look.choose(.pinned("dark"))
+        let host = host(Window("w", width: 400, height: 300, kind: kind) { Text("in the window") }, driven: driven)
+        func under() throws -> [Bool] {
+            let whole = try #require(host.surface.superview)
+            let kinds: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+            return try kinds.map {
+                let button = try #require(host.window.standardWindowButton($0))
+                let middle = button.convert(CGPoint(x: button.bounds.midX, y: button.bounds.midY), to: whole.superview)
+                return whole.hitTest(middle)?.isDescendant(of: button) == true
+            }
+        }
+        #expect(try under() == [true, true, true])
+        // The rest of the bar is the content's own, its title, its tabs, the room between, up to the corner by which the
+        // system resizes the window; and a press there moves the window only where the content says so.
+        #expect(!host.surface.mouseDownCanMoveWindow)
+        let whole = try #require(host.surface.superview)
+        let last = try #require(host.window.standardWindowButton(.zoomButton))
+        let end = last.convert(last.bounds, to: host.surface).maxX
+        for x in stride(from: end + 10, to: host.surface.bounds.width - 16, by: 10) {
+            for y in [6.0, 15, 26] {
+                let point = host.surface.convert(CGPoint(x: x, y: y), to: whole.superview)
+                #expect(whole.hitTest(point)?.isDescendant(of: host.surface) == true, "\(x), \(y)")
+            }
+        }
+        for theme in ["light", "drawn-dark", "light", "drawn-light", "dark"] {
+            look.choose(.pinned(theme))
+            host.surface.drawNow()
+            if !theme.hasPrefix("drawn") { #expect(try under() == [true, true, true], "\(theme)") }
+        }
+    }
+
     @Test func aDrawnFrameHasSquareCornersAndThreeSquareButtonsAtTheEndOfTheBar() throws {
         let host = host()
         // Square corners: a window without the system's title bar, and none of its buttons.

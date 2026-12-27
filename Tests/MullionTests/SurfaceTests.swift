@@ -88,7 +88,7 @@ import Testing
             contentRect: CGRect(x: 0, y: 0, width: 100, height: 40), styleMask: [.titled], backing: .buffered,
             defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = surface
+        surface.fill(window)
         surface.show(
             Column(gap: .space0) {
                 for _ in 0..<2 {

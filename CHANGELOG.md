@@ -18,6 +18,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: the unit of a number field is shown as it is written. A theme with small letters showed "dB" as "db". It may be
   typed in any letters.
 - Changed: a command of the panel that has the keyboard goes before a button with the same key in another panel.
+- Fixed: in the system's frame, the content lay over the title bar: the window's three buttons were hidden and took no press.
 - Fixed: a row that the app selects no longer scrolls the areas around its list, unless the keyboard is in the list.
 - Fixed: the keyboard was left on a part of a workspace that had gone.
 
