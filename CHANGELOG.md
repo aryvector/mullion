@@ -15,8 +15,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Row(wraps:)` goes on in the next line where its width ends.
 - New: `Form(names:)` sets how wide the names are, so that several forms line up.
 - New: `Tabs(style: .row)` for tabs inside a panel: a boxed row without an arrow and without a second padding.
-- Changed: a press on a button or a toggle button leaves the keyboard where it was. What was typed there is taken first. A button
-  that opens a menu or can be stopped takes the keyboard as before.
+- Changed: a press on a button or a toggle button leaves the keyboard where it was in the same panel. What was typed there is
+  taken first. In another panel, and on a button that opens a menu or can be stopped, the press takes the keyboard as before.
 - Changed: a `Select` with `.width(.fill)` can be narrower than its longest option, which is then cut. With its label beside it,
   it fills where the line of the two was given a width.
 - Changed: the names of a form are muted.

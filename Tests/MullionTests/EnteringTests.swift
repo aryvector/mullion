@@ -1569,4 +1569,56 @@ import Testing
         click(try #require(nodes.compactMap { $0 as? ButtonNode }.last))
         #expect(surface.focused === nodes.last)
     }
+
+    // CONTROLS, "Button": "in the same panel". The keys of a panel are those of the panel that was pressed last.
+    @Test func aPressOnAButtonInAnotherPanelTakesTheKeyboardThere() throws {
+        let (text, ran) = (Value("old"), Value(0))
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 600))
+        surface.commands = CommandBook { [Command("copy", name: "Copy", panel: "two") { ran.value += 1 }] }
+        surface.adopt(
+            Column {
+                Button("outside") {}
+                Panel("one") {
+                    TextField("Name", text: text, commit: .whenDone)
+                    Button("here") {}
+                }
+                Panel("two") {
+                    Button(command: "copy")
+                    Panel("inside") { ToggleButton("Loop", on: Value(false)) }
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        func leaves(_ node: Node) -> [Node] { node.children.isEmpty ? [node] : node.children.flatMap(leaves) }
+        let nodes = leaves(try #require(surface.root))
+        func press(_ node: Node) {
+            let point = CGPoint(x: node.frame.midX, y: node.frame.midY)
+            surface.pointerDown(at: point)
+            surface.pointerUp(at: point)
+        }
+        let field = try #require(nodes.compactMap { $0 as? TextFieldNode }.first)
+        let buttons = nodes.compactMap { $0 as? ButtonNode }
+        let (outside, here, there) = (buttons[0], buttons[1], buttons[2])
+        let loop = try #require(nodes.compactMap { $0 as? ToggleButtonNode }.first)
+        // With the keyboard in no panel a press in one takes it.
+        press(here)
+        #expect(surface.focused === here && surface.hasFocus(in: "one"))
+        surface.focus(field)
+        try #require(surface.editor).selectAll(nil)
+        try type("new", into: surface)
+        press(here)
+        #expect(surface.focused === field && text.value == "new")
+        // One beside all panels has no keys to bring along.
+        press(outside)
+        #expect(surface.focused === field)
+        try type("er", into: surface)
+        press(there)
+        // The command is one of the panel's: it runs from the first press on.
+        #expect(ran.value == 1)
+        #expect(surface.focused === there && surface.hasFocus(in: "two") && text.value == "newer")
+        // A panel inside it has keys of its own; from there the one around it needs no press.
+        press(loop)
+        #expect(surface.focused === loop && surface.hasFocus(in: "inside"))
+        press(there)
+        #expect(surface.focused === loop)
+    }
 }

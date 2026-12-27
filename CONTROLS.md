@@ -259,8 +259,9 @@ window frame ("Title bar", below). What a user must know:
 - **Keys:** space or return presses it. Its own key presses it from anywhere in the window. The key is shown after the name
   in the system's signs; escape and return alone are shown as "esc" and "return".
 - **Pointer:** it acts when the button is let go inside it. Moving out before letting go cancels. The keyboard stays where it
-  was, so that space after a press is not the button's. A button that opens a menu takes the keyboard, and so does one that can
-  be stopped with escape.
+  was in the same panel, so that space after a press is not the button's. With the keyboard in another panel or in none, the
+  press takes it, and the keys of the button's panel work. A button that opens a menu takes the keyboard too, and so does one
+  that can be stopped with escape.
 - **Spoken:** "duplicate, button". With a key: "save as preset, button, command S".
 - **Cost:** memory per button; redraw on state change.
 </details>

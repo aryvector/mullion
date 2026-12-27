@@ -100,13 +100,13 @@ extension Surface {
         return overlay.flatMap(find) ?? root.flatMap(find)
     }
 
-    /// The part at a point that follows the pointer itself, if one does.
     /// True for what stands in the title bar of a panel: its title or tabs, and its actions.
     private static func isInTitleBar(_ node: Node) -> Bool {
         let inside = sequence(first: node, next: \.parent).first { $0.parent is PanelNode }
         return inside.map { $0 !== ($0.parent as? PanelNode)?.body } ?? false
     }
 
+    /// The part at a point that follows the pointer itself, if one does.
     func control(at point: CGPoint) -> Node? {
         var asked = node(at: point)
         while let node = asked, !node.takesPointer { asked = node.parent }
@@ -168,7 +168,10 @@ extension Surface {
     /// A press gives the keyboard to what it is on, or leaves it where it is with what was typed there taken.
     private func pressMovesFocus(to control: Node) {
         guard control.takesFocus else { return }
-        if control.leavesKeyboard {
+        // A panel's own keys come along: a press in another panel than the one the keyboard is in takes it there.
+        let panel = sequence(first: control, next: \.parent).lazy.compactMap { $0 as? PanelNode }.first
+        let isHere = panel.map { panel in panelsAroundFocus.contains { $0 === panel } } ?? true
+        if control.leavesKeyboard, isHere {
             if focused !== control { focused?.takeTyped() }
         } else if control.focusesOnPress {
             focus(control, byPress: true)
