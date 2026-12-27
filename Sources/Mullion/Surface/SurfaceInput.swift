@@ -215,6 +215,7 @@ extension Surface {
 
     /// The pointer is at this point now, or left the surface.
     func pointerMoved(to point: CGPoint?) {
+        if point != pointedAt { ownLineIsRead() }
         self.point(at: point)
         let new = point.flatMap(control(at:))
         // Every area around the pointer shows its bar: the rows of a table and the table that holds them.
@@ -540,6 +541,7 @@ extension Surface {
         ringMoved()
         itemsChanged()
         focusMoved()
+        if movesByKey { ownLineIsNews = false }
         hintMayHaveChanged()
         if movesByKey, let node, let told = node.told(at: nil) { showTip(told, for: node) }
     }

@@ -425,7 +425,8 @@ window frame ("Title bar", below). What a user must know:
 - **Properties:** `label`; `number` *value*; `unit`, shown as it is written; `range`; `step`; `digits` after the point; `align`: `.end` puts the
   number before the unit, at rest and while it is typed in.
 - **Ways to set it:**
-  1. Type a number and press return. Simple sums work: `30+12`, `1920/2`.
+  1. Type a number and press return. Simple sums work: `30+12`, `1920/2`. `reads` takes another way to write it, such
+     as `2:00` for a time: it is asked for a text that is no number and no sum.
   2. Up and down arrows change it by one step. With shift: ten steps. With option: a tenth of a step.
   3. Drag sideways on the field. The pointer shape shows that it will drag. Shift and option work as above.
 - **States:** rest, focus, dragging, problem (out of range: the message names the range), off.
@@ -724,7 +725,8 @@ There is no toast (`SPEC.md` section 14).
 
 - A part for the status line. It shows, in bold, the name of the control under the pointer or with focus, and then
   what it will do. While dragging, it says what letting go will do. With nothing under the pointer it shows the
-  app's own line. As built: a problem of the settings file shows here while the app's own line is
+  app's own line. A new line of the app is shown at once, whatever the pointer rests on, until the pointer moves or tab
+  goes on: what happened comes before what would happen. As built: a problem of the settings file shows here while the app's own line is
   empty and nothing is pointed at, and a screen reader hears each problem once: the app's own line comes before it.
 - As built: a line that is cut is whole in its own tooltip. The pointer on the line changes nothing in it: a new
   message shows there at once.

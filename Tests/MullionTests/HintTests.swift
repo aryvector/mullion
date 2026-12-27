@@ -358,6 +358,44 @@ import Testing
         #expect(hint.shown.line == "saved" && surface.tip == nil)
     }
 
+    // "A new line of the app is shown at once, whatever the pointer rests on, until the pointer moves or tab goes on."
+    @Test func aNewLineShowsOverTheHintUntilThePointerMovesOrTabGoesOn() throws {
+        let own = Value("ready")
+        let surface = show {
+            Button("add") { own.value = "added a task" }.hint("puts the new task on the list")
+            Button("clear") {}.hint("empties the list")
+            Hint(own)
+        }
+        let hint = try find(HintNode.self, in: surface)
+        let button = try #require(surface.root?.children.first)
+        let told = Told(name: "add", key: nil, line: "puts the new task on the list")
+        surface.pointerMoved(to: middle(button))
+        #expect(hint.shown == told)
+        // The click itself: the pointer stays on the button that did it.
+        surface.pointerDown(at: middle(button))
+        surface.pointerUp(at: middle(button))
+        #expect(hint.shown == Told(name: "", key: nil, line: "added a task"))
+        // The same place told again, and a new layout, are no move.
+        surface.pointerMoved(to: middle(button))
+        surface.needsLayout = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(hint.shown.line == "added a task")
+        surface.pointerMoved(to: CGPoint(x: middle(button).x + 1, y: middle(button).y))
+        #expect(hint.shown == told)
+
+        // What a key did, with the pointer still there: tab goes on, and the part it comes to speaks.
+        own.value = "undid add"
+        #expect(hint.shown.line == "undid add")
+        surface.pointerMoved(to: nil)
+        own.value = "did it again"
+        surface.focus(nil)
+        surface.keyPressed(.tab)
+        #expect(hint.shown.name == "clear")
+        // A line that goes away is no news.
+        own.value = ""
+        #expect(hint.shown.name == "clear")
+    }
+
     // "It shows, in bold, the name of the control under the pointer or with focus, and then what it will do", and it
     // goes on doing so while the pointer moves along the line, with the name.
     @Test func theHintOfTheFocusedPartStaysWhileThePointerMovesAlongIt() throws {

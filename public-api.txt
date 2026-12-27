@@ -256,7 +256,7 @@ Meter.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Par
 Meter: @MainActor struct Meter
 Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escaping @MainActor @Sendable (T, CGSize, Theme) -> CGRect, draw: @escaping @MainActor @Sendable (Painter, CGSize) -> Void)
 Mover: @MainActor struct Mover
-NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil)
+NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:reads:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil, reads: (@MainActor @Sendable (String) -> Double?)? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }

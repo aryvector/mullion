@@ -33,8 +33,9 @@ extension Part {
 ///
 /// It shows, in bold, the name of the control under the pointer or with the focus, and then what it will
 /// do. With no such control it shows the app's own line: give it a value, and what the value says is shown
-/// there and announced to a screen reader when it changes, without taking the focus. It is one line high and
-/// cuts what does not fit.
+/// there and announced to a screen reader when it changes, without taking the focus. A new line is shown at once,
+/// whatever the pointer rests on, until the pointer moves or tab goes on. It is one line high and cuts what does
+/// not fit.
 ///
 /// Cost: one node. It is drawn again when what it says changes, and at no other time.
 public struct Hint: BuiltIn {
@@ -78,6 +79,7 @@ public struct Hint: BuiltIn {
     // "Status line messages … are announced to the screen reader without stealing focus."
     private func ownChanged() {
         if !ownLine.isEmpty { surface?.say(ownLine, now: false) }
+        surface?.ownLineIsNews = !ownLine.isEmpty
         settle()
     }
 

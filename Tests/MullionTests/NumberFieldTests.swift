@@ -476,6 +476,31 @@ import Testing
         #expect(field.problem == nil && field.resting.text == "52" && height.value == 52)
     }
 
+    // "`reads` takes another way to write it, such as `2:00` for a time."
+    @Test func aNumberWrittenInAnotherWayIsTakenWhereTheAppReadsIt() throws {
+        let length = Value(52.0)
+        let (surface, nodes) = show {
+            NumberField("Length", number: length, unit: "s", range: 0...400) { typed in
+                let parts = typed.split(separator: ":").compactMap { Double($0) }
+                return parts.count == 2 ? parts[0] * 60 + parts[1] : typed == "endless" ? .infinity : nil
+            }
+        }
+        let field = try #require(nodes.first as? EntryNode)
+        surface.keyPressed(.tab)
+        for (typed, number) in [("2:00", 120.0), ("1:05 s", 65), ("30+12", 42), ("7", 7)] {
+            try type(typed, into: surface)
+            surface.keyPressed(.return)
+            #expect(length.value == number && field.problem == nil, "\(typed)")
+        }
+        for (typed, message) in [
+            ("9:00", "This needs a number from 0 to 400."), ("abc", Words.needsNumber), ("endless", Words.needsNumber),
+        ] {
+            try type(typed, into: surface)
+            surface.keyPressed(.return)
+            #expect(length.value == 7 && field.problem == message, "\(typed)")
+        }
+    }
+
     // CONTROLS, "Text field": a problem "appears when the user stops typing or leaves the field". An error is never
     // swallowed: a text that is left with tab before its problem was shown is kept, with its message, and the number
     // stays the old one; escape in the field again puts that number back. Plain and mixed fields do the same.

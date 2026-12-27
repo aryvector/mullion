@@ -136,6 +136,9 @@ import AppKit
     var pointedTold: Told?
     /// Where the pointer was last, on the surface. Nil once it left.
     var pointedAt: CGPoint?
+    /// True from the moment the app's own line says something new until the pointer moves or a key takes the focus
+    /// on: what just happened comes before what would happen under a pointer that rests.
+    var ownLineIsNews = false
     /// The tooltip that shows, the part it belongs to, and the wait for the pointer to rest.
     var tip: TooltipNode? {
         didSet { if (tip == nil) != (oldValue == nil) { coverChanged() } }

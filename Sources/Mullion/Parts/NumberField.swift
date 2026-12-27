@@ -28,6 +28,7 @@ public struct NumberField: BuiltIn {
     let enabled: Reading<Bool>?
     let refused: Value<Bool>?
     let dragged: Value<Bool>?
+    let reads: (@MainActor (String) -> Double?)?
 
     /// A field that reads and writes `number`.
     /// - Parameters:
@@ -45,11 +46,13 @@ public struct NumberField: BuiltIn {
     ///     one before. A button that uses the value is off then: `when: refused.map { !$0 }`.
     ///   - dragged: set by the field: true from the start of a drag until the button is let go, or escape puts back the
     ///     number from before. An app that keeps its own undo makes one step of all the numbers it gets meanwhile.
+    ///   - reads: another way to write the number, such as a time: asked for what was typed when it is neither a number
+    ///     nor a sum. Nil for a text that is not that either.
     public init(
         _ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "",
         range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start,
         mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil,
-        dragged: Value<Bool>? = nil
+        dragged: Value<Bool>? = nil, reads: (@MainActor (String) -> Double?)? = nil
     ) {
         self.label = label
         self.number = number
@@ -63,6 +66,7 @@ public struct NumberField: BuiltIn {
         self.enabled = enabled
         self.refused = refused
         self.dragged = dragged
+        self.reads = reads
     }
 
     func node() -> Node { NumberFieldNode(self) }
@@ -120,11 +124,14 @@ public struct NumberField: BuiltIn {
             text.removeSubrange(found)
             break
         }
-        return text
+        return text.trimmingCharacters(in: .whitespaces)
     }
 
     /// The number that was typed. The unit may stand after it.
-    private func number(in typed: String) -> Double? { Sum.value(of: withoutUnit(typed), decimal: decimal) }
+    private func number(in typed: String) -> Double? {
+        let text = withoutUnit(typed)
+        return Sum.value(of: text, decimal: decimal) ?? field.reads?(text).flatMap { $0.isFinite ? $0 : nil }
+    }
 
     private func holds(_ number: Double) -> Bool { field.range?.contains(number) ?? true }
 

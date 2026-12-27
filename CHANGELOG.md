@@ -2,6 +2,14 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## Unreleased
+
+- New: `Input.menu(at:)` tells a custom part of a right click before its menu opens. A `switch` over `Input` needs a `default`.
+- New: `NumberField(reads:)` takes another way to write a number, such as a time.
+- Changed: a new line of the app shows in the status line at once, whatever the pointer rests on, until the pointer moves or
+  tab goes on.
+- Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
+
 ## 0.6.0
 
 - New: `Workspace(page:)`, a page among the workspaces that shows any parts, without panels and without a tab.

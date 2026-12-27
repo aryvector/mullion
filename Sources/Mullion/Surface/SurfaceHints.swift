@@ -4,10 +4,18 @@ import AppKit
 
 extension Surface {
     /// What the status line's hint says now: what letting go will do, while a part is dragged; else what the
-    /// part under the pointer says of itself; else the part with the focus. Nil when none says anything. A hint
-    /// says its own line again in its tooltip alone: it never listens to itself.
+    /// part under the pointer says of itself; else the part with the focus. Nil when none says anything, and while the
+    /// app's own line is news. A hint says its own line again in its tooltip alone: it never listens to itself.
     var toldNow: Told? {
-        carriedTold ?? pressed?.toldWhileHeld ?? (pointedBy is HintNode ? nil : pointedTold) ?? focused?.told(at: nil)
+        if let held = carriedTold ?? pressed?.toldWhileHeld { return held }
+        return ownLineIsNews ? nil : (pointedBy is HintNode ? nil : pointedTold) ?? focused?.told(at: nil)
+    }
+
+    /// The user went on: the hint speaks of the part under the pointer or with the focus again.
+    func ownLineIsRead() {
+        guard ownLineIsNews else { return }
+        ownLineIsNews = false
+        hintMayHaveChanged()
     }
 
     /// What letting go of something dragged will do, where a part takes it.
