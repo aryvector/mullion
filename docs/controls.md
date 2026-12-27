@@ -128,8 +128,9 @@ Button("Greet", style: .main, key: .return) { greet() }
 
 It is `size.main` tall and filled with `color.solid`, its name bold in `color.on-solid`. Spoken: "greet, default button".
 
-Return presses it while the focus is inside the panel or workspace that shows it. In a text field, return first takes the
-text. In a text area, it does not press the button. In a window with workspaces, no main button takes return from anywhere.
+Return presses it while the focus is inside the panel or workspace that shows it. With the keyboard elsewhere in the window it
+does too, where nothing nearer has a use for return. In a text field, return first takes the text. In a text area, it does not
+press the button.
 
 Where return belongs to another command, as "open" beside a list of files, leave it that key:
 `Button(command: "file.new", style: .main, takesReturn: false)`. A screen reader then says no "default".

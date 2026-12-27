@@ -266,7 +266,8 @@ window frame ("Title bar", below). What a user must know:
 - **Running:** while its action runs, the same button becomes "stop", in the same spot and at the same size.
   The action's progress shows next to it. When the run ends or is stopped, it is the main button again.
 - **Keys:** return presses it while the focus is inside the panel or workspace that shows it, unless a text area
-  has focus. A window with workspaces has no main button that takes return from anywhere. One made from a command can
+  has focus. With the keyboard elsewhere in the window it does too, where nothing nearer has a use for return: the part with
+  the keyboard, the main button of its panel, a command of its panel. One made from a command can
   leave return to another command (`takesReturn`). While it reads "stop",
   escape presses it only when it has focus. Elsewhere in the window escape already cancels a drag or closes a menu.
 - **Spoken:** "export, default button". While running: "stop, button".
