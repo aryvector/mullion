@@ -77,6 +77,7 @@ Points are counted from the part's top left corner.
 | `.magnify(by: Double, at: CGPoint, phase: Input.Phase)` | A pinch. Add `by` to the scale of what is shown: 0.1 makes it a tenth larger. |
 | `.smartMagnify(at: CGPoint)` | A two-finger double tap. |
 | `.swipe(Input.Swipe)` | A swipe: `.left`, `.right`, `.up` or `.down`, the way the fingers moved. |
+| `.menu(at: CGPoint)` | A right click, just before the part's menu opens: select what lies there. A menu opened by a key is for what is selected, and is not told. |
 
 `held` is the keys held at that event. When they change in the middle of a drag while the pointer rests, the part is sent
 another `.drag` to the same point with the new keys.

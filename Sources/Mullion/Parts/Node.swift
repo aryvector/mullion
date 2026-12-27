@@ -279,6 +279,9 @@ enum Pointer: Equatable {
     /// The menu the app gave the part (`Part.menu`).
     var contextMenu: Menu?
 
+    /// True where a menu opens for a right click on it: its own, or that of a part around it.
+    final var opensMenu: Bool { sequence(first: self, next: \.parent).contains { $0.contextMenu != nil } }
+
     /// A press of the other button at this point of its box, or the keyboard's call for its menu (`byKey`), which
     /// then opens at this point. False when it has no menu to open there, and the part around it is asked.
     func menu(at point: CGPoint, byKey: Bool) -> Bool {

@@ -436,9 +436,7 @@ import Foundation
     // row, and where there is none of either no row is selected for it.
     override func menu(at point: CGPoint, byKey: Bool) -> Bool {
         // Where no menu will open, here or around the rows, nothing is selected.
-        guard sequence(first: self as Node, next: \.parent).contains(where: { $0.contextMenu != nil }) else {
-            return false
-        }
+        guard opensMenu else { return false }
         let about = byKey ? (picked.rows.isEmpty ? lead : nil) : place(at: point)
         if let about, !picked.rows.contains(about) { pick(about, []) }
         // The commands of the menu are about the collection the keyboard is on, "move up" for one: it is

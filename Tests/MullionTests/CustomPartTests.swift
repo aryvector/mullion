@@ -48,6 +48,9 @@ struct Strip: CustomPart {
             log.inputs.append("magnify \(amount) \(Int(point.x)) \(phase)")
         case .smartMagnify(let point): log.inputs.append("smart \(Int(point.x))")
         case .swipe(let way): log.inputs.append("swipe \(way)")
+        case .menu(let point):
+            log.inputs.append("menu \(Int(point.x)) \(Int(point.y))")
+            level.value = Double(point.x)
         }
         return takes
     }
@@ -98,6 +101,30 @@ struct Strip: CustomPart {
         surface.drawNow()
         func find(_ node: Node) -> CustomNode? { node as? CustomNode ?? node.children.lazy.compactMap(find).first }
         return (surface, try #require(surface.root.flatMap(find)))
+    }
+
+    // A menu is for what was clicked, as in a list: the part is told before the menu reads its commands. The menu may be
+    // that of a part around it. A menu opened by a key is for what is selected.
+    @Test(arguments: [true, false]) func aRightClickIsToldToAPartBeforeItsMenuOpens(isAround: Bool) throws {
+        let isOn = level.map { $0 > 50 }
+        let (surface, node) = try shown { strip in
+            isAround ? Column(gap: .space0) { strip }.menu(Menu(["clip.delete"])) : strip.menu(Menu(["clip.delete"]))
+        }
+        surface.commands = CommandBook { [Command("clip.delete", name: "Delete", when: isOn) {}] }
+        surface.menuAsked(at: CGPoint(x: 70, y: 10))
+        #expect(log.inputs == ["menu 70 10"])
+        surface.layoutSubtreeIfNeeded()
+        #expect((surface.overlay as? MenuStack)?.menus.first?.items.map(\.isOff) == [false])
+        surface.closeMenu()
+        surface.focus(node)
+        #expect(surface.menuAskedByKey() && surface.overlay is MenuStack)
+        #expect(log.inputs == ["menu 70 10"])
+    }
+
+    @Test func aRightClickWhereNoMenuOpensIsNotTold() throws {
+        let (surface, _) = try shown()
+        surface.menuAsked(at: CGPoint(x: 70, y: 10))
+        #expect(log.inputs.isEmpty && surface.overlay == nil)
     }
 
     // "How big do you want to be? A size, given the room on offer."

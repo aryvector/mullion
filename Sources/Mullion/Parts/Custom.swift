@@ -191,6 +191,10 @@ public enum Input {
     case smartMagnify(at: CGPoint)
     /// A swipe across the trackpad.
     case swipe(Swipe)
+    /// A right click on the part, just before the menu it opens reads its commands: the time to select what lies there,
+    /// as a list does. It opens whatever `take` answers. Not told where no menu opens, nor for a menu opened by a key,
+    /// which is for what is selected.
+    case menu(at: CGPoint)
 }
 
 /// What a screen reader is told of a custom part, or of one item inside it (spec section 13).

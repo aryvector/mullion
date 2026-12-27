@@ -384,6 +384,11 @@ enum Gesture: Equatable {
         take(.scroll(by: distance, phase: phase, momentum: momentum, held: surface?.held ?? []))
     }
 
+    override func menu(at point: CGPoint, byKey: Bool) -> Bool {
+        if !byKey, opensMenu { _ = take(.menu(at: point)) }
+        return super.menu(at: point, byKey: byKey)
+    }
+
     override func gesture(_ gesture: Gesture, at point: CGPoint) -> Bool {
         switch gesture {
         case .magnify(let amount, let phase): take(.magnify(by: amount, at: point, phase: phase))

@@ -183,6 +183,7 @@ Input.cancel: case cancel
 Input.drag(to:held:): case drag(to: CGPoint, held: Key.Held)
 Input.key(_:): case key(Key)
 Input.magnify(by:at:phase:): case magnify(by: Double, at: CGPoint, phase: Input.Phase)
+Input.menu(at:): case menu(at: CGPoint)
 Input.press(at:clicks:held:): case press(at: CGPoint, clicks: Int, held: Key.Held)
 Input.release(at:): case release(at: CGPoint)
 Input.scroll(by:phase:momentum:held:): case scroll(by: CGSize, phase: Input.Phase, momentum: Bool, held: Key.Held)
