@@ -206,6 +206,7 @@ extension Words {
             "The system zooms only a window it resizes, and it does not resize a window worked by the test driver. Switch to a theme with the drawn frame to zoom it."
         )
     }
+    static var zoomOffSmall: String { text("The window is as large as what is in it here.") }
     static var fullScreenOff: String {
         text("A window worked by the test driver stays out of sight, so it does not go to full screen.")
     }

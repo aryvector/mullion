@@ -19,6 +19,8 @@ import AppKit
     /// The shortcut set whose problems were said last, and the watch that says those of the next.
     private var loaded: String?
     private var following: Watch?
+    /// What tells the app which of its commands ran (`App.ran`).
+    private var telling: Watch?
     private weak var settingsHost: WindowHost?
     /// The app's first window, which a click on the Dock icon opens again when none is open.
     var first: Window?
@@ -233,7 +235,7 @@ import AppKit
     /// Notes the user's choices and where each window is, and writes the settings file when something changed.
     func keep() {
         for host in hosts {
-            if let name = host.keptName { settings.keep(window: name, host.askedFrame) }
+            if let name = host.keptName, let frame = host.keptFrame { settings.keep(window: name, frame) }
         }
         settings.keep(look.choice, contrast: look.ownContrast, textStep: look.textStep)
         settings.save()
@@ -342,6 +344,7 @@ import AppKit
         settings.problems.forEach(say)
         program.sayProblems()
         program.mistakes = mistakes
+        program.telling = commands.watchRuns { app.ran($0) }
         return program
     }
 

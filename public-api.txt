@@ -10,6 +10,8 @@ App.mistake(_:): @MainActor func mistake(_ message: String)
 App.mistake(_:): @MainActor func mistake(_ message: String)
 App.quitsWithLastWindow: @MainActor var quitsWithLastWindow: Bool { get }
 App.quitsWithLastWindow: @MainActor var quitsWithLastWindow: Bool { get }
+App.ran(_:): @MainActor func ran(_ command: String)
+App.ran(_:): @MainActor func ran(_ command: String)
 App.searchRows: @MainActor var searchRows: [SearchRow] { get }
 App.searchRows: @MainActor var searchRows: [SearchRow] { get }
 App.settings: @MainActor var settings: Bool { get }
@@ -497,6 +499,8 @@ Undo: struct Undo
 Value.init(_:undo:): @MainActor init(_ value: T, undo: Bool = true)
 Value.value: @MainActor override var value: T { get set }
 Value: @MainActor final class Value<T> where T : Equatable
+Window.Compact.init(width:largestHeight:): init(width: Double, largestHeight: Double = .infinity)
+Window.Compact: struct Compact
 Window.Kind.main: case main
 Window.Kind.tool: case tool
 Window.Kind: enum Kind
@@ -504,7 +508,7 @@ Window.Remember.byTitle: static let byTitle: Window.Remember
 Window.Remember.named(_:): static func named(_ name: String) -> Window.Remember
 Window.Remember.off: static let off: Window.Remember
 Window.Remember: struct Remember
-Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
+Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:compact:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, compact: Reading<Window.Compact?>? = nil, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
 Window: @MainActor struct Window
 WindowFrame.drawn: case drawn
 WindowFrame.init(rawValue:): init?(rawValue: String)

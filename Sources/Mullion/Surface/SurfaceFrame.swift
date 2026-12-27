@@ -26,7 +26,8 @@ extension Surface {
     /// screen, one worked by the test driver too, and none where a part that follows the pointer is, which keeps
     /// its press.
     func frameEdges(at point: CGPoint) -> FrameEdges {
-        guard let window, window.hasDrawnFrame, !window.styleMask.contains(.fullScreen), control(at: point) == nil
+        guard let window, window.hasDrawnFrame, !window.styleMask.contains(.fullScreen), !window.isCompact,
+            control(at: point) == nil
         else { return [] }
         let (edge, corner, size) = (look.theme[.space2], look.theme[.space6], bounds.size)
         func near(_ at: Double, _ length: Double, _ reach: Double) -> (start: Bool, end: Bool) {

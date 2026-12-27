@@ -28,6 +28,12 @@ import AppKit
     /// The window's height as the system's pull on an edge began.
     private var pulledFrom: Double?
 
+    /// What the window is small by now, or nil while it has its own size (`Window.Compact`), and the frame it had before:
+    /// none where it was small from the start and nothing was kept.
+    private(set) var compact: Window.Compact?
+    private var ownFrame: CGRect?
+    private var following: Watch?
+
     /// - Parameters:
     ///   - driven: true for an app worked by the test driver. Its window has no edge the system takes hold of:
     ///     the system takes a click on the first and the last point of a resizable window's content for a pull
@@ -112,14 +118,24 @@ import AppKit
         window.makeFirstResponder(surface)
 
         // A window with a width wraps its text at that width; one without is as wide as its text.
-        let request = surface.request(room: kept.map { Double($0.width) } ?? described.width ?? .infinity)
+        (compact, ownFrame) = (described.compact?.value, kept)
+        let request = surface.request(
+            room: compact?.width ?? kept.map { Double($0.width) } ?? described.width ?? .infinity)
         let least = smallest(for: request)
         var size = firstSize(for: request)
         if let kept { size = CGSize(width: max(kept.width, least.width), height: max(kept.height, least.height)) }
-        size = fitted(size)
+        size = compact.map(compactSize) ?? fitted(size)
         tellSmallest(request)
         window.setContentSize(size)
-        if let kept,
+        if let kept, compact != nil {
+            // Small, it has its title bar where that of its own size is.
+            let room = NSScreen.screens.map(\.visibleFrame).first { $0.intersects(kept) }
+            if room != nil {
+                place(CGPoint(x: kept.minX, y: kept.maxY - size.height), in: room)
+            } else {
+                window.center()
+            }
+        } else if let kept,
             let room = NSScreen.screens.map(\.visibleFrame).first(where: {
                 $0.intersects(CGRect(origin: kept.origin, size: size))
             })
@@ -134,6 +150,69 @@ import AppKit
             window.center()
         }
         surface.requestChanged = { [weak self] in self?.took($0) }
+        following = described.compact?.watch { [weak self] in self?.follow() }
+    }
+
+    // MARK: Small
+
+    /// The frame the window is remembered by: its own size, also while it is small. None where it had no such yet.
+    var keptFrame: CGRect? { compact == nil ? askedFrame : ownFrame }
+
+    /// How large the window is while it is small: as wide as asked for, and as high as its content up to the height it
+    /// may have, but never under what the content needs, nor larger than the screen.
+    private func compactSize(_ compact: Window.Compact) -> CGSize {
+        let wide = max(compact.width, surface.request(room: compact.width).least.width).rounded(.up)
+        let request = surface.request(room: wide, holdingSearch: false)
+        let height = max(min(request.wanted.height, compact.largestHeight), request.least.height)
+        return fitted(CGSize(width: wide, height: height.rounded(.up)))
+    }
+
+    /// Makes the window small, or gives it its own size back, as the app says. One in full screen waits until it has
+    /// left it.
+    private func follow() {
+        let next = described.compact?.value
+        guard windowed == nil, next != compact else { return }
+        giveBack()
+        if compact == nil { ownFrame = window.frame }
+        compact = next
+        let request = surface.request(room: next?.width ?? ownFrame?.width ?? described.width ?? .infinity)
+        tellSmallest(request)
+        if let next { return keepBar(compactSize(next)) }
+        let least = smallest(for: request)
+        let size = fitted(
+            ownFrame.map { CGSize(width: max($0.width, least.width), height: max($0.height, least.height)) }
+                ?? firstSize(for: request))
+        holding {
+            window.setContentSize(size)
+            // Its own place, wholly on the screen it is on now; the first time the middle of it.
+            if let ownFrame {
+                place(CGPoint(x: ownFrame.minX, y: ownFrame.maxY - size.height))
+            } else {
+                window.center()
+            }
+        }
+    }
+
+    /// Gives the window a size with its title bar where it is.
+    private func keepBar(_ size: CGSize) {
+        let frame = window.frame
+        guard size != frame.size else { return }
+        holding {
+            window.setContentSize(size)
+            place(CGPoint(x: frame.minX, y: frame.maxY - size.height))
+        }
+    }
+
+    /// Puts the window at a place, moved in where it would reach past the screen it is on.
+    private func place(_ origin: CGPoint, in room: CGRect? = nil) {
+        guard let room = room ?? (window.screen ?? NSScreen.main)?.visibleFrame else {
+            return window.setFrameOrigin(origin)
+        }
+        let size = window.frame.size
+        window.setFrameOrigin(
+            CGPoint(
+                x: min(max(origin.x, room.minX), room.maxX - size.width),
+                y: min(max(origin.y, room.minY), room.maxY - size.height)))
     }
 
     /// The size the app gives the window, or the content where the app gives none.
@@ -167,10 +246,12 @@ import AppKit
     /// more (spec section 4, `smallestWidth`).
     private func smallest(for request: Request) -> CGSize {
         // In whole points, as the system sizes a window, and never under what the content needs.
-        fitted(
+        // What the app asked for is for the window's own size.
+        let (width, height) = compact == nil ? (described.smallestWidth ?? 0, described.smallestHeight ?? 0) : (0, 0)
+        return fitted(
             CGSize(
-                width: max(described.smallestWidth ?? 0, request.least.width).rounded(.up),
-                height: max(described.smallestHeight ?? 0, request.least.height).rounded(.up)))
+                width: max(width, request.least.width).rounded(.up),
+                height: max(height, request.least.height).rounded(.up)))
     }
 
     /// Tells the system the smallest size: the width the content needs, and the height it needs at the widest
@@ -211,7 +292,7 @@ import AppKit
         guard windowed == nil else { return }
         if isSearching { return growForSearch() }
         giveBack()
-        fit(window.frame.size)
+        if let compact { keepBar(compactSize(compact)) } else { fit(window.frame.size) }
     }
 
     /// Holds the window to what it needs at the size it has now.
@@ -240,6 +321,7 @@ import AppKit
     /// Zooms the window from the frame it was given, to one it is given. The zoom moves there in steps: command
     /// search, where it is open, or a text made larger since, grows the window after the last.
     func zoomed(_ zoom: () -> Void) {
+        guard compact == nil else { return }
         giveBack()
         holding(zoom)
         settle()
@@ -261,6 +343,8 @@ import AppKit
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
         // The system's zoom asks too: it goes back to the frame the window was given, and the search grows after.
         guard !givesNone else { return frameSize }
+        // Small, it is as large as its content.
+        if compact != nil { return sender.frame.size }
         let least = smallest(for: surface.request(room: frameSize.width)).height
         let held = CGSize(width: frameSize.width, height: max(frameSize.height, least))
         // A pull on a side alone gives a width: the height command search added stays its own.
@@ -294,6 +378,7 @@ import AppKit
 
     /// Gives the window this size, or the smallest it may have where that is more.
     func resize(to size: CGSize) {
+        guard compact == nil else { return }
         fit(size)
         grown = (0, 0, 0)
     }
@@ -308,12 +393,7 @@ import AppKit
         holding {
             window.setContentSize(new)
             // It stays inside the screen's visible frame, which it fits: it moves in where it grew past an edge.
-            guard let room = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
-            let frame = window.frame
-            let inside = CGPoint(
-                x: min(max(frame.minX, room.minX), room.maxX - frame.width),
-                y: min(max(frame.minY, room.minY), room.maxY - frame.height))
-            if inside != frame.origin { window.setFrameOrigin(inside) }
+            place(window.frame.origin)
         }
     }
 
@@ -370,6 +450,7 @@ import AppKit
     /// Out of full screen, the window is held to what it needs again.
     private func cameBack() {
         windowed = nil
+        follow()
         settle()
     }
 

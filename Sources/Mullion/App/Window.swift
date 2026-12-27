@@ -50,6 +50,28 @@
         public static func named(_ name: String) -> Remember { Remember(isOn: true, name: name) }
     }
 
+    /// How a window looks for as long as it is small: a start page, or a form, in a window that fits it.
+    ///
+    /// ```swift
+    /// let page = Value<String?>("start", undo: false)
+    /// Window("tasks", width: 1000, compact: page.map { $0 == nil ? nil : .init(width: 480, largestHeight: 600) }) { … }
+    /// ```
+    ///
+    /// Cost: nothing while the window has its own size; one more measuring of the content for each change of it while it
+    /// is small.
+    public struct Compact: Sendable, Equatable {
+        let width: Double
+        let largestHeight: Double
+
+        /// - Parameters:
+        ///   - width: how wide the window is. It is never narrower than its content needs.
+        ///   - largestHeight: it is as high as its content, up to this and never higher than the screen. What scrolls
+        ///     scrolls from there on.
+        public init(width: Double, largestHeight: Double = .infinity) {
+            (self.width, self.largestHeight) = (width, largestHeight)
+        }
+    }
+
     let title: String
     /// The id of the command a press on the title runs.
     let titleCommand: String?
@@ -64,6 +86,7 @@
     let onClose: (@MainActor () -> Bool)?
     let note: Reading<String>?
     let shown: Value<Bool>?
+    let compact: Reading<Compact?>?
     let content: [any Part]
     let bar: [any Part]
     let status: [any Part]
@@ -84,6 +107,10 @@
     ///   - note: a short text after the title, in the muted colour: a document's name, "saved 21:14".
     ///   - shown: for a window among the app's `windows`: it is open while this reads true, and reads false
     ///     once the user closed it.
+    ///   - compact: while this reads something, the window is small: as wide as it says and as high as its content, which
+    ///     it follows. Its title bar stays where it is, and a person moves it but does not resize it. When it reads nil
+    ///     again the window goes back to the place and size it had, and those alone are remembered. A window in full
+    ///     screen stays as it is until it leaves it.
     ///   - bar: the app's own parts at the end of the title bar.
     ///   - status: the parts of the status line at the bottom. Without any, the window has none.
     public init(
@@ -91,11 +118,13 @@
         smallestWidth: Double? = nil,
         smallestHeight: Double? = nil, kind: Kind = .main, remember: Remember = .byTitle,
         onClose: (@MainActor () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
+        compact: Reading<Compact?>? = nil,
         @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] },
         @Parts status: () -> [any Part] = { [] }
     ) {
         self.note = note
         self.shown = shown
+        self.compact = compact
         self.bar = bar()
         self.title = title
         self.titleCommand = titleCommand

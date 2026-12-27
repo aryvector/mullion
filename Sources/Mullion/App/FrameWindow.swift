@@ -80,10 +80,15 @@ extension NSWindow {
     /// True for a window of a drawn frame: one without the system's title bar.
     var hasDrawnFrame: Bool { !styleMask.contains(.titled) }
 
+    /// True while the window is small, as the app asked (`Window.Compact`): its size is its content's.
+    var isCompact: Bool { (delegate as? WindowHost)?.compact != nil }
+
     /// Whether a window of a drawn frame can be closed, minimised or zoomed now, as the system's buttons say of
     /// its own. Mullion zooms it, also where the system says it cannot be zoomed. Nil for every other
     /// question, and for a window of the system's frame.
     fileprivate func drawnAllows(_ item: any NSValidatedUserInterfaceItem) -> Bool? {
+        // A small window is as large as its content.
+        if item.action == #selector(performZoom(_:)), isCompact { return false }
         guard hasDrawnFrame else { return nil }
         switch item.action {
         case #selector(performClose(_:)): return styleMask.contains(.closable)

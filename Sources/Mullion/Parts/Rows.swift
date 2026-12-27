@@ -374,13 +374,14 @@ import Foundation
         }
         for (place, row) in rows { row.place = place }
         if !picked.followsThings, selected != picked.rows { select(selected, lead: lead) }
-        // A collection that fills its room keeps its box whatever its rows; any other is as tall as they are.
+        // A collection that fills its room keeps its box whatever its rows; any other is as tall as they are. So is a
+        // small window (`Window.Compact`).
         let wasBlank = children.first === blank
         if wasBlank != (count == 0) {
             rows = [:]
             hold(count == 0 ? [blank] : [])
             resized()
-        } else if held.height.fills {
+        } else if held.height.fills, surface?.window?.isCompact != true {
             relay()
         } else {
             resized()

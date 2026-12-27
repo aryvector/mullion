@@ -96,6 +96,18 @@ import Foundation
     ///
     /// Cost: nothing until a mistake is found; then one line and one call for each new message.
     func mistake(_ message: String)
+
+    /// Told the id of each of the app's commands after it ran: from a key, a menu, a button or command search. For a
+    /// record of what was done, or for a count of what is used. The id is all it is told, nothing that was typed or
+    /// chosen. What it changes in values is undone with the command. Mullion's own commands, such as undo and copy, are
+    /// not told, nor one that was off.
+    ///
+    /// ```swift
+    /// func ran(_ command: String) { log.append(command) }
+    /// ```
+    ///
+    /// Cost: one call for each command that runs.
+    func ran(_ command: String)
 }
 
 extension App {
@@ -137,6 +149,15 @@ extension App {
     ///
     /// Cost: nothing.
     public func mistake(_ message: String) {}
+
+    /// Does nothing.
+    ///
+    /// ```swift
+    /// struct Tasks: App { var window: Window { Window("tasks") { Text("no tasks") } } }   // no ran(_:) of its own
+    /// ```
+    ///
+    /// Cost: nothing.
+    public func ran(_ command: String) {}
 
     /// Starts the app. `@main` on the app's type calls it. It does not return: the program ends when the app quits.
     public static func main() { Program.run(Self()) }

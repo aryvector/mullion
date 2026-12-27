@@ -2391,6 +2391,16 @@
         }
       }
     },
+    "The window is as large as what is in it here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The window is as large as what is in it here."
+          }
+        }
+      }
+    },
     "The workspaces cannot be used yet." : {
       "localizations" : {
         "en" : {

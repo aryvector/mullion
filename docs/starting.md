@@ -160,6 +160,7 @@ An app gives `window`. Everything else has a default.
 | `var undo: Undo` | `.builtIn`, `.builtIn(steps:)` or `.own`: see [Values](values.md). | `.builtIn` |
 | `var quitsWithLastWindow: Bool` | False keeps the app in the Dock when its last window closes. A click on its icon opens the first window again. | `true` |
 | `func mistake(_ message: String)` | Told of a [mistake](#mistakes) that a release build carried on from. | does nothing more |
+| `func ran(_ command: String)` | Told the id of each of the app's commands after it ran, from wherever it was run. Mullion's own commands are not told. | does nothing |
 | `static func main()` | Starts the app. `@main` calls it, and it does not return. | given |
 
 `App` is a `@MainActor` protocol, so everything in your app is on the main actor. The action of a button and that of a
@@ -236,7 +237,8 @@ Window(
 
 The full form is `Window(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
 smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (() ->
-Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, _ content, bar:, status:)`. The last three are part
+Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
+compact: Reading<Window.Compact?>? = nil, _ content, bar:, status:)`. The last three are part
 builders (`@Parts`), and `bar` and `status` may be left out.
 
 | Parameter | What it does |
@@ -250,6 +252,7 @@ builders (`@Parts`), and `bar` and `status` may be left out.
 | `onClose` | Runs before the window closes. Answer false to keep it open, for example to ask about unsaved work with a `Dialog`. |
 | `note` | A short muted text after the title, such as a document's name or "saved 21:14". It follows the reading. |
 | `shown` | Only for a window in `windows`: it is open while this is true, and it turns false when the user closes the window. |
+| `compact` | While this reads a `Window.Compact`, the window is [small](#a-small-window-for-a-start-page). |
 | content | The parts of the window, in a column with a gap of `space.4` and padding of `space.6`. |
 | `bar` | Your own parts at the end of the title bar, such as a toggle button. |
 | `status` | The parts of the status line, side by side. Without any, there is no status line. |
@@ -266,6 +269,22 @@ more, as with a larger text size, the window grows with it. Rows added to a list
   lies below the edge, with no sign that it is there. `Samples/tasks` uses `height: 360`.
 - **The kept size wins over your code.** If you change `width` or `height` and see no difference, the size in the settings is
   being used. Give the window `remember: .off` while you work on it, or start it with [the test driver](test-driver.md) and a new `--settings` folder.
+
+### A small window for a start page
+
+```swift
+Window(
+    "tasks", width: 1000, height: 700,
+    compact: page.map { $0 == nil ? nil : .init(width: 480, largestHeight: 600) }
+) { … }
+```
+
+While `compact` reads something, the window is that wide and as high as its content, up to `largestHeight` and never higher
+than the screen. Rows added to a list do count here, until the list scrolls. The title bar stays where it is. The user can move
+the window but not resize or zoom it, and `smallestWidth` and `smallestHeight` do not hold.
+
+When it reads nil again, the window goes back to the place and size it had, or the first time to its starting size. Only that size
+is remembered, also when the app quits while the window is small. A window in full screen stays as it is until it leaves it.
 
 ### The title bar
 

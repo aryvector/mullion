@@ -96,6 +96,7 @@ An app owns its windows, commands, theme and menu bar. It quits when its last wi
 |---|---|
 | **Windows** | A main window, or a small tool window that floats above the others. Each has its own focus and undo history. |
 | **Place and size** | Kept between runs. A window never gets smaller than its content needs, or larger than the screen. |
+| **Small** | A window can be small for as long as the app says so, such as on a start page: as high as its content, and not remembered. |
 | **Frame** | The system's, or one drawn by Mullion with square corners. The theme decides, and both do the same things. |
 | **Menu bar** | The system's own, built from the app's commands. |
 | **Settings** | One readable file, `settings.json`. A file that cannot be read is set aside, and the app starts with its defaults. |

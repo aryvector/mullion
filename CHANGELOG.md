@@ -5,6 +5,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 ## Unreleased
 
 - New: `Input.menu(at:)` tells a custom part of a right click before its menu opens. A `switch` over `Input` needs a `default`.
+- New: `Window(compact:)` makes a window small for as long as the app says so, such as on a start page: as wide as asked for,
+  and as high as its content, which it follows. Then it goes back to the place and size it had, and only those are remembered.
+- New: `App.ran(_:)` tells the app the id of each of its commands that ran.
 - New: `NumberField(reads:)` takes another way to write a number, such as a time.
 - Changed: a new line of the app shows in the status line at once, whatever the pointer rests on, until the pointer moves or
   tab goes on.

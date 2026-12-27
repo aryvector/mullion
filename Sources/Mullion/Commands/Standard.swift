@@ -78,7 +78,10 @@ import AppKit
             // and no full screen (spec section 23), and a tool window no full screen: each says why.
             Command(
                 zoom, name: Words.zoom, work: .system(#selector(NSWindow.performZoom(_:))),
-                offHintIn: { $0.movesItsWindow || $0.window?.hasDrawnFrame != false ? "" : Words.zoomOff }),
+                offHintIn: {
+                    if $0.window?.isCompact == true { return Words.zoomOffSmall }
+                    return $0.movesItsWindow || $0.window?.hasDrawnFrame != false ? "" : Words.zoomOff
+                }),
             Command(
                 fullScreen, name: Words.fullScreen, keys: [Key("f", [.command, .control])],
                 work: .system(#selector(NSWindow.toggleFullScreen(_:))),
