@@ -549,7 +549,9 @@ True of all three:
 - **Rows are `size.row` tall** unless the app gives another height. All rows of one collection have one height, so
   the scroll position never has to be guessed.
 - **Selecting:** `selected` is a *value*: none, one, or many. Click selects. Command-click adds or removes one.
-  Shift-click selects the range. Arrow keys move; with shift they extend. Command-A selects all.
+  Shift-click selects the range. Arrow keys move; with shift they extend. Command-A selects all. As built: where rows can
+  be dragged, a command-click selects when the button is let go, so that command can be held for the drop. A drag takes
+  the row under the pointer, with the selected ones only where it is one of them.
 - **Look of a selected row:** filled with `color.solid` and bold while the collection has focus; `color.tint` with
   accent text while it does not.
 - **Typing jumps** to the first row that starts with what was typed, only where the app turned on `typeToJump`.

@@ -244,6 +244,26 @@ struct Track: CustomPart {
         #expect(selected.value == [2])
     }
 
+    // ⌘ at the press may be meant for the drop. So it adds a row or takes one out when the button is let go without a
+    // drag, and what is dragged is the row under the pointer, with the selected ones where it is one of them.
+    @Test(arguments: [(1, [1]), (2, [0, 2])]) func aRowIsDraggedWithCommandHeld(place: Int, dragged: [Int]) throws {
+        let (selected, all) = (Value<IndexSet>([0, 2]), IndexSet(dragged))
+        let (surface, _, track) = try show(letters(selected), Track(log: log))
+        let row = CGPoint(x: 20, y: (Double(place) + 0.5) * pitch)
+        let over = CGPoint(x: track.x + 30, y: track.y + 40)
+        surface.held = .command
+        surface.pointerDown(at: row)
+        #expect(selected.value == [0, 2])
+        surface.pointerDragged(to: over)
+        #expect(log.asked.last?.what == .rows(all, of: "Letters") && selected.value == all)
+        surface.pointerUp(at: over)
+        #expect(log.told == ["dropped 30 on top"] && selected.value == all)
+        // A click with it adds the row or takes it out.
+        surface.pointerDown(at: row)
+        surface.pointerUp(at: row)
+        #expect(selected.value == all.symmetricDifference([place]))
+    }
+
     @Test func rowsAreDraggedOutOnlyWhereTheAppAllowsIt() throws {
         for (reorder, dragsOut) in [(false, false), (false, true), (true, false)] {
             log.asked = []

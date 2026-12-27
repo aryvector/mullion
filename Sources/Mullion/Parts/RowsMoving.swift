@@ -67,6 +67,13 @@ extension RowsNode {
         let isUnderWay = drag.gap != nil || surface.carried != nil
         let distance = hypot(point.x - drag.start.x, point.y - drag.start.y)
         let isFar = isUnderWay || distance >= surface.look.theme[.space2]
+        // The row under the press is dragged, with the selected ones only where it is one of them.
+        if isInside ? isUnderWay || abs(point.y - drag.start.y) >= surface.look.theme[.space2] : isFar,
+            let place = pressedOne
+        {
+            pressedOne = nil
+            if !picked.rows.contains(place) { pick(place, []) }
+        }
         if !isInside, isFar, !picked.rows.isEmpty, let held = picked.held {
             let places = carriedRows ?? held(picked.rows)
             carriedRows = places
@@ -76,7 +83,6 @@ extension RowsNode {
         }
         // A press that barely moves is a click, until the rows went somewhere.
         if !isUnderWay, !isTaken, abs(point.y - drag.start.y) < surface.look.theme[.space2] { return }
-        pressedOne = nil
         let wanted = Int(((point.y + offset) / pitch).rounded())
         drag.gap = isTaken ? nil : source.moves?.gap(picked.rows, min(max(wanted, 0), count), 0)
         self.drag = drag
@@ -103,7 +109,7 @@ extension RowsNode {
         showDrop()
         if let place = pressedOne {
             pressedOne = nil
-            pick(place, [])
+            pick(place, pressedHeld)
         }
         if surface?.letGo() != true, let gap, let moves = source.moves { carry(picked.rows, to: gap, moves) }
     }

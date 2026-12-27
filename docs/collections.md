@@ -179,7 +179,8 @@ The type of the `selected` value says how much can be selected:
 | Tree | `Value<T?>` | `Value<Set<T>>` |
 
 A click selects. ⌘-click adds or removes one row, shift-click selects the range, and ⌘A selects all. The up and down arrows
-move the selection, and with shift they extend it.
+move the selection, and with shift they extend it. Where rows can be dragged, ⌘-click selects when the button is let go: a
+drag that starts with ⌘ held takes the row under the pointer, and the selected ones too if it is one of them.
 
 **A list and a table hold places** in your list, counted from 0. The places follow their things when rows are put in or taken
 out, and whatever the table is sorted by. After `set(_:)` the same places stay selected, whatever things are there now. A

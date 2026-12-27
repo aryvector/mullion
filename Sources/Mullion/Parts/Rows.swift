@@ -106,9 +106,11 @@ import Foundation
     /// True once the drag went towards an edge or away from both: one that begins at an edge scrolls nothing by a hand
     /// that is not quite still.
     var scrollsUnderDrag = false
-    /// A press on one of several selected rows: it selects that row alone when it ends as a click, and drags them all
-    /// when it does not.
+    /// A press that selects when it ends as a click, and not before, since it may be a drag: one on one of several
+    /// selected rows, which drags them all, and one with ⌘, which may be held for the drop.
     var pressedOne: Int?
+    /// The keys that were held at that press.
+    var pressedHeld: Key.Held = []
     /// The places in the app's list of the rows that are dragged out: worked out once, and again when the rows change.
     var carriedRows: IndexSet?
     /// What was typed to jump by, and the beat that forgets it.
@@ -466,10 +468,12 @@ import Foundation
             if let onOpen { return onOpen(place) }
         }
         let canDrag = source.moves != nil || source.drags
-        if canDrag, surface?.held.isEmpty != false, picked.rows.count > 1, picked.rows.contains(place) {
-            pressedOne = place
+        let held = surface?.held ?? []
+        let waits = held.isEmpty ? picked.rows.count > 1 && picked.rows.contains(place) : held == .command
+        if canDrag, picked.isMany, waits {
+            (pressedOne, pressedHeld) = (place, held)
         } else {
-            pick(place, surface?.held ?? [])
+            pick(place, held)
         }
         if canDrag { (drag, scrollsUnderDrag) = ((point, nil), false) }
     }
