@@ -161,6 +161,7 @@ extension Message.Kind {
         changed()
     }
 
+    override var isAbsent: Bool { !isShown }
     override var paints: Bool { true }
     override var mirrorsInside: Bool { true }
     override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .hug) }

@@ -612,10 +612,14 @@ extension Surface {
     }
 
     /// The ring of the part with the focus, and the area it may show in: what a scrolled area cuts off of the
-    /// part is cut off of its ring.
+    /// part is cut off of its ring. Round a whole part that lies at the edge of that area it stands just inside, where
+    /// nothing cuts it (CONTROLS, "Focus ring at an edge").
     private func ring() -> (box: CGRect, view: CGRect)? {
         guard let focused, focused.surface === self, focused.needsRing, !covers(focused) else { return nil }
-        return (focused.ring(in: look.theme), view(of: focused))
+        let (outside, inside) = (focused.ring(in: look.theme), focused.onSurface(focused.ringBox))
+        let scrolled = sequence(first: focused, next: \.parent).dropFirst().first { $0 is ScrollNode }?.frame
+        let isWhole = scrolled.map { $0.contains(inside) && !$0.contains(outside) } == true
+        return (isWhole ? inside : outside, view(of: focused))
     }
 
     /// Draws the old place of the ring and its new one again, when they differ.

@@ -115,6 +115,24 @@ import os
         }
     }
 
+    // "Given a value, it follows it: while the value is empty the message is not there and takes no room", nor a gap.
+    @Test func aMessageThatSaysNothingLeavesNoGap() throws {
+        let (trouble, after) = (Value(""), Button("after") {})
+        let surface = show {
+            for _ in 0..<3 { Message(.warning, trouble, dismissible: true) }
+            after
+        }
+        let button = try #require(surface.root?.children.last)
+        let top = button.frame.minY
+        #expect(top == surface.root?.frame.minY)
+        trouble.value = "The disk is full."
+        surface.layoutSubtreeIfNeeded()
+        #expect(button.frame.minY > top)
+        trouble.value = ""
+        surface.layoutSubtreeIfNeeded()
+        #expect(button.frame.minY == top)
+    }
+
     // "It stays until its cause is gone or the user dismisses it. It never disappears on a timer."
     // "Announced when it appears."
     @Test func aMessageStaysUntilItsCauseIsGoneOrItIsDismissed() throws {

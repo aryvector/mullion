@@ -37,6 +37,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: a button shows its key as "esc" or "return" where it is one of these two alone.
 - Changed: a folded panel with a note no longer says "folded", and outside `Workspaces` has no line under it.
 - Fixed: the focus ring of a list that goes from wall to wall was cut off. It stands just inside the edge.
+- Fixed: the focus ring of a part at the edge of a scrolled area was cut off. It stands just inside the part's edge there.
+- Fixed: a `Message` that says nothing still took a gap in the column it is in.
 - Fixed: the line between two areas took the clicks on the edge of a title bar beside it.
 - Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
 

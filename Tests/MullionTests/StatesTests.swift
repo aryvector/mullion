@@ -256,7 +256,10 @@ import Testing
             repeat {
                 let picture = try shot(surface)
                 // A side that the window or an area cuts off is not drawn: a split line's ends.
-                let (whole, view) = (stop.ring(in: look.theme), surface.view(of: stop))
+                let (outside, view) = (stop.ring(in: look.theme), surface.view(of: stop))
+                // Round a whole part at the edge of a scrolled area it stands inside.
+                let isInside = name == "scroll" && view.contains(stop.frame) && !view.contains(outside)
+                let whole = isInside ? stop.onSurface(stop.ringBox) : outside
                 let ring = whole.intersection(view)
                 let label = "\(name), \(type(of: stop))"
                 let sides = [
@@ -537,6 +540,36 @@ import Testing
     }
 
     // MARK: Looks a start page is made of
+
+    // CONTROLS, "Focus ring at an edge": "Outside its edge" holds where there is room outside. A scrolled area ends at its
+    // first part, so the ring of that one stands inside; one that is itself cut off has its ring outside, cut off with it.
+    @Test func theRingOfAPartAtTheEdgeOfAScrolledAreaIsWhole() throws {
+        let (surface, nodes) = show(
+            Panel("Looks") {
+                Scroll {
+                    Button("first") {}
+                    Column { Button("second") {} }.padding(.space4)
+                    for number in 0..<40 { Button("\(number)") {} }
+                }.height(.fixed(150))
+            })
+        let scroll = try #require(nodes.lazy.compactMap { $0 as? ScrollNode }.first)
+        let buttons = nodes.compactMap { $0 as? ButtonNode }
+        let (first, second) = (buttons[0], buttons[1])
+        func ring(_ part: Node) throws -> CGRect {
+            surface.focus(part)
+            surface.layoutSubtreeIfNeeded()
+            return try #require(surface.ringDrawn)
+        }
+        #expect(first.frame.minY == scroll.frame.minY)
+        #expect(try ring(first) == first.onSurface(first.ringBox), "\(first.frame) in \(scroll.frame)")
+        #expect(pixel(try shot(surface), first.frame.midX, first.frame.minY + 1) == bytes(.focus))
+        #expect(try ring(second) == second.ring(in: look.theme), "it has room outside")
+        _ = try ring(first)
+        #expect(scroll.scroll(by: CGSize(width: 0, height: -4)))
+        surface.layoutSubtreeIfNeeded()
+        #expect(first.frame.minY < scroll.frame.minY)
+        #expect(surface.ringDrawn == first.ring(in: look.theme).intersection(scroll.frame))
+    }
 
     // CONTROLS, "A collection has no outline": no ring while a selected row shows and says where the keyboard is.
     @Test func aCollectionHasNoRingWhileItsFilledRowShows() throws {

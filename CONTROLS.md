@@ -69,7 +69,7 @@ window frame ("Title bar", below). What a user must know:
   its own: the "more contrast" switch is the one control for it, and reads "on" while a twin is worn.
 - **Focus ring at an edge.** "Outside its edge" holds where there is room outside. A part that lies at the
   window's edge or wall to wall with the next part, as a panel's title bar does, has its ring just inside its
-  edge, where nothing cuts it.
+  edge, where nothing cuts it. So has a part at the edge of a scrolled area.
 - **Panel menu.** "A menu with move, float, hide and help": float and hide are offered where a layout menu can
   bring the panel back. A workspace that stands inside another part of its window has no layout button: the
   menu of its panels offers "move to", and the app's help where it gave one.
