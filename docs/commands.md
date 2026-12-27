@@ -167,7 +167,8 @@ A contrast twin counts as its theme, and "more contrast" stays as it is. So the 
 `dark-contrast` and `light-contrast` while "more contrast" is on. It is one step of undo, which puts back both the theme and
 "more contrast".
 
-**In a window with [workspaces](windows-and-workspaces.md)** there are more. They are off in other windows.
+**In a window with [workspaces](windows-and-workspaces.md)** there are more. They are off in other windows, and while the
+workspaces [wait](windows-and-workspaces.md#pages).
 
 | Id | What it does |
 |---|---|

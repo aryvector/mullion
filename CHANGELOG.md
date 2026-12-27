@@ -2,6 +2,24 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## 0.6.0
+
+- New: `Workspace(page:)`, a page among the workspaces that shows any parts, without panels and without a tab.
+- New: `Workspaces(when:)`. While it reads false the title bar has no workspace tabs and no layout button, and their commands
+  are off.
+- New: `Window(titleCommand:)`. A press on the window's title runs a command.
+- New: `Button(command:takesReturn:)`. With false, a main button leaves return to another command.
+- New: `dragged:` on a slider and a number field tells the app when a drag starts and ends, to make one step of undo of it.
+- New: `onMove:` on a list, a table and a tree hands a move of rows to the app, which makes the change itself.
+- New: `Part.onScreen` tells the app when a part comes on screen and when it goes off.
+- New: `Hosted(wears:)` hands a hosted view the theme and its changes, and `Theme.font` gives the theme's faces.
+- New: the title of a panel can follow a value.
+- Changed: escape while a slider is dragged puts back the number from before.
+- Changed: the unit of a number field is shown as it is written. A theme with small letters showed "dB" as "db".
+- Changed: a command of the panel that has the keyboard goes before a button with the same key in another panel.
+- Fixed: a row that the app selects no longer scrolls the areas around its list, unless the keyboard is in the list.
+- Fixed: the keyboard was left on a part of a workspace that had gone.
+
 ## 0.5.0
 
 - New: `Form`, a column of fields whose names line up.

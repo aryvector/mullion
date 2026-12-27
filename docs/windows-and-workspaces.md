@@ -37,7 +37,7 @@ Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, _ content, act
 
 | Parameter | What it does |
 |---|---|
-| `title` | Shown in bold in the title bar, after the fold arrow. |
+| `title` | Shown in bold in the title bar, after the fold arrow. It may be a `Reading<String>`, and then follows its value, also in a tab and in a window of its own. The `id` must be given then. |
 | `id` | The name a saved arrangement knows the panel by. Left out, it is the title. Two panels with one id in a workspace are a mistake. In different workspaces they may share one, and each keeps its own place. |
 | `count`, `note` | A number or a short text after the title, in the muted colour. With both, only the count shows. |
 | `folded` | A value of yours that folds the panel and follows it. |
@@ -99,20 +99,47 @@ A screen reader says "stage, tab, 1 of 2, selected".
 
 A workspace is a named arrangement of panels. One shows at a time.
 
-- `Workspaces(current: Value<String>? = nil, _ spaces)` holds the workspaces of a window. You may read and set `current`.
-  Without it, the first workspace shows at the start.
+- `Workspaces(current: Value<String>? = nil, when: Reading<Bool>? = nil, _ spaces)` holds the workspaces of a window. You may read
+  and set `current`. Without it, the first workspace shows at the start. `when` is for workspaces that
+  [wait for something](#pages).
 - `Workspace(_ name: String, key: Key? = nil, _ parts)` is one arrangement: the one it starts with and goes back to on
   "reset this workspace". `key` is the key of the command `view.workspace.<name>` that shows it.
+- `Workspace(page name: String, key: Key? = nil, _ parts)` is a [page](#pages): any parts, without panels.
 
 Make `Workspaces` the one part of the window's content. It then fills the window, and the title bar gets the layout button
 and, with more than one workspace, the workspace tabs. A workspace inside another part of its window has no layout button.
 
 `Workspaces` holds only `Workspace` parts. A `Workspace` holds a `Panel`, `Tabs`, or a `Split` of these, whose `Area`s give a
-share, a smallest size and a fold. Any other part is not shown and is a mistake.
+share, a smallest size and a fold. Any other part is not shown and is a mistake, but in a page.
 
 You can keep a panel in a property, `var levels: any Part { Panel("levels") { … } }`, and use it in as many workspaces as you
 like. A
 [part of your own with a `body`](layout.md#a-part-of-your-own-made-of-parts) is another part, even when its body is a panel.
+
+### Pages
+
+A page shows any parts as they are, in a column with the padding of a window's content: a start page, for one.
+
+```swift
+let current = Value("start", undo: false)
+let isOpen = Value(false, undo: false)
+
+Workspaces(current: current, when: isOpen) {
+    Workspace(page: "start") {
+        Heading("Start")
+        Button(command: "file.new", style: .main)
+    }
+    Workspace("edit") { Panel("stage") { Text("the picture") } }
+}
+```
+
+A page has no tab, and none is marked while it shows. You show it with `current`, and the user with its command,
+`view.workspace.start` here, or a [title](starting.md#the-window) that runs it. The layout button stays in its place, turned off.
+Its parts are let go of when a workspace shows.
+
+While `when` reads false, the title bar has neither tabs nor the layout button, and the commands that go to a workspace, arrange
+its panels or open the layout menu are off. The commands of pages stay on. You can still set `current`, so set it to a page. What
+the user did with the panels is kept meanwhile.
 
 ### Switching workspaces
 

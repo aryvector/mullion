@@ -277,7 +277,8 @@ Hosted("program viewer", view: videoView)
     .height(.fill)
 ```
 
-`Hosted(_ name: String, view: NSView, lifts: ((CGPoint) -> String?)? = nil)` puts a system view in a box of the layout. Use it for content Mullion cannot draw, such as
+`Hosted(_ name: String, view: NSView, lifts: ((CGPoint) -> String?)? = nil, wears: ((Theme) -> Void)? = nil)` puts a
+system view in a box of the layout. Use it for content Mullion cannot draw, such as
 a video frame from the graphics card. Import `AppKit` for `NSView`.
 
 - `name` is what a screen reader calls the view.
@@ -287,6 +288,19 @@ a video frame from the graphics card. Import `AppKit` for `NSView`.
 - `Hosted("source viewer", view: videoView) { point in "source" }` lets something be dragged out of the view: `lifts:` answers with
   the name for `.part(name)`, or nil where nothing is there to take. The pointer is Mullion's then, and the view hears no press, no
   scroll and no gesture. A press that takes nothing out is one on what holds the view, such as a row of a list.
+- `wears:` is called with the theme when the view comes into a window, and at each change of the theme, the text size or "more
+  contrast". `theme.font(.textProse, face: .prose, bold: false)` is one of the theme's two faces as an `NSFont`, in the size of a
+  `text` token; `theme[.ink]` is a colour:
+
+  ```swift
+  Hosted("script", view: script, wears: { theme in
+      script.font = theme.font(.textProse, face: .prose)
+      let ink = theme[.ink]
+      script.textColor = NSColor(srgbRed: ink.red, green: ink.green, blue: ink.blue, alpha: ink.alpha)
+  })
+  ```
+
+- To stop work while the view is not seen, use [`onScreen`](controls.md#onscreen).
 - A view that takes the keyboard is in the focus order. A click into it gives it the keyboard, and Mullion's focus moves to it.
   A dialog takes the keyboard from it.
 - A scrolled area cuts the view off at its edge.

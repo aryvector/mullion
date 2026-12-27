@@ -39,6 +39,17 @@ Set the value to true, as in the command that opens a form, and the keyboard goe
 at. The value then goes back to false by itself. It may be true already as the part appears: for a
 part in a folded panel it waits until the panel opens. On any part.
 
+### `onScreen`
+
+```swift
+Hosted("level", view: meter).onScreen { shows in if shows { microphone.open() } else { microphone.close() } }
+```
+
+`onScreen(_ tell: (Bool) -> Void) -> any Part`, on any part, runs your closure with true when the part comes on screen and with
+false when it goes off. Use it for what must not go on unseen. A part is off screen while its window is closed, minimised, hidden
+or wholly covered; in a panel that is folded, hidden or behind another tab; in a workspace that does not show; and where it is
+scrolled out of sight. The two are told in turn, the first with true.
+
 ### `labelled(above:)`
 
 `Slider`, `Meter`, `Choice` and `KeyField` do not draw their name; the other controls do. Add `labelled()` to draw it before
@@ -119,6 +130,9 @@ It is `size.main` tall and filled with `color.solid`, its name bold in `color.on
 
 Return presses it while the focus is inside the panel or workspace that shows it. In a text field, return first takes the
 text. In a text area, it does not press the button. In a window with workspaces, no main button takes return from anywhere.
+
+Where return belongs to another command, as "open" beside a list of files, leave it that key:
+`Button(command: "file.new", style: .main, takesReturn: false)`. A screen reader then says no "default".
 
 **Work that takes time.** Give `running:` a reading that is true while the work runs, and `stop:` what a press does then:
 
@@ -389,13 +403,16 @@ while dragging.
 - `digits`: how many digits show after the decimal sign.
 - `align`: `.end` puts the number at the right, before the unit, so that numbers one over the other line up. It stays there while it
   is typed in. A `TextField` has `align:` too, as for a time.
+- `unit`: shown as you write it, whatever the theme's case: "dB" stays "dB".
 - `unitSpoken`: what a screen reader says for the unit.
+- `dragged`: a `Value<Bool>` that the field sets: true from the start of a drag until it ends, also while the pointer rests. An app
+  that keeps its own undo ([`Undo.own`](values.md#undo)) makes one step of the numbers it gets meanwhile.
 
 Spoken: "height, 30 points, stepper".
 
 Full form: `NumberField(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range:
 ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, refused:
-Value<Bool>? = nil)`.
+Value<Bool>? = nil, dragged: Value<Bool>? = nil)`.
 
 ### Search field
 
@@ -482,11 +499,14 @@ Slider("Zoom", number: zoom, range: 0.25...4, step: 0.25, marks: [1, 2], default
 ```
 
 It is a line with a knob, as wide as the room it is given. Drag the knob, or click the line to move it there. Left and right
-change the number by a step, or by ten with shift. Home and end jump to the ends.
+change the number by a step, or by ten with shift. Home and end jump to the ends. Escape while you drag puts back the number from
+before.
 
 - `step`: what an arrow key changes and what a drag lands on. A hundredth of the range when nil.
 - `marks`: numbers ticked under the line. The knob snaps to one when the pointer is near it.
 - `default`: what a double click puts back. The number it started with when nil.
+- `dragged`: a `Value<Bool>` that the slider sets: true from the start of a drag until it ends, also while the pointer rests. An app
+  that keeps its own undo ([`Undo.own`](values.md#undo)) makes one step of the numbers it gets meanwhile.
 - `shows`: the number as it is written at the end and spoken. When nil, a percentage of the range, spoken only.
 
 Spoken: "opacity, 60 percent, slider".
@@ -499,8 +519,8 @@ The number is never cut. Its room fits the numbers at both ends of the range and
 wider one, such as "62.5" in a slider of 0 to 100, makes the room grow, and the room does not shrink again.
 
 Full form: `Slider(_ name: String, number: Value<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil, marks:
-[Double] = [], default: Double? = nil, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, shows: ((Double) -> String)? =
-nil)`.
+[Double] = [], default: Double? = nil, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, dragged: Value<Bool>? = nil,
+shows: ((Double) -> String)? = nil)`.
 
 ### Progress
 

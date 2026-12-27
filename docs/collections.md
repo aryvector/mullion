@@ -17,7 +17,8 @@ List(tasks, selected: selected, named: "Tasks") { task in
 ## List
 
 `List(_ rows: ListValue<T>, selected: Value<Int?>, named: String, rowHeight: Token<Double> = .sizeRow,
-typeToJump: ((T) -> String)? = nil, onOpen: ((Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false,
+typeToJump: ((T) -> String)? = nil, onOpen: ((Int) -> Void)? = nil, reorder: Bool = false,
+onMove: ((IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false,
 row: (T) -> parts, empty: () -> parts = { [] })`, and the same with `selected: Value<IndexSet>`. `T` is `Equatable`.
 
 A list shows things in one column. A row is usually a text, with an icon at its start or a note at its end:
@@ -48,7 +49,7 @@ Tree(roots, holds: { inside[$0] != nil }, children: { inside[$0] ?? noRows }, op
 
 `Tree(_ roots: ListValue<T>, holds: (T) -> Bool, children: (T) -> ListValue<T>, open: Value<Set<T>>, selected:
 Value<T?>, named: String, rowHeight: Token<Double> = .sizeRow, typeToJump: ((T) -> String)? = nil, onOpen:
-((T) -> Void)? = nil, reorder: Bool = false, row: (T) -> parts, empty: () -> parts = { [] })`, and the same with
+((T) -> Void)? = nil, reorder: Bool = false, onMove: (([T], Int, T?) -> Void)? = nil, row: (T) -> parts, empty: () -> parts = { [] })`, and the same with
 `selected: Value<Set<T>>`. `T` is `Hashable`.
 
 A tree shows things inside things, such as folders.
@@ -80,8 +81,8 @@ Table(clips, columns: [
 
 `Table(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil,
 named: String, rowHeight: Token<Double> = .sizeRow, typeToJump: ((T) -> String)? = nil, onOpen: ((Int) ->
-Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, empty: () -> parts = { [] })`, and the same with
-`selected: Value<IndexSet>`.
+Void)? = nil, reorder: Bool = false, onMove: ((IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, empty: () -> parts =
+{ [] })`, and the same with `selected: Value<IndexSet>`.
 `T` is `Equatable`.
 
 A table compares things by several properties. A screen reader says "clips, table, 3 rows, 2 columns", then
@@ -187,7 +188,8 @@ place under 0 is a mistake in app code. Use nil for no row.
 **A tree holds things**, as `open` does, because a place in a tree changes with every fold. A thing stands in a tree once: two
 rows that are equal fold and are selected together. A row that a fold takes out of view is no longer selected.
 
-A row that you select from code is brought into view, so set the value to the last place to show the end of a log.
+A row that you select from code is brought into view, so set the value to the last place to show the end of a log. Inside a
+`Scroll`, only the collection itself scrolls then: the areas around it move for the keyboard alone.
 
 A selected row is bold and filled with `color.solid` while the collection has the focus. Without the focus it is filled with
 `color.tint` and has accent text. A screen reader is told when the selection changes, and when a row of a tree is folded or
@@ -214,6 +216,22 @@ With `reorder: true` the user moves rows by dragging them, or moves the selected
 - A tree moves a row among the rows beside it, inside the same parent.
 - A row that is dragged to the edge of its list and rests there scrolls the list a row at a time. A list that cannot move
   its rows now, as a table that is sorted, stands still.
+
+### Moves the app makes
+
+`onMove` is for an app that makes the change itself, as a step of its own undo. It is called in place of the move, and the list
+stays as it is until the app changes it. The user can move rows then, with `reorder` or without.
+
+```swift
+List(clips, selected: picked, named: "Clips", onMove: { places, gap in project.move(places, before: gap) }) { Text($0.name) }
+```
+
+- A list and a table give the places of the rows and the gap: the place, as it is now, of the row they go before, or the count for
+  the end. `(IndexSet, Int) -> Void`.
+- A tree gives the rows, the gap among the rows beside them, and the row they are all in, or nil at the first level.
+  `([T], Int, T?) -> Void`.
+- A move that changes nothing is not told. Select the rows at their new places in the same call: the list then shows them, and a
+  screen reader hears where they are.
 
 ### Drops
 

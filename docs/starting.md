@@ -24,7 +24,7 @@ let package = Package(
     name: "hello",
     platforms: [.macOS("27.0")],
     dependencies: [
-        .package(url: "https://github.com/aryvector/mullion.git", from: "0.5.0")
+        .package(url: "https://github.com/aryvector/mullion.git", from: "0.6.0")
     ],
     targets: [
         .executableTarget(
@@ -234,7 +234,7 @@ Window(
 }
 ```
 
-The full form is `Window(_ title: String, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
+The full form is `Window(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
 smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (() ->
 Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, _ content, bar:, status:)`. The last three are part
 builders (`@Parts`), and `bar` and `status` may be left out.
@@ -242,6 +242,7 @@ builders (`@Parts`), and `bar` and `status` may be left out.
 | Parameter | What it does |
 |---|---|
 | title | Shown in bold in the title bar and spoken by the screen reader. The window's place is kept under this name. |
+| `titleCommand` | The id of a [command](commands.md) that a press on the title runs, such as one that goes back to a start page. The title is then a button to the keyboard and to a screen reader, with the command's name and hint. While the command is off, it is a title like any other and moves the window. |
 | `width`, `height` | The starting size in points. One that is left out fits the content when the window opens. Without a width, each text stays on one line. |
 | `smallestWidth`, `smallestHeight` | The window cannot be made smaller than this, or than its content needs. |
 | `kind` | `.main`, or `.tool` for a small window that floats above the app's others. |

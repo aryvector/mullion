@@ -104,7 +104,7 @@ Each public type also says its cost in a `Cost:` line of its documentation.
 | `List`, `Tree`, `Table` | Nodes for the rows in view and two more at each end ([below](#lists-trees-and-tables)). |
 | `Panel` | One node for its title bar and its parts; folded or hidden, only the title bar. |
 | `Tabs` | The parts of the panel in front, and a name for each of the others. |
-| `Workspaces`, `Workspace` | The panels of the workspace that shows; nothing before it shows. |
+| `Workspaces`, `Workspace` | The panels of the workspace that shows, or the parts of the page; nothing before it shows. |
 | `ToolStrip` | One node for the whole strip. |
 | `Hint` | One node, drawn again when what it says changes. |
 | `Message`, `EmptyState` | One node, its lines and its next step. A message whose text is empty costs nothing. |

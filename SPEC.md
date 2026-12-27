@@ -140,7 +140,8 @@ flowchart LR
 - Values are read and written on the main thread.
 
 **Undo.** Mullion notes every value a command changes, except those made with `undo: false`. The changes are one step,
-named after the command. What a plain button or a field changes is no step.
+named after the command. What a plain button or a field changes is no step. An app that keeps its own steps is told when a drag on
+a slider or a number field starts and ends, so that it can make one of it.
 
 ```mermaid
 flowchart LR
@@ -198,6 +199,10 @@ flowchart TD
 Users can fold, resize, move, stack, float and hide panels, by pointer or by keyboard. The layout menu lists every panel, so a
 hidden one can always be found, and it can reset the workspace. A panel that is folded, hidden or behind another tab does no
 work. The app can name the tab in front with a value.
+
+A page stands among the workspaces and shows any parts, as a window without workspaces does: a start page. It has no tab and no
+panels. Workspaces can wait for a value, such as a document that is open: until then the title bar has neither their tabs nor the
+layout button, and the commands that go to one or arrange it are off.
 
 ## 9. Tokens and themes
 

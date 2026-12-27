@@ -266,7 +266,8 @@ window frame ("Title bar", below). What a user must know:
 - **Running:** while its action runs, the same button becomes "stop", in the same spot and at the same size.
   The action's progress shows next to it. When the run ends or is stopped, it is the main button again.
 - **Keys:** return presses it while the focus is inside the panel or workspace that shows it, unless a text area
-  has focus. A window with workspaces has no main button that takes return from anywhere. While it reads "stop",
+  has focus. A window with workspaces has no main button that takes return from anywhere. One made from a command can
+  leave return to another command (`takesReturn`). While it reads "stop",
   escape presses it only when it has focus. Elsewhere in the window escape already cancels a drag or closes a menu.
 - **Spoken:** "export, default button". While running: "stop, button".
 </details>
@@ -420,7 +421,7 @@ window frame ("Title bar", below). What a user must know:
 
 - **Use it for** a number, with or without a unit. It is three ways in one control, so a new user and an expert
   each have theirs.
-- **Properties:** `label`; `number` *value*; `unit`; `range`; `step`; `digits` after the point; `align`: `.end` puts the
+- **Properties:** `label`; `number` *value*; `unit`, shown as it is written; `range`; `step`; `digits` after the point; `align`: `.end` puts the
   number before the unit, at rest and while it is typed in.
 - **Ways to set it:**
   1. Type a number and press return. Simple sums work: `30+12`, `1920/2`.
@@ -495,7 +496,8 @@ The picture is with [Selecting](#selecting).
   before it, `labelled(above: true)` over it; so for a meter, a choice and a key field.
 - **States:** rest, pointer over, dragging, focus, off.
 - **Keys:** left and right change it by a step; with shift, ten steps; home and end jump to the ends.
-- **Pointer:** drag the knob, or click the track to move the knob there. Double-click puts back the default.
+- **Pointer:** drag the knob, or click the track to move the knob there. Double-click puts back the default. Escape while it is
+  dragged puts back the number from before, and the rest of the drag does nothing.
 - **Spoken:** "opacity, 60 percent, slider".
 - **As built.** The ends of the track stay where they are while the slider is worked, by
   drag, key, typed number or double click. The number the app gets is rounded in the slider's own range, to
@@ -613,6 +615,8 @@ True of all three:
 - With `window.frame` set to `drawn` (`SPEC.md` section 4), the system's buttons are gone and three square line
   buttons end the bar: minimise, zoom, close. They are `size.target` wide, have the states of a bare button, and
   close turns to `color.bad` under the pointer.
+- The app can give the title a command. It is then a button in the same place, with a line under it while the pointer is over
+  it, reached by tab first and spoken with the command's name. While the command is off it is a title and moves the window.
 - Dragging its free room moves the window. Double-click does what the system setting says (zoom or minimise).
 - **Spoken:** the window's title. The parts in the bar are reached by tab like any others. The drawn buttons are
   spoken as "minimise, button", "zoom, button", "close, button".
@@ -691,6 +695,7 @@ True of all three:
   arrangements, "save this arrangement", "reset this workspace".
 - **States of a panel row:** shown (a tick), folded (a dash and the word "folded"), hidden (no mark).
 - After "reset this workspace", that item reads "undo reset" until the layout changes again.
+- On a page, which has no panels, the button stays in its place, turned off.
 - The button stays lit while the menu is open, and the menu closes from the same button.
 - **Spoken:** "layout, menu button", then "history, hidden", "mixer, folded", "media, shown".
 </details>
@@ -700,6 +705,7 @@ True of all three:
 
 - Names in a row at the end of the title bar. The current one is filled with `color.solid` and bold.
 - **Keys:** a command per workspace, and "next workspace". On a trackpad, a sideways swipe on the title bar.
+- A page has no tab. While one shows no tab is marked, and the right key goes to the first.
 - **Spoken:** "design, tab, 2 of 3, selected".
 </details>
 
