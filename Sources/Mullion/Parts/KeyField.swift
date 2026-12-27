@@ -117,7 +117,11 @@ public struct KeyField: BuiltIn {
     }
 
     override func focusChanged() {
-        guard !hasFocus else { return }
+        if !hasFocus { takeTyped() }
+    }
+
+    /// Nothing is recorded any more, and the old key stays.
+    override func takeTyped() {
         record(false)
         answer(take: false)
         show(problem: nil)

@@ -127,6 +127,8 @@ public struct ToggleButton: BuiltIn {
         changed()
     }
 
+    override var leavesKeyboard: Bool { true }
+
     override func act() { button.flip() }
 
     override func told(at point: CGPoint?) -> Told? {

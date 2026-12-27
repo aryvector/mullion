@@ -215,6 +215,12 @@ enum Pointer: Equatable {
     /// False for a part that takes the focus only when a press ends as a click: one that can be dragged.
     var focusesOnPress: Bool { true }
 
+    /// True for a part that a press of the pointer works without giving it the keyboard, which stays where it was.
+    var leavesKeyboard: Bool { false }
+    /// The part with the keyboard keeps it while the pointer works another one: what was typed into it is taken now, as
+    /// when it is left.
+    func takeTyped() {}
+
     /// Escape while a button is down on it. True when it had something to call off: a drag.
     func cancelPress() -> Bool { false }
     /// The window closes while a button is down on it: no more is told of the press.

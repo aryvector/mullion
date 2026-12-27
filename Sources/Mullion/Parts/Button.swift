@@ -286,6 +286,10 @@ public struct Button: BuiltIn {
             && ((key == button.key && button.command == nil) || (isMain && button.takesReturn && key == .return))
     }
 
+    // CONTROLS: "A press leaves the keyboard where it was." A menu has the keyboard while it is open, and escape stops a
+    // running action from its button.
+    override var leavesKeyboard: Bool { button.menu == nil && button.running == nil }
+
     override var hasMenu: Bool { button.menu != nil || super.hasMenu }
 
     override func openMenu() {

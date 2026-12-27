@@ -458,4 +458,43 @@ import Testing
         surface.layoutSubtreeIfNeeded()
         #expect(split.holders.first?.frame.width == 190)
     }
+
+    // CONTROLS, "Split": "Beside a panel's title bar it is as wide as it looks: all of the bar is the bar's." A folded
+    // panel between two lines is unfolded at any height of its title.
+    @Test func aTitleBarBesideALineTakesItsOwnClicks() throws {
+        for at in [0.5, 2, 14, 25, 27.5] {
+            let surface = Surface(look: look, size: CGSize(width: 300, height: 602))
+            surface.adopt(
+                Split(.down) {
+                    Panel("a") { Text("one") }
+                    Panel("b") { Text("two") }
+                    Panel("c") { Text("three") }
+                }.build())
+            surface.layoutSubtreeIfNeeded()
+            let split = try #require(surface.root as? SplitNode)
+            let panels = split.holders.compactMap { $0.children.first as? PanelNode }
+            panels[1].set(folded: true)
+            surface.layoutSubtreeIfNeeded()
+            let bar = panels[1].bar.frame
+            #expect(bar.height == 28)
+            let point = CGPoint(x: bar.minX + 12, y: bar.minY + at)
+            surface.pointerDown(at: point)
+            surface.pointerUp(at: point)
+            #expect(!panels[1].isFolded, "\(at) points under its top")
+            // Beside the content over it, the line is as wide to grab as before.
+            #expect(surface.control(at: CGPoint(x: 100, y: split.lines[0].rule.minY - 11)) === split.lines[0])
+            #expect(surface.control(at: CGPoint(x: 100, y: split.lines[0].rule.midY)) === split.lines[0])
+        }
+    }
+
+    // The same for a line that stands beside two panels.
+    @Test func theArrowOfAPanelBesideAnUprightLineIsItsOwn() throws {
+        let (surface, split, line) = try show {
+            Panel("a") { Text("one") }
+            Panel("b") { Text("two") }
+        }
+        let panel = try #require(split.holders[1].children.first as? PanelNode)
+        #expect(surface.control(at: CGPoint(x: panel.frame.minX + 3, y: 14)) === panel.bar)
+        #expect(surface.control(at: CGPoint(x: panel.frame.minX + 3, y: 60)) === line)
+    }
 }

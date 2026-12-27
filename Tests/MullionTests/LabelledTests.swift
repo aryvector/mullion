@@ -268,4 +268,65 @@ import Testing
         surface.layoutSubtreeIfNeeded()
         #expect(wide.frame.width < name.frame.width / 2)
     }
+
+    // CONTROLS, "Select": "With its label beside it, it fills where the line of the two was given a width."
+    @Test func aLabelledSelectFillsWhereItsLineDoes() throws {
+        let options = ["Fit, at its own size at the most, in the middle", "Fill"]
+        func box(_ width: Double, fills: Bool) throws -> CGRect {
+            let look = try #require(
+                Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+            let surface = Surface(look: look, size: CGSize(width: width, height: 200))
+            let field = Select("Case", options: options, selected: Value(0)).labelled()
+            let root = Column { Form { if fills { field.width(.fill) } else { field } } }.build()
+            surface.adopt(root)
+            surface.layoutSubtreeIfNeeded()
+            func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+            return try #require(all(root).first { $0 is SelectNode }).frame
+        }
+        #expect(try box(900, fills: true).maxX == 900 && box(900, fills: false).maxX < 600)
+        #expect(try box(200, fills: true).maxX == 200)
+    }
+
+    // SPEC 5, "Form": "or as wide as the app says." The names of two forms stand in one column then.
+    @Test func theNamesOfAFormAreAsWideAsTheAppSays() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let surface = Surface(look: look, size: CGSize(width: 600, height: 400))
+        let root = Column {
+            for name in ["In", "A longer name", "A name that is far longer than that"] {
+                Form(names: .sizeHead) { TextField(name, text: Value("")).labelled() }
+            }
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let names = all(root).compactMap { $0 as? TextNode }
+        #expect(names.count == 3 && names.allSatisfy { $0.frame.width == look.theme[.sizeHead] })
+        #expect(Set(all(root).filter { $0 is TextFieldNode }.map(\.frame.minX)).count == 1)
+    }
+
+    // "The names of a form are muted", and a text that stops being one is in ink again.
+    @Test func theNamesOfAFormAreMuted() throws {
+        let locked = Value(false)
+        let (surface, texts) = try form(600) {
+            Row {
+                Switcher(locked) { if $0 { Icon(.lock) } }
+                Text("Wide")
+                TextField("w", text: Value(""))
+            }
+            Text("Wide")
+        }
+        func strongest(_ text: TextNode) throws -> Int {
+            surface.layoutSubtreeIfNeeded()
+            let image = try #require(surface.picture())
+            let picture = try #require(Picture(image))
+            let (box, ground) = (text.frame, Int(picture.pixel(1198, 798)[0]))
+            return (Int(box.minY * 2)..<Int(box.maxY * 2)).flatMap { y in
+                (Int(box.minX * 2)..<Int(box.maxX * 2)).map { abs(Int(picture.pixel($0, y)[0]) - ground) }
+            }.max() ?? 0
+        }
+        let (name, alone) = (try #require(texts.first), try #require(texts.last))
+        #expect(try strongest(name) < strongest(alone))
+        locked.value = true
+        #expect(try strongest(name) == strongest(alone))
+    }
 }

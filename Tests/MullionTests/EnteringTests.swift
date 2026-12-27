@@ -1523,4 +1523,50 @@ import Testing
         surface.mouseUp(with: try event(.leftMouseUp, at.x + 40))
         #expect(size.value > 100)
     }
+
+    // CONTROLS, "Button": "A press with the pointer leaves the keyboard where it was; what was typed there is taken
+    // first." So after a press on "loop", space is not the button's.
+    @Test func aPressOnAButtonLeavesTheKeyboardWhereItWas() throws {
+        let (text, size, on, seen) = (Value("old"), Value(3.0), Value(false), Value(""))
+        let (surface, nodes) = show {
+            TextField("Name", text: text, commit: .whenDone)
+            NumberField("Size", number: size)
+            Row {
+                Button("Save") { seen.value = "\(text.value) \(size.value)" }
+                ToggleButton("Loop", on: on)
+                Button("Run", running: Value(false), stop: {}) {}
+            }
+        }
+        func click(_ node: Node) {
+            let point = CGPoint(x: node.frame.midX, y: node.frame.midY)
+            surface.pointerDown(at: point)
+            surface.pointerUp(at: point)
+            surface.layoutSubtreeIfNeeded()
+        }
+        func node<T: Node>(_ type: T.Type) throws -> T { try #require(nodes.compactMap { $0 as? T }.first) }
+        let (save, loop) = (try node(ButtonNode.self), try node(ToggleButtonNode.self))
+        // With no part, it stays with none.
+        click(loop)
+        #expect(on.value && surface.focused == nil)
+        let field = try node(TextFieldNode.self)
+        surface.focus(field)
+        try #require(surface.editor).selectAll(nil)
+        try type("new", into: surface)
+        click(save)
+        #expect(seen.value == "new 3.0" && surface.focused === field && surface.editor != nil)
+        // Typing goes on where it was.
+        try type("er", into: surface)
+        #expect(surface.editor?.text == "newer")
+        let number = try node(NumberFieldNode.self)
+        surface.focus(number)
+        try #require(surface.editor).selectAll(nil)
+        try type("2*4", into: surface)
+        click(loop)
+        #expect(!on.value && size.value == 8 && text.value == "newer" && surface.focused === number)
+        // Tab reaches them as before, and one that can be stopped with escape takes the keyboard.
+        surface.focus(save)
+        #expect(surface.keyPressed(.space) && seen.value == "newer 8.0")
+        click(try #require(nodes.compactMap { $0 as? ButtonNode }.last))
+        #expect(surface.focused === nodes.last)
+    }
 }

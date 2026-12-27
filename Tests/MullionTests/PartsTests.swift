@@ -580,4 +580,41 @@ import Testing
         surface.drawNow()
         #expect(drawn == [0, 1])
     }
+
+    // SPEC 5: "A row that wraps goes on in the next line where its width ends, and is never narrower than its widest part."
+    @Test(arguments: [false, true]) func aRowThatWrapsGoesOnInTheNextLine(mirrored: Bool) throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        func show(_ width: Double) throws -> (surface: Surface, row: Node, after: Node) {
+            let surface = Surface(look: look, size: CGSize(width: width, height: 300))
+            surface.mirrored = mirrored
+            let root = Column {
+                Row(gap: .space2, wraps: true) {
+                    Button("Insert") {}
+                    Button("Overwrite") {}
+                    Button("Add at the end") {}
+                }
+                Rule()
+            }.build()
+            surface.adopt(root)
+            surface.layoutSubtreeIfNeeded()
+            return (surface, try #require(root.children.first), try #require(root.children.last))
+        }
+        let gap = look.theme[.space2]
+        let wide = try show(900)
+        let parts = wide.row.children.map(\.frame)
+        let (whole, widest) = (parts.reduce(2 * gap) { $0 + $1.width }, parts.map(\.width).max() ?? 0)
+        #expect(Set(parts.map(\.minY)).count == 1 && wide.row.frame.width == whole)
+        #expect(abs(wide.row.request.least.width - whole) < 1, "a row that hugs asks for its line")
+        // Exactly as wide as the three: one line. A point less: the last one goes on in the next.
+        #expect(try show(whole).row.frame.height == parts[0].height)
+        let two = try show(whole - 1)
+        let boxes = two.row.children.map(\.frame)
+        #expect(boxes[0].minY == boxes[1].minY && boxes[2].minY == boxes[0].maxY + gap)
+        #expect(mirrored ? boxes[2].maxX == boxes[0].maxX : boxes[2].minX == boxes[0].minX)
+        #expect(two.after.frame.minY >= boxes[2].maxY, "what stands under it makes room")
+        let three = try show(widest)
+        #expect(Set(three.row.children.map(\.frame.minY)).count == 3)
+        #expect(three.row.children.allSatisfy { $0.frame.minX >= 0 && $0.frame.maxX <= widest })
+        #expect(abs(three.row.narrowest(look.theme) - widest) < 1)
+    }
 }

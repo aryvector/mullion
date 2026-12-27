@@ -315,8 +315,10 @@ public struct Slider: BuiltIn {
         return grain
     }()
 
+    override func takeTyped() { typed(taken: true) }
+
     override func focusChanged() {
-        if !hasFocus { typed(taken: true) }
+        if !hasFocus { takeTyped() }
         super.focusChanged()
     }
 

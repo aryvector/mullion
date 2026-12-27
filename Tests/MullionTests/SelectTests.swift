@@ -465,4 +465,30 @@ import Testing
         #expect(surface.editor === editor && editor.host?.isHidden == false && window.firstResponder === editor)
         withExtendedLifetime(window) {}
     }
+
+    // CONTROLS, "Select": "One that fills takes the room there is: in less than its longest option the option it shows
+    // is cut, and whole in its tooltip." The menu has room for the longest all the same.
+    @Test func aSelectThatFillsIsCutWhereItsRoomIsShort() throws {
+        let long = "Fit, at its own size at the most, in the middle"
+        let options = ["Fill", long]
+        let whole = try #require(
+            show { Select("Case", options: options, selected: Value(1)) }.nodes.first as? SelectNode)
+        let (surface, nodes) = show {
+            Select("Case", options: options, selected: Value(1)).width(.fill)
+        }
+        let select = try #require(nodes.first as? SelectNode)
+        #expect(whole.frame.width > 300 && select.frame.width == 300 - 2 * look.theme[.space6])
+        #expect(select.request.least.width < 80)
+        // Drawn, nothing reaches past its box, and the arrow stands alone.
+        let bar = onBox(select).insetBy(dx: 0, dy: 6)
+        let before = bar.maxX - look.theme[.space3] - look.theme[.sizeIcon] - look.theme[.space2]
+        let ground = try pixel(surface, before, bar.midY)
+        for y in stride(from: bar.minY, to: bar.maxY, by: 0.5) { #expect(try pixel(surface, before, y) == ground) }
+        #expect(select.told(at: nil)?.name == select.resting)
+        surface.focus(select)
+        #expect(surface.keyPressed(.down))
+        #expect(try menu(of: surface).frame.width > 250)
+    }
+
+    private func onBox(_ select: SelectNode) -> CGRect { select.onSurface(select.box) }
 }

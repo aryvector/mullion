@@ -44,21 +44,35 @@ public struct Column: BuiltIn {
 ///
 /// The gap between its parts is `space.4` unless another step of the space scale is named.
 ///
+/// With `wraps: true` what does not fit goes to the next line, with the same gap between the lines, and the row is never
+/// narrower than its widest part:
+///
+/// ```swift
+/// Row(wraps: true) {
+///     Button("Insert") { insert() }
+///     Button("Overwrite") { overwrite() }
+/// }
+/// ```
+///
 /// Cost: one node. A layout measures it once and places it once.
 public struct Row: BuiltIn {
     let gap: Token<Double>
     let align: Align
+    let wraps: Bool
     let parts: [any Part]
 
-    /// A row of the parts between the braces.
-    public init(gap: Token<Double> = .space4, align: Align = .center, @Parts _ parts: () -> [any Part]) {
+    /// A row of the parts between the braces. With `wraps` it goes on in the next line where the width ends.
+    public init(
+        gap: Token<Double> = .space4, align: Align = .center, wraps: Bool = false, @Parts _ parts: () -> [any Part]
+    ) {
         self.gap = gap
         self.align = align
+        self.wraps = wraps
         self.parts = parts()
     }
 
     func node() -> Node {
-        let node = LineNode(.across, gap: gap, align: align)
+        let node = wraps ? WrappedRowNode(gap: gap, align: align) : LineNode(.across, gap: gap, align: align)
         node.adopt(parts.build())
         return node
     }
@@ -81,22 +95,27 @@ public struct Row: BuiltIn {
 /// A name is the one line of text that a row starts with, as `labelled()` draws it, or one of the app's own. Only the
 /// first of a row counts: in "from … to …" the second name is as wide as it is. A part with its name over it, a text
 /// alone, a heading and any other part stand in the form as in a column, and a form inside another lines up its own names.
-/// Names are cut where they would take more than half of the form.
+/// Names are cut where they would take more than half of the form. They are muted, unless a text of your own has a rank.
+///
+/// With `names:` they are that wide, whatever they say, so that the fields of several forms start one under the other.
 ///
 /// Cost: a column, and one more measure of each name in a layout.
 public struct Form: BuiltIn {
     let gap: Token<Double>
+    let names: Token<Double>?
     let parts: [any Part]
 
-    /// A form of the parts between the braces.
-    public init(gap: Token<Double> = .space4, @Parts _ parts: () -> [any Part]) {
+    /// A form of the parts between the braces. `names` is how wide its names are; left out, as wide as the widest.
+    public init(gap: Token<Double> = .space4, names: Token<Double>? = nil, @Parts _ parts: () -> [any Part]) {
         self.gap = gap
+        self.names = names
         self.parts = parts()
     }
 
     func node() -> Node {
         let node = LineNode(.down, gap: gap, align: .start)
         node.linesUpNames = true
+        node.namesWide = names
         node.adopt(parts.build())
         return node
     }
@@ -157,6 +176,8 @@ public struct Rule: BuiltIn {
 
     /// True for a form: the texts its rows start with are all as wide as the widest.
     var linesUpNames = false
+    /// How wide a form's names are, where the app says it.
+    var namesWide: Token<Double>?
 
     /// The names in a form: what the rows of its columns start with, and of the switchers among them.
     private var names: [TextNode] { children.flatMap { ($0 as? LineNode)?.startsWith() ?? [] } }
@@ -246,7 +267,7 @@ public struct Rule: BuiltIn {
         if linesUpNames {
             freeNames()
             let names = names
-            let widest = names.map { $0.measure(pass).wanted.width }.max() ?? 0
+            let widest = namesWide.map { pass.theme[$0] } ?? names.map { $0.measure(pass).wanted.width }.max() ?? 0
             for name in names { name.nameWide = min(widest, pass.room / 2) }
             pass.turnsOnRoom = true
         }

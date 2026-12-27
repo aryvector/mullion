@@ -12,6 +12,9 @@ import CoreGraphics
 /// room. In the menu the arrows move, typing jumps to a name, return selects, and escape closes and keeps the
 /// old one. A screen reader says the label, "pop-up button" and the option.
 ///
+/// It is as wide as its longest option. With `.width(.fill)` it takes the room there is: in less than that the option it
+/// shows is cut, and whole in its tooltip. The menu is as wide as the longest option all the same.
+///
 /// Cost: one node; the menu exists only while it is open.
 public struct Select: BuiltIn {
     let label: String
@@ -51,6 +54,8 @@ public struct Select: BuiltIn {
     private var inset = 0.0
     private var arrow = 0.0
     private var row = 0.0
+    private var fitted = FittedText()
+    private var isCut = false
     private weak var menu: MenuNode?
 
     init(_ select: Select) {
@@ -134,6 +139,20 @@ public struct Select: BuiltIn {
         changed()
     }
 
+    /// Beside its label it fills where the line of the two was given a width.
+    override func ownWish() -> Pair<Wish.Kind> {
+        guard !select.showsLabel, let line = parent as? LineNode, let given = line.wish.width, given != .hug else {
+            return super.ownWish()
+        }
+        return Pair(width: .fill, height: .hug)
+    }
+
+    // "Text that does not fit is cut … The full text is in the tooltip."
+    override func told(at point: CGPoint?) -> Told? {
+        let told = super.told(at: point)
+        return isCut ? Told(name: resting, key: nil, line: told?.line ?? "") : told
+    }
+
     override func ask(_ pass: LayoutPass) -> Request {
         guard let look = surface?.look else { return Request() }
         let theme = pass.theme
@@ -151,12 +170,15 @@ public struct Select: BuiltIn {
         if select.mixed != nil { words.append(look.shown(Words.mixed)) }
         // As wide as its longest option, so it is as wide whatever is selected.
         let widest = words.map { width($0, theme) }.max() ?? 0
-        let size = CGSize(
-            width: max(
-                inset + widest + theme[.space4] + arrow + inset, theme[.sizeTarget],
-                drawsLabel ? width(label.shown, theme) : 0),
-            height: top + max(theme[.sizeControl], theme[.sizeTarget]))
-        return Request(least: size, wanted: size)
+        func size(_ word: Double) -> CGSize {
+            CGSize(
+                width: max(
+                    inset + word + theme[.space4] + arrow + inset, theme[.sizeTarget],
+                    drawsLabel ? width(label.shown, theme) : 0),
+                height: top + max(theme[.sizeControl], theme[.sizeTarget]))
+        }
+        // One that fills is never cut to less than the pointer can rest on, as a text is not.
+        return Request(least: size(min(widest, theme[.sizeTarget])), wanted: size(widest))
     }
 
     override func arrange(_ pass: LayoutPass) {
@@ -172,8 +194,11 @@ public struct Select: BuiltIn {
         if !isOff, isPressed { painter.fill(box, .track) }
         painter.outline(box, isOff ? .line : (isOver || isOpen ? .ink : .edge))
         let line = painter.lineHeight()
+        let room = max(box.width - 2 * inset - painter.theme[.space4] - arrow, 0)
+        let shown = fitted(resting, to: room, painter)
+        isCut = shown != resting
         painter.text(
-            resting, at: CGPoint(x: box.minX + inset, y: box.midY - line / 2),
+            shown, at: CGPoint(x: box.minX + inset, y: box.midY - line / 2),
             isOff ? .off : (current == nil ? .muted : .ink))
         painter.stroke(
             Icon.Name.foldArrow.strokes, grid: IconShapes.grid,

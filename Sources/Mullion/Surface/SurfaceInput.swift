@@ -90,8 +90,8 @@ extension Surface {
             let over = node.children.last { $0.liesOver && $0.frame.contains(point) }
             for child in node.children.reversed() where !child.liesOver {
                 guard let found = find(in: child) else { continue }
-                // A scroll bar under the line of a split is still taken.
-                return over == nil || found is ScrollBarNode ? found : over
+                // A scroll bar or a panel's title bar under the line of a split is still taken.
+                return over == nil || found is ScrollBarNode || Self.isInTitleBar(found) ? found : over
             }
             return over ?? node
         }
@@ -101,6 +101,12 @@ extension Surface {
     }
 
     /// The part at a point that follows the pointer itself, if one does.
+    /// True for what stands in the title bar of a panel: its title or tabs, and its actions.
+    private static func isInTitleBar(_ node: Node) -> Bool {
+        let inside = sequence(first: node, next: \.parent).first { $0.parent is PanelNode }
+        return inside.map { $0 !== ($0.parent as? PanelNode)?.body } ?? false
+    }
+
     func control(at point: CGPoint) -> Node? {
         var asked = node(at: point)
         while let node = asked, !node.takesPointer { asked = node.parent }
@@ -152,11 +158,21 @@ extension Surface {
             return false
         }
         pressed = control
-        if control.takesFocus, control.focusesOnPress { focus(control, byPress: true) }
+        pressMovesFocus(to: control)
         control.pointerDown(at: local(point, in: control), clicks: clicks)
         // A part that is held may say what letting go will do.
         hintMayHaveChanged()
         return true
+    }
+
+    /// A press gives the keyboard to what it is on, or leaves it where it is with what was typed there taken.
+    private func pressMovesFocus(to control: Node) {
+        guard control.takesFocus else { return }
+        if control.leavesKeyboard {
+            if focused !== control { focused?.takeTyped() }
+        } else if control.focusesOnPress {
+            focus(control, byPress: true)
+        }
     }
 
     /// A part had no use for the press it got at this point: the part around it that follows the pointer has the press
@@ -166,7 +182,7 @@ extension Surface {
             return false
         }
         pressed = around
-        if around.takesFocus, around.focusesOnPress { focus(around, byPress: true) }
+        pressMovesFocus(to: around)
         around.pointerDown(at: local(point, in: around), clicks: clicks)
         return true
     }
@@ -287,6 +303,8 @@ extension Surface {
         if let editor, editor.host?.isHidden != true, window?.firstResponder !== editor {
             window?.makeFirstResponder(editor)
         }
+        // So it does to a hosted view.
+        if overlay == nil, focused is HostedNode, window?.firstResponder === self { focused?.focusChanged() }
         guard !took else {
             // A press on a field gave it the focus and the text view. The view takes this press too, to put
             // the cursor where the pointer is, and follows the pointer until the button is let go.

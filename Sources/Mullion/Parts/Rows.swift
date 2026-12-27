@@ -432,6 +432,8 @@ import Foundation
         surface?.itemsChanged()
     }
 
+    override func takeTyped() { commitCell() }
+
     override func focusChanged() {
         // Leaving the table takes what was typed in a cell, as leaving a field does.
         if surface?.focused !== self { commitCell() }

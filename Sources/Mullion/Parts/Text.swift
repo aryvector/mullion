@@ -236,6 +236,8 @@ public struct Heading: BuiltIn {
     private var offWatch: Watch?
     /// How wide it is as a name of a form, whatever its text: the names are all as wide as the widest. Nil for any other.
     var nameWide: Double?
+    /// What it was placed as last: a name is drawn muted.
+    private var wasName = false
     /// Held so that the watching ends when this node is freed.
     private var watching: Watch?
 
@@ -382,6 +384,10 @@ public struct Heading: BuiltIn {
 
     override func arrange(_ pass: LayoutPass) {
         guard lines == .one, let look = surface?.look else { return }
+        if wasName != (nameWide != nil) {
+            wasName.toggle()
+            surface?.redraw(frame, of: self)
+        }
         lay(asked.shown, in: pass.theme, look, width: max(frame.width - asked.before, 0))
     }
 
@@ -432,7 +438,8 @@ public struct Heading: BuiltIn {
             painter.text(mark, at: corner, size: size, .accent, face: face, bold: bold)
             corner.x = asked.before
         }
-        let ink = enabled?.value == false ? Token<Color>.off : rank.color
+        // The names of a form are muted, as its fields are what counts.
+        let ink = enabled?.value == false ? Token<Color>.off : (nameWide != nil && rank == .ink ? .muted : rank.color)
         for row in rows {
             painter.text(row, at: corner, size: size, ink, face: face, bold: bold)
             corner.y += painter.lineHeight(size)

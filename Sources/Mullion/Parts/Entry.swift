@@ -246,6 +246,8 @@ import CoreGraphics
     /// True for a field that keeps its old value while what is typed has a problem.
     var refuses: Bool { false }
 
+    override func takeTyped() { commit() }
+
     /// Return and leaving the field: the text is taken for good, and a problem shows without a wait.
     final func commit() {
         waiting = nil
