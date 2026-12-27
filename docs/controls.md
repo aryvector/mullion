@@ -48,7 +48,7 @@ Hosted("level", view: meter).onScreen { shows in if shows { microphone.open() } 
 `onScreen(_ tell: (Bool) -> Void) -> any Part`, on any part, runs your closure with true when the part comes on screen and with
 false when it goes off. Use it for what must not go on unseen. A part is off screen while its window is closed, minimised, hidden
 or wholly covered; in a panel that is folded, hidden or behind another tab; in a workspace that does not show; and where it is
-scrolled out of sight. The two are told in turn, the first with true.
+scrolled out of sight. The calls take turns and start with true.
 
 ### `labelled(above:)`
 

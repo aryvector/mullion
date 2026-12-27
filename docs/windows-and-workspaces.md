@@ -37,7 +37,7 @@ Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, _ content, act
 
 | Parameter | What it does |
 |---|---|
-| `title` | Shown in bold in the title bar, after the fold arrow. It may be a `Reading<String>`, and then follows its value, also in a tab and in a window of its own. The `id` must be given then. |
+| `title` | Shown in bold in the title bar, after the fold arrow. It may be a `Reading<String>`, and then follows its value, also in a tab and in a window of its own. Then give the panel an `id`. A title that finds no room is cut, and whole in its tooltip. |
 | `id` | The name a saved arrangement knows the panel by. Left out, it is the title. Two panels with one id in a workspace are a mistake. In different workspaces they may share one, and each keeps its own place. |
 | `count`, `note` | A number or a short text after the title, in the muted colour. With both, only the count shows. |
 | `folded` | A value of yours that folds the panel and follows it. |
@@ -110,7 +110,7 @@ Make `Workspaces` the one part of the window's content. It then fills the window
 and, with more than one workspace, the workspace tabs. A workspace inside another part of its window has no layout button.
 
 `Workspaces` holds only `Workspace` parts. A `Workspace` holds a `Panel`, `Tabs`, or a `Split` of these, whose `Area`s give a
-share, a smallest size and a fold. Any other part is not shown and is a mistake, but in a page.
+share, a smallest size and a fold. Any other part is not shown and is a mistake, except in a page.
 
 You can keep a panel in a property, `var levels: any Part { Panel("levels") { … } }`, and use it in as many workspaces as you
 like. A

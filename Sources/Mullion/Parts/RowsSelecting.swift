@@ -3,10 +3,9 @@ import Foundation
 
 // Which row a press or a key means, and what it does to the rows that are selected (CONTROLS, "Collections").
 extension RowsNode {
-    /// Scrolls no further than it takes for this row to show whole: in its own box, and in the scrolled areas
-    /// around it, where the collection is as tall as all its rows.
-    /// Brings a row into view. The areas around the collection scroll for the keyboard alone: while it is elsewhere, a row
-    /// the app selects moves no panel under the user's hand.
+    /// Brings a row into view. Scrolls no further than it takes for the row to show whole: in its own box, and in the
+    /// scrolled areas around it, where the collection is as tall as all its rows. Those scroll for the keyboard alone:
+    /// while it is elsewhere, a row the app selects moves no panel under the user's hand.
     func reveal(_ place: Int) {
         let top = Double(place) * pitch
         if top < offset {

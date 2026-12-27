@@ -13,7 +13,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `onMove:` on a list, a table and a tree hands a move of rows to the app, which makes the change itself.
 - New: `Part.onScreen` tells the app when a part comes on screen and when it goes off.
 - New: `Hosted(wears:)` hands a hosted view the theme and its changes, and `Theme.font` gives the theme's faces.
-- New: the title of a panel can follow a value.
+- New: the title of a panel can follow a value. A long one is cut, and pushes no other panel away.
 - Changed: escape while a slider is dragged puts back the number from before.
 - Changed: the unit of a number field is shown as it is written. A theme with small letters showed "dB" as "db". It may be
   typed in any letters.
