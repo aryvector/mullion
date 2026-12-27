@@ -15,11 +15,19 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Row(wraps:)` goes on in the next line where its width ends.
 - New: `Form(names:)` sets how wide the names are, so that several forms line up.
 - New: `Tabs(style: .row)` for tabs inside a panel: a boxed row without an arrow and without a second padding.
+- New: `Panel(leading:)` puts parts after the title and its count or note. `actions` stay at the end of the bar.
+- New: `SearchField(short:)` for a title bar: an icon that opens to the field when it gets the keyboard.
 - Changed: a press on a button or a toggle button leaves the keyboard where it was in the same panel. What was typed there is
   taken first. In another panel, and on a button that opens a menu or can be stopped, the press takes the keyboard as before.
+- Fixed: a screen reader's press gives the keyboard to the same part as the pointer's press, so a button whose command belongs
+  to its panel works from every panel.
 - Changed: a `Select` with `.width(.fill)` can be narrower than its longest option, which is then cut. With its label beside it,
   it fills where the line of the two was given a width.
-- Changed: the names of a form are muted.
+- Changed: the names of a form are muted, and so is the name that `labelled(above: true)` draws.
+- Changed: the texts of an `EmptyState` wrap. They were cut. Its dashes are shorter.
+- Changed: the next step of a `Message` stands under the text where the text would need one more line beside it.
+- Changed: a menu that `opensMenu(when:)` opened closes for a letter or a digit that starts none of its names, and the part with
+  the keyboard gets it.
 - Changed: the tabs of a panel that have no room are in a menu after the others. They were cut to a few letters.
 - Changed: workspace tabs have lines between them and are as tall as the title bar, the layout button has an outline, and the knob
   of a slider is in ink.

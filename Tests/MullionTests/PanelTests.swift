@@ -63,6 +63,76 @@ import Testing
         #expect(text.frame.minY >= head.frame.maxY)
     }
 
+    // CONTROLS, "Panel": "`leading` (parts after the title and its count or note)".
+    @Test(arguments: [false, true]) func leadingPartsFollowTheNote(mirrored: Bool) throws {
+        let note = Value("04:54")
+        let surface = Surface(look: look, size: CGSize(width: 600, height: 300))
+        surface.mirrored = mirrored
+        surface.commands = CommandBook { [] }
+        var pressed = 0
+        surface.adopt(
+            Column {
+                Panel("timeline", note: note) {
+                    Text("tracks")
+                } leading: {
+                    Button("simple") { pressed += 1 }
+                    Button("full") {}
+                } actions: {
+                    Button("fit") {}
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        func buttons(_ node: Node) -> [ButtonNode] {
+            ((node as? ButtonNode).map { [$0] } ?? []) + node.children.flatMap(buttons)
+        }
+        let panel = try #require(find(PanelNode.self, in: surface.root))
+        let all = buttons(panel)
+        #expect(all.map { $0.items.first?.name } == ["simple", "full", "fit"], "read after the title, in this order")
+        func start(_ node: Node) -> Double { mirrored ? 600 - node.frame.maxX : node.frame.minX }
+        let first = start(all[0])
+        #expect(first == panel.bar.ledAt && all.allSatisfy { panel.head.frame.contains($0.frame) })
+        #expect(first < 200 && start(all[2]) > 500, "the free room is between them and the actions")
+        click(surface, at: CGPoint(x: all[0].frame.midX, y: all[0].frame.midY))
+        #expect(pressed == 1 && !panel.isFolded)
+        // A longer note moves them on. One that has no room is cut, and they keep theirs.
+        note.value = "01:04:54"
+        surface.layoutSubtreeIfNeeded()
+        let moved = start(all[0])
+        #expect(moved > first)
+        note.value = String(repeating: "long ", count: 60)
+        surface.layoutSubtreeIfNeeded()
+        #expect(all[0].frame.width == all[0].request.wanted.width && start(all[1]) + all[1].frame.width < start(all[2]))
+        _ = surface.picture()
+        #expect(panel.head.cutNote.map { $0.maxX <= start(all[0]) } == true)
+        // Its smallest width has room for all of them and the title.
+        note.value = ""
+        let least = surface.request().least.width
+        surface.setFrameSize(CGSize(width: least, height: 300))
+        surface.layoutSubtreeIfNeeded()
+        #expect(buttons(panel).allSatisfy { $0.frame.width == $0.request.wanted.width })
+        #expect(all[1].frame.intersects(all[2].frame) == false)
+    }
+
+    // In a stack they stand after the names, and the note stays at the bar's end, before the actions.
+    @Test func leadingPartsOfAStackFollowItsTabs() throws {
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
+        surface.commands = CommandBook { [] }
+        surface.adopt(
+            Tabs {
+                Panel("stage", note: Value("two")) {
+                    Text("a")
+                } leading: {
+                    Button("lead") {}
+                }
+                Panel("script") { Text("b") }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let bar = try #require(find(TabBarNode.self, in: surface.root))
+        let button = try #require(find(ButtonNode.self, in: surface.root))
+        #expect(button.frame.minX >= (bar.boxes.last?.maxX ?? .infinity) && bar.frame.contains(button.frame))
+        #expect(button.frame.maxX < 350)
+    }
+
     // One fold arrow stands at the start of the panel's title, in the same spot whether the panel is folded or open.
     // CONTROLS: "folded (only its title bar)".
     @Test func theArrowFoldsThePanelInPlaceAndStaysInItsSpot() throws {

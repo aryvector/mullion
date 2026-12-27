@@ -27,6 +27,9 @@ import CoreGraphics
         kind == nil ? .zero : CGSize(width: theme[.space4], height: theme[.space3])
     }
 
+    /// Where the words start, counted from the leading edge.
+    func start(_ theme: Theme) -> Double { pad(theme).width + theme.lineHeight(size) + theme[.space2] }
+
     /// The room between a field and the message under it, which the focus ring of the field takes.
     private func above(_ theme: Theme) -> Double { kind == nil ? Node.ringReach(theme) : 0 }
 
@@ -69,15 +72,16 @@ import CoreGraphics
 
     /// Draws the message at the bottom of a control this tall. The mark and the outline say that something
     /// is wrong; the words say what, and are read as text.
-    /// `whole` is the height of the outline where that is more than the lines need.
-    func draw(_ painter: Painter, bottom: Double, tall whole: Double? = nil) {
+    /// `whole` is the height of the outline where that is more than the lines need, and `under` the room in it that
+    /// they leave free under them.
+    func draw(_ painter: Painter, bottom: Double, tall whole: Double? = nil, under: Double = 0) {
         guard !rows.isEmpty else { return }
         let (theme, tall) = (painter.theme, painter.lineHeight(size))
         let pad = pad(theme)
         let top = bottom - (whole ?? height(theme))
         if kind != nil { painter.outline(CGRect(x: 0, y: top, width: wide, height: bottom - top), colors.outline) }
         // In an outline taller than the lines need, they stand in its middle, level with what is at its end.
-        let spare = max((bottom - top - height(theme)) / 2, 0)
+        let spare = max((bottom - top - under - height(theme)) / 2, 0)
         let mark = CGRect(x: pad.width, y: top + above(theme) + pad.height + spare, width: tall, height: tall)
         painter.stroke(self.mark.strokes, grid: IconShapes.grid, in: mark, colors.ink)
         let start = mark.maxX + theme[.space2]

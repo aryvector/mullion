@@ -382,7 +382,8 @@ window frame ("Title bar", below). What a user must know:
   filled. A ticked item has a tick at its start. Keys are at the end.
 - **Keys:** arrows move, right opens a submenu, left closes it, typing jumps, return runs, escape closes. The
   command "open the menu for this" (the system's context-menu key, ⌃↩ unless changed) opens the right-click menu
-  of the thing with focus.
+  of the thing with focus. A menu that a value of the app's opened closes for a letter or a digit that starts none of its
+  names, and the part with the keyboard gets it.
 - **Pointer:** a menu never opens under a moving pointer by itself, and closes on a click outside. As built: a click
   beside it in its own window does nothing else; one in another window of the app does its work there too.
 - **Spoken:** "menu, 5 items", then "lowercase, ticked, 2 of 5".
@@ -462,6 +463,8 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Search field</b></summary>
 
 - A text field with a search icon at its start and a clear button at its end once it has text.
+- **Property:** `short`, for a title bar: its icon alone while it is empty and has no keyboard. A press, tab or the app's find
+  command opens it, in the free room of the bar.
 - It filters as the user types, after a short pause. Escape clears it; a second escape leaves it.
 - **Spoken:** "search commands, search field", and the number of results when it changes.
 </details>
@@ -645,7 +648,8 @@ True of all three:
 <summary><b>Panel</b></summary>
 
 - **Use it for** a titled area the user can fold, move and hide (`SPEC.md` section 8).
-- **Properties:** `id`; title; `count` or `note` *value*; `actions` (parts at the end of its title bar); content;
+- **Properties:** `id`; title; `count` or `note` *value*; `leading` (parts after the title and its count or
+  note); `actions` (parts at the end of its title bar); content;
   `folded` *value*; `smallest` size; `padding`: the room round its parts; a menu with move, float, hide and help.
 - **Title bar:** `size.head` tall. The fold arrow comes first and never moves.
 - **States:** open, folded (only its title bar; the arrow points along the reading direction), floating, hidden.
@@ -756,7 +760,8 @@ There is no toast (`SPEC.md` section 14).
 - **Properties:** `kind`: `.note`, `.warning`, `.problem`; the text; one next step (a link or a button); whether it
   can be dismissed.
 - **Look:** an outline in `color.line`, `color.warn` or `color.bad`; a mark and the kind as a word in bold; the
-  text; the next step at its end.
+  text; the next step at its end. Where the text would need one more line beside it, the next step stands under the text, and
+  the button that dismisses with it.
 - **It stays** until its cause is gone or the user dismisses it. It never disappears on a timer.
 - **Spoken:** "problem: export stopped, the disk is full. Free up space, link." Announced when it appears.
 </details>
@@ -770,8 +775,8 @@ There is no toast (`SPEC.md` section 14).
 - When the area can take a drop, the whole area takes it, and the outline turns to `color.accent` while something
   is dragged over.
 - As built: a press in it, beside its button, lets the focus go, in an empty collection too.
-- As built: a line wider than the area is cut with "…" and is whole in its tooltip; the button is never cut, so the
-  smallest size of the area is the same whatever its two lines say.
+- As built: both texts wrap in a narrow area, each line in its middle. The button is never cut, so the smallest width of the
+  area is the same whatever the texts say.
 - **As built:** what is dragged is rows of a collection that allows it, something out of a custom part, or files of
   another app. Any part takes them with `takesDrops(hint:drop:)`, and its whole box is outlined meanwhile. A custom
   part shows the place itself. `takesRows(hint:_:)` makes an empty state take rows; the hint says what letting go will do, and the app is told the

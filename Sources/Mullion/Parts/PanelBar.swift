@@ -7,6 +7,9 @@ import CoreGraphics
     weak var desk: Desk?
     /// The room at its end that the panel's actions lie on.
     var taken = 0.0
+    /// The room the panel's leading parts take, and where they start: after what the bar says itself.
+    var led = 0.0
+    final var ledAt = 0.0
     private(set) var downAt: CGPoint?
     /// Where the press that acts now was let go. Nil while a key acts.
     private(set) var upAt: CGPoint?
@@ -286,7 +289,7 @@ import CoreGraphics
 
     override func arrangeRest(_ pass: LayoutPass) {
         let theme = pass.theme
-        let room = max(frame.width - taken - arrowBox.maxX, 0)
+        let room = max(frame.width - taken - led - arrowBox.maxX, 0)
         noteWide = width(note, theme)
         // The note keeps its room before the names behind the front one do.
         let free = room - (noteWide > 0 ? noteWide + 2 * theme[.space3] : 0)
@@ -313,6 +316,7 @@ import CoreGraphics
         let sits = all ? nil : CGRect(x: start, y: 0, width: sign, height: frame.height)
         if new != boxes || sits != more { changed() }
         (boxes, more) = (new, sits)
+        ledAt = end + theme[.space7]
     }
 
     override var ringBox: CGRect { boxes.indices.contains(frontPlace) ? inside(boxes[frontPlace]) : super.ringBox }
@@ -351,7 +355,7 @@ import CoreGraphics
         // The count or the note of the panel in front stands at the bar's end, before its actions.
         let told = note
         if !told.isEmpty {
-            let start = end + theme[.space3]
+            let start = end + led + theme[.space3]
             let room = whole.maxX - taken - theme[.space3] - start
             cutNote = nil
             if room > 0 {

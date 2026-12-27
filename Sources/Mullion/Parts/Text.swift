@@ -227,6 +227,8 @@ public struct Heading: BuiltIn {
     var isSpoken = true
     /// What a screen reader says in place of the text, for signs that are not words: a key.
     var spokenAs: String?
+    /// True for a text whose lines each stand in the middle of it.
+    var isCentred = false
     /// True for a text that is in the user's language already: the strings table is not asked again.
     var isWritten = false
     /// While it reads false the text is drawn in `color.off`: the name `labelled()` draws for a part that is off.
@@ -441,6 +443,7 @@ public struct Heading: BuiltIn {
         // The names of a form are muted, as its fields are what counts.
         let ink = enabled?.value == false ? Token<Color>.off : (nameWide != nil && rank == .ink ? .muted : rank.color)
         for row in rows {
+            if isCentred { corner.x = max((frame.width - painter.width(of: row, size: size, bold: bold)) / 2, 0) }
             painter.text(row, at: corner, size: size, ink, face: face, bold: bold)
             corner.y += painter.lineHeight(size)
         }

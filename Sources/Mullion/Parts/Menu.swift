@@ -120,6 +120,12 @@ struct MenuRow {
         return true
     }
 
+    /// False for a sign that starts a name none of the rows has.
+    func knows(_ key: Key) -> Bool {
+        guard typed.isEmpty, key.writes, case .character(let letter) = key.base else { return true }
+        return rows.contains { $0.name.lowercased().hasPrefix(String(letter).lowercased()) }
+    }
+
     private func pick() {
         if let highlighted, takes(highlighted) { choose(highlighted) } else { close() }
     }

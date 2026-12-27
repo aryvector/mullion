@@ -64,8 +64,10 @@ public struct EmptyState: BuiltIn {
         let lines = LineNode(.down, gap: .space3, align: .center)
         var isOwn = false
         if case .value = missing { isOwn = true }
-        var held: [Node] = [TextNode(missing, verbatim: isOwn, bold: true)]
-        if !toDo.isEmpty { held.append(TextNode(.fixed(toDo), rank: .muted)) }
+        // A line that repeats what was typed may be of any length: it is cut, and makes the area no taller.
+        var held = [TextNode(missing, lines: isOwn ? .one : .wrap, verbatim: isOwn, bold: true)]
+        if !toDo.isEmpty { held.append(TextNode(.fixed(toDo), rank: .muted, lines: .wrap)) }
+        for text in held { text.isCentred = true }
         lines.adopt(held + action.build())
         // CONTROLS, "Empty state": "A drag is never the only way: the area keeps its button."
         if drop != nil, action.isEmpty { Mistake.found(Words.dropWithoutButton) }
@@ -104,8 +106,7 @@ public struct EmptyState: BuiltIn {
         let pad = 2 * pass.theme[.space6]
         pass.room = max(pass.room - pad, 0)
         let asked = lines.measure(pass)
-        // Its two lines are cut where it is narrower than they are, its button is not: a text that repeats what
-        // was typed asks for no wider window.
+        // Its two texts wrap where it is narrower than they are, its button does not: they ask for no wider window.
         return Request(
             least: CGSize(width: lines.narrowest(pass.theme) + pad, height: asked.least.height + pad),
             wanted: CGSize(width: asked.wanted.width + pad, height: asked.wanted.height + pad))

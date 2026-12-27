@@ -24,6 +24,9 @@ struct MenuEntry {
     private var kept: [[MenuEntry]] = []
     /// The row of each menu that opened the next.
     private var opened: [Int] = []
+    /// True for a menu that a value of the app's opened (`Part.opensMenu`): nobody pressed its button, so what is typed
+    /// may be meant for the part that has the keyboard.
+    var wasAsked = false
 
     init(_ menu: Menu, at anchor: CGRect) {
         self.menu = menu
@@ -112,6 +115,9 @@ struct MenuEntry {
         adopt(menus)
         surface?.redraw(frame)
     }
+
+    /// True for a sign that is none of this menu's: the menu closes, and the part with the keyboard gets it.
+    func passesOn(_ key: Key) -> Bool { wasAsked && menus.last?.knows(key) == false }
 
     // "Arrows move, right opens a submenu, left closes it, typing jumps, return runs, escape closes." While
     // a menu is open every key is its own.

@@ -33,7 +33,8 @@ Panel("tasks", count: tasks.count) {
 ```
 
 `Panel(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded:
-Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, _ content, actions: () -> parts = { [] })`
+Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, _ content, leading: () -> parts = { [] },
+actions: () -> parts = { [] })`
 
 | Parameter | What it does |
 |---|---|
@@ -45,9 +46,11 @@ Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, h
 | `padding` | The room round its parts. Use `.space0` where a list, a table or `Tabs` goes from edge to edge. |
 | `help` | The id of a command that the panel's menu lists as its help. |
 | content | The parts between the first braces: a column under the title bar. |
+| `leading` | Parts after the title and its count or note, such as what changes the view. In a stack of tabs they stand after the names. |
 | `actions` | Parts at the end of the title bar. `.bare` buttons sit well there. They keep to one line: put what has no room in a [menu](controls.md#button) behind `Button(icon: .more, name: "More", menu:)`. |
 
-The title bar is `size.head` tall: the fold arrow, the title, the count or the note, free room, the actions. With the focus on
+The title bar is `size.head` tall: the fold arrow, the title, the count or the note, the leading parts, free
+room, the actions. With the focus on
 the title, space folds and unfolds the panel. Folded, only the title bar shows, with the word "folded" where there is room and
 no note. Outside `Workspaces`, as in a form, a folded panel has no line under it.
 The arrow is in the same spot and then points along the reading direction.
@@ -278,7 +281,7 @@ Message(.warning, "Two clips have no sound.", dismissible: true)
 |---|---|
 | `kind` | A `Message.Kind`: `.note`, `.warning` or `.problem`. It sets the outline (`color.line`, `color.warn` or `color.bad`), a mark, and the kind as a word in bold, so nothing rests on colour alone. |
 | `dismissible` | True gives it a button that takes it away until it says something else. |
-| `next` | The one next step, at its end: a link or a button. |
+| `next` | The one next step: a link or a button. It stands at the end, or under the text where the text would need one more line beside it. |
 
 A message stays until its cause is gone or the user dismisses it. A screen reader is told when it appears: "problem: the
 export stopped, the disk is full. Free up space, link."
@@ -295,7 +298,7 @@ EmptyState("No clips yet", "Add video files to start.") {
 in it: a dashed outline around the whole area and, in the middle, what is missing in bold, what to do, and the button that
 does it. Use it as a panel's content, or as the `empty:` of a list, a tree or a table.
 
-A line wider than the area is cut and is whole in its tooltip. The button is never cut.
+Both texts wrap in a narrow area. The button is never cut.
 
 With `takesRows(hint:_:)` it takes [rows dragged onto it](collections.md#drops). It then needs its button as well, since a
 drag is never the only way. One without a button is a mistake.

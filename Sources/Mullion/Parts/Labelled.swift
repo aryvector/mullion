@@ -1,6 +1,6 @@
 /// A name that is drawn and not spoken, in `color.off` while its part is off.
-@MainActor private func drawn(_ name: String, when enabled: Reading<Bool>?) -> any Part {
-    Shaped(part: Text(name)) { node in
+@MainActor private func drawn(_ name: String, rank: Rank = .ink, when enabled: Reading<Bool>?) -> any Part {
+    Shaped(part: Text(name, rank: rank)) { node in
         (node as? TextNode)?.isSpoken = false
         (node as? TextNode)?.enabled = enabled
     }
@@ -11,15 +11,15 @@
 @MainActor private func labelled(_ name: String, above: Bool, when enabled: Reading<Bool>? = nil, _ part: any Part)
     -> any Part
 {
-    let label = drawn(name, when: enabled)
     if above {
+        // Muted, as the label over a field is.
         return Column {
-            label
+            drawn(name, rank: .muted, when: enabled)
             part
         }
     }
     return Row {
-        label
+        drawn(name, when: enabled)
         part
     }
 }

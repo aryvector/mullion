@@ -382,6 +382,7 @@ import AppKit
         asked.menuAskedByValue?.value = false
         // It is the user's own press or key that opens it: a window without the keyboard takes it for the menu.
         if askedByUser { answer { found?.openMenu() } } else { found?.openMenu() }
+        (overlay as? MenuStack)?.wasAsked = found != nil
     }
 
     /// Data, not look: how many layouts one frame runs where each asks for the next.

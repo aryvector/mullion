@@ -1615,6 +1615,11 @@ import Testing
         // The command is one of the panel's: it runs from the first press on.
         #expect(ran.value == 1)
         #expect(surface.focused === there && surface.hasFocus(in: "two") && text.value == "newer")
+        // So does a screen reader's press.
+        surface.focus(field)
+        let spoken = try #require(there.items.first?.press)
+        spoken()
+        #expect(ran.value == 2 && surface.focused === there)
         // A panel inside it has keys of its own; from there the one around it needs no press.
         press(loop)
         #expect(surface.focused === loop && surface.hasFocus(in: "inside"))

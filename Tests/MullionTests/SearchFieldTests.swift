@@ -46,6 +46,62 @@ import Testing
         #expect(query.value == "split clip")
     }
 
+    // "`short`: its icon alone while it is empty and has no keyboard", in a panel's title bar, which it makes no wider.
+    @Test func aShortFieldOpensWithTheKeyboardAndShutsWhenItIsLeftEmpty() throws {
+        let (query, finds) = (Value(""), Value(false, undo: false))
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 200))
+        surface.commands = CommandBook { [] }
+        surface.adopt(
+            Column {
+                Panel("media", count: Value(12)) {
+                    Button("Other") {}
+                } actions: {
+                    SearchField("Search media", text: query, short: true).takesKeyboard(when: finds)
+                    Button("Import") {}
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let nodes = all(try #require(surface.root))
+        let field = try #require(nodes.compactMap { $0 as? SearchFieldNode }.first)
+        let panel = try #require(nodes.compactMap { $0 as? PanelNode }.first)
+        let side = max(look.theme[.sizeControl], look.theme[.sizeTarget])
+        let least = panel.request.least.width
+        #expect(field.frame.width == side && field.told(at: .zero)?.name == "Search media")
+        #expect(field.items.count == 1 && field.items.first?.name == "Search media")
+        // A press opens it, with the keyboard in it.
+        let middle = CGPoint(x: field.frame.midX, y: field.frame.midY)
+        surface.pointerDown(at: middle)
+        surface.pointerUp(at: middle)
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused === field && field.frame.width == 8 * look.theme[.sizeTarget])
+        #expect(panel.request.least.width == least && panel.head.frame.contains(field.frame))
+        // In a narrow panel it takes the room there is, and the button beside it keeps its own.
+        surface.setFrameSize(CGSize(width: least + 40, height: 200))
+        surface.layoutSubtreeIfNeeded()
+        #expect(field.frame.width > side && field.frame.width < 8 * look.theme[.sizeTarget])
+        #expect(nodes.compactMap { $0 as? ButtonNode }.allSatisfy { $0.frame.width == $0.request.wanted.width })
+        surface.setFrameSize(CGSize(width: 500, height: 200))
+        surface.layoutSubtreeIfNeeded()
+        // Left empty it shuts. The app's find command opens it, and with a text in it it stays open.
+        #expect(surface.keyPressed(.escape))
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused == nil && field.frame.width == side)
+        finds.value = true
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused === field && !finds.value && field.frame.width > side)
+        try type("gate", into: surface)
+        surface.focus(nil)
+        surface.layoutSubtreeIfNeeded()
+        #expect(query.value == "gate" && field.frame.width > side)
+        query.value = ""
+        surface.layoutSubtreeIfNeeded()
+        #expect(Double(field.frame.width) == side)
+        query.value = "gate"
+        surface.layoutSubtreeIfNeeded()
+        #expect(field.frame.width > side)
+    }
+
     @Test func escapeClearsItAndASecondEscapeLeavesIt() throws {
         let query = Value("")
         let (surface, _) = show {

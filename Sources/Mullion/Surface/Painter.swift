@@ -176,7 +176,7 @@ import QuartzCore
     package func dashes(_ box: CGRect, _ color: Token<Color> = .edge) {
         // A theme file may make a box of any length: a side has 5,000 dashes at the most, more than a window shows.
         let line = pixels(.lineThin)
-        let dash = max(onPixels(theme[.space3]), 1 / scale, max(box.width, box.height) / 10_000)
+        let dash = max(onPixels(3 * theme[.lineThin]), 1 / scale, max(box.width, box.height) / 10_000)
         let (left, top) = (onPixels(box.minX), onPixels(box.minY))
         let (right, bottom) = (onPixels(box.maxX), onPixels(box.maxY))
         let ink = ink(color)

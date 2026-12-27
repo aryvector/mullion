@@ -165,8 +165,9 @@ extension Surface {
         return true
     }
 
-    /// A press gives the keyboard to what it is on, or leaves it where it is with what was typed there taken.
-    private func pressMovesFocus(to control: Node) {
+    /// A press, the pointer's or a screen reader's, gives the keyboard to what it is on, or leaves it where it is with what
+    /// was typed there taken.
+    func pressMovesFocus(to control: Node) {
         guard control.takesFocus else { return }
         // A panel's own keys come along: a press in another panel than the one the keyboard is in takes it there.
         let panel = sequence(first: control, next: \.parent).lazy.compactMap { $0 as? PanelNode }.first
@@ -457,7 +458,10 @@ extension Surface {
 
     private func take(_ key: Key) -> Bool {
         // A menu of commands that is open has every key (CONTROLS, "Menu"), and so has command search.
-        if let overlay, overlay.keepsKeys { return overlay.key(key) }
+        if let overlay, overlay.keepsKeys {
+            guard (overlay as? MenuStack)?.passesOn(key) == true else { return overlay.key(key) }
+            closeOverlay()
+        }
         if key == .tab || key == Key.tab.holding(.shift) {
             if let focused, focused.keepsTab, focused.key(key) { return true }
             moveFocus(back: key != .tab)

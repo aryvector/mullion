@@ -1,3 +1,5 @@
+import CoreGraphics
+
 /// A field that filters what is shown, as the user types (CONTROLS, "Search field").
 ///
 /// ```swift
@@ -10,12 +12,23 @@
 /// escape leaves it. The label is shown inside the empty field. A screen reader says the label and "search
 /// field", and the number of results when it changes.
 ///
+/// ```swift
+/// Panel("media") { files } actions: {
+///     SearchField("Search media", text: query, short: true).takesKeyboard(when: finds)
+/// }
+/// ```
+///
+/// `short` is for a title bar: the field is its search icon alone until it gets the keyboard, by a press, by the tab key
+/// or by `takesKeyboard(when:)` from the app's find command, and again when it is left empty. Opening it takes the free
+/// room of the bar and makes no panel wider.
+///
 /// Cost: one node. Only the field with the focus holds a text view.
 public struct SearchField: BuiltIn {
     let label: String
     let text: Value<String>
     let results: Reading<Int>?
     let enabled: Reading<Bool>?
+    let short: Bool
     /// True for a field whose value follows every key at once, with no pause: command search.
     var atOnce = false
     /// A key the field leaves, offered to the part it stands in: true when that part took it.
@@ -25,12 +38,16 @@ public struct SearchField: BuiltIn {
     /// - Parameters:
     ///   - label: looked up in the app's strings table, shown inside the empty field and spoken as its name.
     ///   - results: how many things the search found, for a screen reader.
+    ///   - short: true shows it as an icon while it is empty and has no keyboard.
     ///   - enabled: while it reads false the field is off.
-    public init(_ label: String, text: Value<String>, results: Reading<Int>? = nil, when enabled: Reading<Bool>? = nil)
-    {
+    public init(
+        _ label: String, text: Value<String>, results: Reading<Int>? = nil, short: Bool = false,
+        when enabled: Reading<Bool>? = nil
+    ) {
         self.label = label
         self.text = text
         self.results = results
+        self.short = short
         self.enabled = enabled
     }
 
@@ -52,6 +69,52 @@ public struct SearchField: BuiltIn {
             guard let self, let found = field.results?.value else { return }
             surface?.say(Words.results(found))
         }
+    }
+
+    /// Data, not look: how many `size.target` wide a short field is while it is open.
+    private static let openWide = 8.0
+
+    /// True for a short field that is its icon alone.
+    private var isShut: Bool { field.short && !hasFocus && kept == nil && field.text.value.isEmpty }
+    private var wasShut = false
+
+    /// A short field is as wide as what it shows now.
+    private func fit() { if field.short, isShut != wasShut { resized() } }
+
+    override func focusChanged() {
+        super.focusChanged()
+        fit()
+    }
+
+    override func ownWish() -> Pair<Wish.Kind> { field.short ? Pair(width: .hug, height: .hug) : super.ownWish() }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        var request = super.ask(pass)
+        guard field.short else { return request }
+        wasShut = isShut
+        shutWide = max(pass.theme[.sizeControl], pass.theme[.sizeTarget])
+        request.wanted.width = isShut ? shutWide : Self.openWide * pass.theme[.sizeTarget]
+        request.least.width = shutWide
+        return request
+    }
+
+    private var shutWide = 0.0
+    override var gives: Double { field.short ? request.wanted.width - shutWide : 0 }
+    override func narrowest(_ theme: Theme) -> Double { field.short ? shutWide : super.narrowest(theme) }
+
+    // Its label shows nowhere while it is an icon.
+    override func told(at point: CGPoint?) -> Told? {
+        guard isShut, let look = surface?.look else { return super.told(at: point) }
+        return super.told(at: point) ?? Told(name: look.written(field.label), key: nil, line: "")
+    }
+
+    override func draw(_ painter: Painter) {
+        guard isShut else { return super.draw(painter) }
+        let side = painter.theme[.sizeIcon]
+        if isOver, !isOff { painter.fill(box, .tint) }
+        painter.stroke(
+            Icon.Name.search.strokes, grid: IconShapes.grid,
+            in: CGRect(x: box.midX - side / 2, y: box.midY - side / 2, width: side, height: side), isOff ? .off : .ink)
     }
 
     override func valueText() -> String { field.text.value }
@@ -81,6 +144,7 @@ public struct SearchField: BuiltIn {
         // A pause that still runs has a text to write that this change took the place of.
         pause = nil
         super.valueChanged()
+        fit()
     }
 
     override func key(_ key: Key) -> Bool {

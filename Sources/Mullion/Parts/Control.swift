@@ -105,7 +105,13 @@ import CoreGraphics
     final func item(_ role: Item.Role, name: String, value: String = "") -> Item {
         var item = Item(
             role, name: name, value: value, box: CGRect(origin: .zero, size: frame.size),
-            press: isOff ? nil : { [weak self] in self?.act() })
+            press: isOff
+                ? nil
+                : { [weak self] in
+                    guard let self else { return }
+                    surface?.pressMovesFocus(to: self)
+                    act()
+                })
         item.isOff = isOff
         item.hasFocus = hasFocus
         return item

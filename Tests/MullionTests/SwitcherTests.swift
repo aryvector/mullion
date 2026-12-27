@@ -383,6 +383,36 @@ import Testing
         #expect(surface.overlay is MenuStack && !asks.value)
     }
 
+    // CONTROLS, "Menu": "One that a value opened closes for a sign that starts none of its names, and the part with the
+    // keyboard gets the sign."
+    @Test func aSignNoNameStartsWithGoesToThePartWithTheKeyboard() throws {
+        let (asks, text) = (Value(false, undo: false), Value(""))
+        let surface = show {
+            TextField("Time", text: text)
+            Button("Forms", menu: Menu(["add.box", "add.text"])).opensMenu(when: asks)
+        }
+        let field = try first(TextFieldNode.self, in: surface)
+        surface.focus(field)
+        func open() {
+            asks.value = true
+            surface.layoutSubtreeIfNeeded()
+        }
+        open()
+        #expect(surface.overlay is MenuStack)
+        // "b" starts "Box" and is the menu's; the arrows are too.
+        #expect(surface.keyPressed(Key("b")) && surface.keyPressed(.down) && surface.overlay is MenuStack)
+        surface.closeOverlay()
+        open()
+        // Not taken by the surface: the text view that asked types it.
+        #expect(!surface.keyPressed(Key("1")) && surface.overlay == nil && surface.focused === field)
+        // A menu that was opened by a press on its button keeps every key.
+        let button = try first(ButtonNode.self, in: surface)
+        surface.pointerDown(at: CGPoint(x: button.frame.midX, y: button.frame.midY))
+        surface.pointerUp(at: CGPoint(x: button.frame.midX, y: button.frame.midY))
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.keyPressed(Key("1")) && surface.overlay is MenuStack)
+    }
+
     @Test func aButtonOutOfSightIsScrolledToFirst() throws {
         let asks = Value(false, undo: false)
         let surface = show(

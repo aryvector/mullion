@@ -53,7 +53,7 @@ scrolled out of sight. The calls take turns and start with true.
 ### `labelled(above:)`
 
 `Slider`, `Meter`, `Choice` and `KeyField` do not draw their name; the other controls do. Add `labelled()` to draw it before
-the control, or `labelled(above: true)` to draw it over the control. A screen reader hears the name once either way.
+the control, or `labelled(above: true)` to draw it over the control, muted. A screen reader hears the name once either way.
 
 A `TextField`, a `NumberField`, a `ColorField`, a `TextArea` and a `Select` draw their label over the box. `labelled()` puts it
 before the box. In a [`Form`](layout.md#form) the names of the fields line up. In a panel's title bar a line over the field has no
@@ -316,7 +316,8 @@ Button("Add", icon: .add, menu: Menu(["add.text", "add.box"])).opensMenu(when: a
 Set the value to true in the command; it goes back to false by itself. On any part, it opens the menu of the first button or
 select in it, or the part's own `.menu(_:)`. A part in a folded panel opens it once the panel is open. A button or a
 select that is off opens none of its own, and nothing opens behind an open dialog. In a floating panel the menu takes the
-keyboard with it.
+keyboard with it. A letter or a digit that starts none of the names closes a button's menu and goes to the part that has the
+keyboard.
 
 **In the menu.** The arrows move, right opens a submenu, left closes it, typing jumps, return runs and escape closes. A click
 outside closes it too, also one in another window of the app. Spoken: "menu, 5 items", then each item with its state and
@@ -429,9 +430,22 @@ It has a search icon at its start and, once it holds text, a clear button at its
 What is typed is written into the value after a short pause, or at once on return. Escape clears the field, and a second
 escape leaves it.
 
+`short: true` is for a panel's title bar: the field is its search icon alone while it is empty and has no keyboard. A press or
+the tab key opens it, and so does `takesKeyboard(when:)` from a find command. Open, it takes the free room of the bar and makes
+no panel wider:
+
+```swift
+Panel("media") {
+    Files()
+} actions: {
+    SearchField("Search media", text: query, short: true).takesKeyboard(when: finds)
+}
+```
+
 `results` is how many things were found, which a screen reader hears when it changes. Spoken: "search commands, search field".
 
-Full form: `SearchField(_ label: String, text: Value<String>, results: Reading<Int>? = nil, when: Reading<Bool>? = nil)`.
+Full form: `SearchField(_ label: String, text: Value<String>, results: Reading<Int>? = nil, short: Bool = false, when: Reading<Bool>? =
+nil)`.
 
 ### Key field
 

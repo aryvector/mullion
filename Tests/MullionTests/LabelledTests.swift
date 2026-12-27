@@ -32,6 +32,31 @@ import Testing
         #expect(!spoken.contains("Preset") && drawn.contains("Preset"))
     }
 
+    // Over its control a name is muted, as the label over a field is.
+    @Test func aNameOverItsControlIsMuted() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("dark"))
+        func inks(above: Bool) throws -> [[UInt8]] {
+            let surface = Surface(look: look, size: CGSize(width: 300, height: 100))
+            let root = Column {
+                Choice("IIII", options: ["a", "b"], selected: Value(0)).labelled(above: above)
+            }.build()
+            surface.adopt(root)
+            surface.layoutSubtreeIfNeeded()
+            func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+            let name = try #require(all(root).first { $0 is TextNode }).frame
+            let image = try #require(surface.picture())
+            let picture = try #require(Picture(image))
+            return (Int(name.minX * 2)..<Int(name.maxX * 2)).map { picture.pixel($0, Int(name.midY * 2)) }
+        }
+        func bytes(_ token: Token<Color>) -> [UInt8] {
+            let color = look.theme[token]
+            return [color.red, color.green, color.blue, color.alpha].map { UInt8(($0 * 255).rounded()) }
+        }
+        #expect(try inks(above: true).contains(bytes(.muted)) && !inks(above: true).contains(bytes(.ink)))
+        #expect(try inks(above: false).contains(bytes(.ink)))
+    }
+
     // The name stands before the control in a row, and over it with `above`.
     @Test func theNameStandsBeforeTheControlOrOverIt() throws {
         let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))

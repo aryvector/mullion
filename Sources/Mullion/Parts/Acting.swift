@@ -74,6 +74,9 @@ extension Part {
     /// for a select, which keeps it. A value that is true already as the part appears counts too. A button or a
     /// select that is off opens none of its own, and nothing opens behind an open dialog.
     ///
+    /// A letter or a digit that starts none of the names in a button's menu closes the menu and goes to the part that has the
+    /// keyboard, so that a time can be typed where a menu of its forms is open.
+    ///
     /// Cost: nothing between changes.
     public func opensMenu(when value: Value<Bool>) -> any Part {
         Shaped(part: self) { node in

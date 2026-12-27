@@ -52,7 +52,7 @@ import os
         let surface = show {
             Message(.note, "The project is saved every minute.")
             Message(.warning, "Two clips have no sound.")
-            Message(.problem, "Export stopped, the disk is full.") { Link("Free up space") { freed += 1 } }
+            Message(.problem, "The disk is full.") { Link("Free up space") { freed += 1 } }
         }
         let messages = try #require(surface.root?.children.compactMap { $0 as? MessageNode })
         #expect(messages.map(\.kindShown) == ["note", "check", "problem"])
@@ -65,7 +65,7 @@ import os
         click(surface, link)
         #expect(freed == 1)
         // "Spoken: 'problem: export stopped, the disk is full. Free up space, link.'"
-        #expect(messages[2].items.first?.name == "Problem: Export stopped, the disk is full.")
+        #expect(messages[2].items.first?.name == "Problem: The disk is full.")
         #expect(messages[0].items.first?.name == "Note: The project is saved every minute.")
         #expect(messages[1].items.first?.name == "Check: Two clips have no sound.")
     }
@@ -86,6 +86,33 @@ import os
         #expect(
             abs(middle - dismiss.frame.midY) <= 0.5,
             "the mark's middle is at \(middle), the button's at \(dismiss.frame.midY)")
+    }
+
+    // "The next step at its end. Where the text would need one more line beside it, it stands under the text."
+    @Test(arguments: [false, true]) func theNextStepGoesUnderTheTextWhereBothDoNotFit(dismissible: Bool) throws {
+        let said = "1 file is missing from Movies, 3 clips wait for it."
+        func shown(_ width: Double) throws -> (message: MessageNode, link: LinkNode, close: ButtonNode?) {
+            let surface = Surface(look: look, size: CGSize(width: width, height: 400))
+            surface.adopt(
+                Column { Message(.warning, said, dismissible: dismissible) { Link("Find the files") {} } }.build())
+            surface.layoutSubtreeIfNeeded()
+            let message = try #require(find(MessageNode.self, in: surface.root))
+            return (
+                message, try #require(find(LinkNode.self, in: message)), find(ButtonNode.self, in: message)
+            )
+        }
+        let line = look.theme.lineHeight()
+        let wide = try shown(900)
+        #expect(wide.link.frame.midX > 700 && abs(wide.link.frame.midY - wide.message.frame.midY) <= 0.5)
+        for width in [220.0, 260, 320] {
+            let (message, link, close) = try shown(width)
+            #expect(link.frame.width == link.request.wanted.width, "the link is whole at \(width)")
+            #expect(message.frame.contains(link.frame) && link.frame.minX < 80)
+            #expect(link.frame.minY >= message.frame.minY + 2 * line, "it is under the words at \(width)")
+            if let close {
+                #expect(close.frame.maxX > width - 20 && !close.frame.intersects(link.frame))
+            }
+        }
     }
 
     // "It stays until its cause is gone or the user dismisses it. It never disappears on a timer."
@@ -124,19 +151,18 @@ import os
 
     // "A dashed outline, one bold line that says what is missing, one line that says what to do, and the
     // button that does it."
-    // SPEC 10: "Text that does not fit is cut with "…" at the end … The full text is in the tooltip." SPEC 5:
-    // "Nothing ever overlaps or is cut without a way to reach it": the button is whole at the smallest size, which is the same
-    // whatever the two lines say, as one of them may repeat what a user typed.
-    @Test func theLinesOfAnEmptyStateAreCutAtItsWidthAndNeverWidenIt() throws {
-        let long = String(repeating: "abcdefgh ", count: 170)
+    // "Both texts wrap in a narrow area" (CONTROLS, "Empty state"). SPEC 5: "Nothing ever overlaps or is cut without a way
+    // to reach it": the button is whole at the smallest width, which is the same whatever the two texts say.
+    @Test func theTextsOfAnEmptyStateWrapAtItsWidthAndNeverWidenIt() throws {
+        let long = String(repeating: "abcdefgh ", count: 12)
         func shown(_ missing: String, _ toDo: String) -> Surface {
             show { EmptyState(missing, toDo) { Button("Add clips") {} } }
         }
         let (short, wide) = (shown("No clips", "Add some."), shown(long, long))
         let least = short.request().least
-        #expect(wide.request().least == least)
+        #expect(wide.request().least.width == least.width)
         for width in [400, least.width.rounded(.up)] {
-            wide.setFrameSize(CGSize(width: width, height: 300))
+            wide.setFrameSize(CGSize(width: width, height: 2000))
             wide.layoutSubtreeIfNeeded()
             let empty = try #require(find(EmptyStateNode.self, in: wide.root))
             let button = try #require(find(ButtonNode.self, in: empty))
@@ -144,8 +170,12 @@ import os
             #expect(button.frame.width == button.request.wanted.width && empty.frame.contains(button.frame))
             for text in lines.children.dropLast() {
                 #expect(!text.frame.isEmpty && empty.frame.contains(text.frame), "\(text.frame) in \(empty.frame)")
-                #expect(text.told(at: .zero)?.line == wide.look.shown(long))
+                let rows = try #require(text as? TextNode).rows
+                #expect(rows.count > 1 && !rows.contains { $0.contains(Words.cutMark) })
+                #expect(text.told(at: .zero) == nil && text.frame.maxY <= button.frame.minY)
             }
+            // Each line stands in the middle of the area: the ink of the first ones keeps the same room at both sides.
+            #expect(abs(lines.frame.midX - empty.frame.midX) <= 1)
         }
         // Where they fit they are whole.
         let empty = try #require(find(EmptyStateNode.self, in: short.root)?.children.first)

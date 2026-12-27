@@ -10,7 +10,7 @@ import CoreGraphics
 /// ```
 ///
 /// An outline, a mark and the kind as a word in bold, then the text, and one next step at its end: a link
-/// or a button. Given a value, it follows it: while the value is empty the message is not there and takes
+/// or a button. Where the text would need one more line beside it, the next step stands under the text. Given a value, it follows it: while the value is empty the message is not there and takes
 /// no room. It stays until its cause is gone or the user dismisses it, and never goes by itself after a
 /// time. A screen reader is told when it appears.
 ///
@@ -40,7 +40,7 @@ public struct Message: BuiltIn {
     /// A message that says what `text` reads, and is gone while it reads nothing.
     /// - Parameters:
     ///   - dismissible: true gives it a button that takes it away until it says something else.
-    ///   - next: the one next step, at its end: a link or a button.
+    ///   - next: the one next step, at its end or under its text: a link or a button.
     public init(
         _ kind: Kind, _ text: Reading<String>, dismissible: Bool = false, @Parts next: () -> [any Part] = { [] }
     ) {
@@ -100,8 +100,13 @@ extension Message.Kind {
     private var watching: Watch?
     /// The text the user took away. It is not shown again until the message says something else.
     private var dismissed: String?
-    /// The room the next step takes at the end, with the gap before it.
-    private var tail = 0.0
+    /// The next step, and the button that dismisses. Nil without one, and while the message does not show.
+    private var step: Node?
+    private var closer: Node?
+    /// The room under the words that the next step stands in. 0 while it stands at their end.
+    private var under = 0.0
+    /// True while the button that dismisses stands there too.
+    private var closesUnder = false
 
     var kindShown: String { lines.word.shown }
 
@@ -123,17 +128,19 @@ extension Message.Kind {
     private func settle() {
         guard isShown else {
             releaseFocus()
+            (step, closer) = (nil, nil)
             return hold([])
         }
         guard children.isEmpty else { return }
-        var parts = message.next
-        if message.dismissible {
-            parts.append(Button(Words.dismiss, style: .bare, icon: .close) { [weak self] in self?.dismiss() })
+        if !message.next.isEmpty {
+            let row = LineNode(.across, gap: .space3, align: .center)
+            row.adopt(message.next.build())
+            step = row
         }
-        guard !parts.isEmpty else { return }
-        let end = LineNode(.across, gap: .space3, align: .center)
-        end.adopt(parts.build())
-        hold([end])
+        if message.dismissible {
+            closer = Button(Words.dismiss, style: .bare, icon: .close) { [weak self] in self?.dismiss() }.node()
+        }
+        hold([step, closer].compactMap { $0 })
     }
 
     // "Announced when it appears."
@@ -160,35 +167,75 @@ extension Message.Kind {
     // It is as tall as the lines its width makes of the text.
     override var wrapsItself: Bool { true }
 
+    private func size(_ part: Node?) -> CGSize { part?.request.wanted ?? .zero }
+
+    /// The words as a message this wide breaks them, and the room under them for the next step and the button that
+    /// dismisses. These stand at the end of the words where that costs them no line. Where the two have no room beside
+    /// each other either, the button stays at the end.
+    private func laid(_ width: Double, _ theme: Theme) -> (lines: ProblemLines, under: Double, closes: Bool) {
+        let (step, closer) = (size(step), size(closer))
+        func words(besides tail: Double) -> ProblemLines {
+            var words = lines
+            words.lay(text, width: width, tail: tail > 0 ? tail + theme[.space4] : 0, theme, surface?.look)
+            return words
+        }
+        let whole = words(besides: 0)
+        let ends = step.width + closer.width + (step.width > 0 && closer.width > 0 ? theme[.space3] : 0)
+        let beside = words(besides: ends)
+        guard beside.rows.count > whole.rows.count else { return (beside, 0, false) }
+        if lines.start(theme) + ends + theme[.space4] <= width {
+            return (whole, max(step.height, closer.height), closer.width > 0)
+        }
+        return (words(besides: closer.width), step.height, false)
+    }
+
     override func ask(_ pass: LayoutPass) -> Request {
-        guard isShown, let look = surface?.look else { return Request() }
+        guard isShown, surface != nil else { return Request() }
         let theme = pass.theme
         let offered = pass.room
         pass.turnsOnRoom = true
-        let end = children.first.map { $0.measure(pass).wanted } ?? .zero
-        tail = end.width > 0 ? end.width + theme[.space4] : 0
-        let least = ControlNode.targetsWide * theme[.sizeTarget] + tail
+        for child in children { _ = child.measure(pass) }
+        let (step, closer) = (size(step), size(closer))
+        let least = max(
+            ControlNode.targetsWide * theme[.sizeTarget] + (closer.width > 0 ? closer.width + theme[.space4] : 0),
+            step.width > 0 ? lines.start(theme) + step.width + theme[.space4] : 0)
         // Measured on a copy: the lines that are drawn are those of the width the part is given.
-        var measured = lines
-        measured.lay(
-            text, width: pass.placed(offered.isFinite ? max(offered, least) : least), tail: tail, theme, look)
-        let tall = max(measured.height(theme), end.height + 2 * theme[.space2])
+        let measured = laid(pass.placed(offered.isFinite ? max(offered, least) : least), theme)
+        let tall = max(
+            measured.lines.height(theme) + measured.under,
+            max(measured.under > 0 ? 0 : step.height, measured.closes ? 0 : closer.height) + 2 * theme[.space2]
+                + measured.under)
         return Request(least: CGSize(width: least, height: tall), wanted: CGSize(width: least, height: tall))
     }
 
     override func arrange(_ pass: LayoutPass) {
         guard isShown else { return }
-        lines.lay(text, width: frame.width, tail: tail, pass.theme, surface?.look)
-        guard let end = children.first else { return }
-        let size = end.request.wanted
-        let box = CGRect(
-            x: frame.width - pass.theme[.space4] - size.width, y: (frame.height - size.height) / 2,
-            width: size.width, height: size.height)
-        end.place(in: box.laid(in: frame, mirrored: pass.mirrored), pass)
+        let theme = pass.theme
+        (lines, under, closesUnder) = laid(frame.width, theme)
+        // The outline keeps the room under the next step that it has under the words.
+        let below = frame.height - theme[.space3] - under...frame.height - theme[.space3]
+        var end = frame.width - theme[.space4]
+        func place(_ part: Node, from start: Double, in room: ClosedRange<Double>) {
+            let size = size(part)
+            let middle = (room.lowerBound + room.upperBound - size.height) / 2
+            let box = CGRect(x: start, y: middle, width: min(size.width, end - start), height: size.height)
+            part.place(in: box.laid(in: frame, mirrored: pass.mirrored), pass)
+        }
+        if let closer {
+            place(closer, from: end - size(closer).width, in: closesUnder ? below : 0...frame.height - under)
+            end -= size(closer).width + theme[.space3]
+        }
+        guard let step else { return }
+        if under > 0 {
+            if !closesUnder { end = frame.width - theme[.space4] }
+            place(step, from: lines.start(theme), in: below)
+        } else {
+            place(step, from: end - size(step).width, in: 0...frame.height)
+        }
     }
 
     override func draw(_ painter: Painter) {
-        if isShown { lines.draw(painter, bottom: frame.height, tall: frame.height) }
+        if isShown { lines.draw(painter, bottom: frame.height, tall: frame.height, under: under) }
     }
 
     override var items: [Item] {

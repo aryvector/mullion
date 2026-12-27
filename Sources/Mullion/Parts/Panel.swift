@@ -11,9 +11,19 @@ import CoreGraphics
 /// ```
 ///
 /// Its title bar is `size.head` tall. From its start: the fold arrow, the title in bold, the count or the
-/// note, free room, the panel's own actions. The arrow is in the same spot whether the panel is folded or
+/// note, the parts of `leading`, free room, the panel's own actions. The arrow is in the same spot whether the panel is folded or
 /// open, and space on the title does what the arrow does. The parts between the first braces are a column
 /// under the title bar.
+///
+/// ```swift
+/// Panel("timeline", note: length) {
+///     Tracks()
+/// } leading: {
+///     ToggleButton(command: "view.snap")
+/// } actions: {
+///     Button(command: "view.fit")
+/// }
+/// ```
 ///
 /// `id` is the name a saved arrangement knows the panel by; without one it is the title. `folded` is a value
 /// of the app's that folds the panel and follows it. `smallest` is the size in points an open panel is never
@@ -36,14 +46,16 @@ public struct Panel: BuiltIn {
     let padding: Token<Double>
     let help: String?
     let content: [any Part]
+    let leading: [any Part]
     let actions: [any Part]
 
-    /// A panel of the parts between the first braces, with the parts between the second at the end of its
-    /// title bar.
+    /// A panel of the parts between the first braces, with the parts of `leading` after the title in its title bar and
+    /// those of `actions` at the bar's end.
     public init(
         _ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil,
         folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil,
-        @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
+        @Parts _ content: () -> [any Part], @Parts leading: () -> [any Part] = { [] },
+        @Parts actions: () -> [any Part] = { [] }
     ) {
         self.title = Reading(title)
         titleFollows = false
@@ -55,6 +67,7 @@ public struct Panel: BuiltIn {
         self.padding = padding
         self.help = help
         self.content = content()
+        self.leading = leading()
         self.actions = actions()
     }
 
@@ -63,7 +76,8 @@ public struct Panel: BuiltIn {
     public init(
         _ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil,
         folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil,
-        @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
+        @Parts _ content: () -> [any Part], @Parts leading: () -> [any Part] = { [] },
+        @Parts actions: () -> [any Part] = { [] }
     ) {
         self.title = title
         titleFollows = true
@@ -75,6 +89,7 @@ public struct Panel: BuiltIn {
         self.padding = padding
         self.help = help
         self.content = content()
+        self.leading = leading()
         self.actions = actions()
     }
 
@@ -86,7 +101,8 @@ public struct Panel: BuiltIn {
     let head: PanelHeadNode
     /// What stands at its top: its title bar, or the tabs of the stack it is in front of.
     let bar: PanelBarNode
-    private let actions: Node?
+    private let leading: LineNode?
+    private let actions: LineNode?
     /// The panel's parts while it is open. Folded, there are none.
     private(set) var body: Node?
     /// Its smallest width when it was last open. A workspace, which builds its panels anew, keeps it for them.
@@ -104,13 +120,14 @@ public struct Panel: BuiltIn {
         self.tabs = tabs
         head = PanelHeadNode(panel)
         bar = desk.flatMap { tabs.count > 1 || $0.inRow ? TabBarNode(tabs, front: panel.id, desk: $0) : nil } ?? head
-        if panel.actions.isEmpty {
-            actions = nil
-        } else {
-            let row = LineNode(.across, gap: .space2, align: .center)
-            row.adopt(panel.actions.build())
-            actions = row
+        func row(_ parts: [any Part], gap: Token<Double>) -> LineNode? {
+            guard !parts.isEmpty else { return nil }
+            let row = LineNode(.across, gap: gap, align: .center)
+            row.adopt(parts.build())
+            return row
         }
+        leading = row(panel.leading, gap: .space4)
+        actions = row(panel.actions, gap: .space2)
         super.init()
         (head.owner, bar.owner, bar.desk) = (self, self, desk)
         if !folds || !(panel.folded?.value ?? folded) { body = made() }
@@ -128,8 +145,8 @@ public struct Panel: BuiltIn {
     /// The room around its bar: a boxed row of tabs stands inside the panel it is in.
     private func around(_ theme: Theme) -> Double { folds ? 0 : theme[.space6] }
 
-    // In reading order: the title, its actions, the parts under them.
-    private var parts: [Node] { [bar] + [actions, body].compactMap { $0 } }
+    // In reading order: the title, what follows it, its actions, the parts under them.
+    private var parts: [Node] { [bar] + [leading, actions, body].compactMap { $0 } }
 
     private func made() -> Node {
         let column = LineNode(.down, gap: .space4, align: .start, pad: panel.padding)
@@ -171,14 +188,23 @@ public struct Panel: BuiltIn {
         Pair(width: .fill, height: body?.held.height == .fill ? .fill : .hug)
     }
 
+    /// The room the leading parts take in the bar, with what stands free before and after them.
+    private func led(_ wide: Double, _ theme: Theme) -> Double {
+        wide > 0 ? theme[.space7] + wide + theme[.space3] : 0
+    }
+
+    /// What the actions can do without: a search field that is open there makes the panel no wider.
+    private var spare: Double { actions?.children.reduce(0) { $0 + $1.gives } ?? 0 }
+
     override func ask(_ pass: LayoutPass) -> Request {
         let offered = pass.room
         let around = around(pass.theme)
-        let ends = (actions?.measure(pass).wanted.width ?? 0) + 2 * around
+        bar.led = led(leading.map { Double($0.measure(pass).wanted.width) } ?? 0, pass.theme)
+        let ends = (actions?.measure(pass).wanted.width ?? 0) + bar.led + 2 * around
         let top = bar.measure(pass)
         let tall = around + top.wanted.height
         var request = Request(
-            least: CGSize(width: top.least.width + ends, height: tall),
+            least: CGSize(width: top.least.width + ends - spare, height: tall),
             wanted: CGSize(width: top.wanted.width + ends, height: tall))
         guard let body else { return request }
         pass.room = offered
@@ -209,7 +235,8 @@ public struct Panel: BuiltIn {
         if let actions {
             let inset = pass.theme[.space2]
             let size = actions.request.wanted
-            taken = min(size.width + 2 * inset, top.width)
+            let room = max(top.width - bar.led - bar.request.least.width, size.width - spare + 2 * inset)
+            taken = min(size.width + 2 * inset, top.width, spare > 0 ? room : .infinity)
             let box = CGRect(
                 x: top.width - taken + inset, y: max(tall - size.height, 0) / 2, width: max(taken - 2 * inset, 0),
                 height: min(size.height, tall))
@@ -217,12 +244,18 @@ public struct Panel: BuiltIn {
         }
         bar.taken = taken
         bar.place(in: top, pass)
+        if let leading {
+            let size = leading.request.wanted
+            let box = CGRect(
+                x: bar.ledAt, y: max(tall - size.height, 0) / 2, width: size.width, height: min(size.height, tall))
+            leading.place(in: box.laid(in: top, mirrored: pass.mirrored), pass)
+        }
         body?.place(
             in: CGRect(x: frame.minX, y: top.maxY, width: frame.width, height: max(frame.maxY - top.maxY, 0)), pass)
     }
 }
 
-/// The title bar of a panel: the fold arrow, the title, the count or the note. It takes the keyboard, and
+/// The title bar of a panel: the fold arrow, the title, the count or the note. What leads its parts stands after them. It takes the keyboard, and
 /// space folds the panel and opens it.
 @MainActor final class PanelHeadNode: PanelBarNode {
     let panel: Panel
@@ -230,6 +263,8 @@ public struct Panel: BuiltIn {
     private var after = FittedText()
     private var cut = FittedText()
     private var isCut = false
+    /// How wide the count or the note was when the leading parts were placed after it.
+    private var afterWide = 0.0
 
     init(_ panel: Panel) {
         self.panel = panel
@@ -249,6 +284,24 @@ public struct Panel: BuiltIn {
 
     override func valueChanged() {
         (owner?.bar ?? self).noteChanged()
+    }
+
+    // Another length moves the parts that stand after it.
+    override func noteChanged() {
+        if led > 0, let look = surface?.look, width(afterTitle(look), look.theme) != afterWide { resized() }
+        changed()
+    }
+
+    override func arrangeRest(_ pass: LayoutPass) {
+        guard led > 0, let look = surface?.look else { return }
+        let theme = pass.theme
+        afterWide = width(afterTitle(look), theme)
+        let title = min(
+            width(title.shown, theme, bold: true), max(frame.width - taken - led - arrowBox.maxX, 0))
+        let start = arrowBox.maxX + title
+        let room = max(frame.width - taken - led - start - theme[.space3], 0)
+        let after = min(width(afterTitle(look) { width($0, theme) <= room }, theme), room)
+        ledAt = start + (after > 0 ? theme[.space3] + after : 0) + theme[.space7]
     }
 
     // A press on the arrow folds. A press on the rest of the bar gives it the keyboard and no more. Space
@@ -296,13 +349,13 @@ public struct Panel: BuiltIn {
         let top = whole.midY - painter.lineHeight() / 2
         var name = title.shown
         if panel.titleFollows {
-            let room = max(whole.maxX - taken - theme[.space3] - arrowBox.maxX, 0)
+            let room = max(whole.maxX - taken - (led > 0 ? led : theme[.space3]) - arrowBox.maxX, 0)
             name = cut(name, to: room, size: theme[.textBody]) { painter.width(of: $0, bold: true) }
         }
         isCut = name != title.shown
         painter.text(name, at: CGPoint(x: arrowBox.maxX, y: top), bold: true)
         let start = arrowBox.maxX + painter.width(of: name, bold: true) + theme[.space3]
-        let room = whole.maxX - taken - theme[.space3] - start
+        let room = whole.maxX - taken - (led > 0 ? led : theme[.space3]) - start
         cutNote = nil
         if let look = surface?.look, room > 0 {
             let said = afterTitle(look) { painter.width(of: $0) <= room }
