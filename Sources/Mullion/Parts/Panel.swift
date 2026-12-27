@@ -17,7 +17,8 @@ import CoreGraphics
 ///
 /// `id` is the name a saved arrangement knows the panel by; without one it is the title. `folded` is a value
 /// of the app's that folds the panel and follows it. `smallest` is the size in points an open panel is never
-/// under. `help` is the id of a command that the panel's menu lists.
+/// under. `padding` is the room round its parts: `.space0` where they go from edge to edge, as the rows of a list do.
+/// `help` is the id of a command that the panel's menu lists.
 ///
 /// Inside `Workspaces` the user moves the panel, stacks it on another as a tab, floats it and hides it.
 ///
@@ -32,6 +33,7 @@ public struct Panel: BuiltIn {
     let note: Reading<String>?
     let folded: Value<Bool>?
     let smallest: Double?
+    let padding: Token<Double>
     let help: String?
     let content: [any Part]
     let actions: [any Part]
@@ -40,7 +42,7 @@ public struct Panel: BuiltIn {
     /// title bar.
     public init(
         _ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil,
-        folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil,
+        folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil,
         @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
     ) {
         self.title = Reading(title)
@@ -50,6 +52,7 @@ public struct Panel: BuiltIn {
         self.note = note
         self.folded = folded
         self.smallest = smallest
+        self.padding = padding
         self.help = help
         self.content = content()
         self.actions = actions()
@@ -59,7 +62,7 @@ public struct Panel: BuiltIn {
     /// by its `id`, which stays. A title that finds no room is cut, and whole in its tooltip.
     public init(
         _ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil,
-        folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil,
+        folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil,
         @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
     ) {
         self.title = title
@@ -69,6 +72,7 @@ public struct Panel: BuiltIn {
         self.note = note
         self.folded = folded
         self.smallest = smallest
+        self.padding = padding
         self.help = help
         self.content = content()
         self.actions = actions()
@@ -124,7 +128,7 @@ public struct Panel: BuiltIn {
     private var parts: [Node] { [bar] + [actions, body].compactMap { $0 } }
 
     private func made() -> Node {
-        let column = LineNode(.down, gap: .space4, align: .start, pad: .space6)
+        let column = LineNode(.down, gap: .space4, align: .start, pad: panel.padding)
         column.wish.width = .fill
         column.adopt(panel.content.build())
         return column
@@ -270,9 +274,10 @@ public struct Panel: BuiltIn {
     }
 
     /// What stands after the title: the count or the note, and the word "folded" while it is.
-    /// The word for folded is left out where there is no room for it: the arrow says it already.
+    /// The word for folded is left out beside a note and where there is no room for it: the arrow says it already.
     func afterTitle(_ look: Look, fits: (String) -> Bool = { _ in true }) -> String {
-        let words = [told, isFolded ? Words.folded : ""].filter { !$0.isEmpty }
+        let hasNote = panel.count == nil && !told.isEmpty
+        let words = [told, isFolded && !hasNote ? Words.folded : ""].filter { !$0.isEmpty }
         let whole = look.shown(words.joined(separator: " · "))
         return fits(whole) ? whole : look.shown(told)
     }
@@ -298,6 +303,8 @@ public struct Panel: BuiltIn {
             if shown != said { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
             painter.text(shown, at: CGPoint(x: start, y: top), .muted)
         }
+        // Among other parts, as in a form, a folded panel is one line of them and divides nothing.
+        if isFolded, desk == nil { return }
         painter.rule(across: CGRect(x: 0, y: whole.maxY - theme[.lineThin] / 2, width: whole.width, height: 0))
     }
 

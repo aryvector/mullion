@@ -147,6 +147,16 @@ public struct Key: Hashable, Sendable {
         return heldWritten + key
     }
 
+    /// The key as a button shows it after its name. Escape and return alone are words there: their signs are hard to tell
+    /// apart that small.
+    @MainActor func onButton(_ look: Look) -> String {
+        switch self {
+        case .escape: look.shown(Words.keyEscapeShort)
+        case .return: look.shown(Words.keyReturn)
+        default: signs
+        }
+    }
+
     /// The key in words, for a screen reader: "shift command Z".
     var spoken: String {
         let key: String

@@ -8,9 +8,16 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Window(compact:)` makes a window small for as long as the app says so, such as on a start page: as wide as asked for,
   and as high as its content, which it follows. Then it goes back to the place and size it had, and only those are remembered.
 - New: `App.ran(_:)` tells the app the id of each of its commands that ran.
+- New: `Panel(padding:)` sets the room round a panel's parts. With `.space0` the rows of a list go from edge to edge.
+- New: `Rank.warning` for an icon or a text, `Text(bold:)`, `Heading(prefix:)` and `Link(rank:)`. A `switch` over `Rank` needs
+  the new case.
 - New: `NumberField(reads:)` takes another way to write a number, such as a time.
 - Changed: a new line of the app shows in the status line at once, whatever the pointer rests on, until the pointer moves or
   tab goes on.
+- Changed: a list, a table and a tree have no focus ring while a filled selected row shows, except with "more contrast".
+- Changed: a button shows its key as "esc" or "return" where it is one of these two alone.
+- Changed: a folded panel with a note no longer says "folded", and outside `Workspaces` has no line under it.
+- Fixed: the focus ring of a list that goes from wall to wall was cut off. It stands just inside the edge.
 - Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
 
 ## 0.6.0

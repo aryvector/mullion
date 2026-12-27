@@ -136,7 +136,7 @@ Form.init(gap:_:): @MainActor init(gap: Token<Double> = .space4, @Parts _ parts:
 Form: @MainActor struct Form
 Grid.init(columns:_:): @MainActor init(columns: Int, @Parts _ cells: () -> [any Part])
 Grid: @MainActor struct Grid
-Heading.init(_:level:): @MainActor init(_ text: String, level: Int = 1)
+Heading.init(_:level:prefix:): @MainActor init(_ text: String, level: Int = 1, prefix: Bool = true)
 Heading: @MainActor struct Heading
 Hint.init(_:): @MainActor init(_ own: Reading<String>? = nil)
 Hint: @MainActor struct Hint
@@ -225,7 +225,7 @@ KeyChip: @MainActor struct KeyChip
 KeyField.init(_:key:when:check:clash:): @MainActor init(_ name: String, key: Value<Key?>, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (Key) -> String?)? = nil, clash: (@MainActor @Sendable (Key) -> String?)? = nil)
 KeyField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 KeyField: @MainActor struct KeyField
-Link.init(_:when:action:): @MainActor init(_ name: String, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Link.init(_:rank:when:action:): @MainActor init(_ name: String, rank: Rank = .ink, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Link: @MainActor struct Link
 List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
@@ -278,8 +278,8 @@ Painter.text(_:at:size:_:face:bold:): @MainActor func text(_ text: String, at co
 Painter.theme: @MainActor let theme: Theme
 Painter.width(of:size:face:bold:): @MainActor func width(of text: String, size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> Double
 Painter: @MainActor struct Painter
-Panel.init(_:id:count:note:folded:smallest:help:_:actions:): @MainActor init(_ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
-Panel.init(_:id:count:note:folded:smallest:help:_:actions:): @MainActor init(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
+Panel.init(_:id:count:note:folded:smallest:padding:help:_:actions:): @MainActor init(_ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
+Panel.init(_:id:count:note:folded:smallest:padding:help:_:actions:): @MainActor init(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
 Panel: @MainActor struct Panel
 Part.body: @MainActor var body: any Part { get }
 Part.height(_:): @MainActor func height(_ wish: Wish) -> any Part
@@ -314,6 +314,7 @@ Progress: @MainActor struct Progress
 Rank.accent: case accent
 Rank.ink: case ink
 Rank.muted: case muted
+Rank.warning: case warning
 Rank: enum Rank
 ReaderItem.Role.button: case button
 ReaderItem.Role.group: case group
@@ -380,8 +381,8 @@ Text.Face: enum Face
 Text.Lines.one: case one
 Text.Lines.wrap: case wrap
 Text.Lines: enum Lines
-Text.init(_:rank:size:face:lines:cut:verbatim:selectable:): @MainActor init(_ text: Reading<String>, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
-Text.init(_:rank:size:face:lines:cut:verbatim:selectable:): @MainActor init(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
+Text.init(_:rank:size:face:bold:lines:cut:verbatim:selectable:): @MainActor init(_ text: Reading<String>, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, bold: Bool = false, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
+Text.init(_:rank:size:face:bold:lines:cut:verbatim:selectable:): @MainActor init(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, bold: Bool = false, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
 Text: @MainActor struct Text
 TextArea.init(_:text:placeholder:lines:commit:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
 TextArea.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part

@@ -14,12 +14,15 @@ public enum Rank: Sendable {
     case muted
     /// The accent colour, `color.accent`.
     case accent
+    /// The colour of a warning, `color.warn`. Always with words that say what is wrong, never colour alone.
+    case warning
 
     var color: Token<Color> {
         switch self {
         case .ink: .ink
         case .muted: .muted
         case .accent: .accent
+        case .warning: .warn
         }
     }
 }
@@ -97,29 +100,30 @@ public struct Text: BuiltIn {
     /// A fixed text.
     /// - Parameters:
     ///   - size: a `text` token; left out, it is `text.body`, or `text.prose` in the prose face.
+    ///   - bold: for the one word or name of a line that counts most. The title of a section is a `Heading`.
     ///   - verbatim: true shows the text as given: not looked up in the strings table, not re-cased. Left
     ///     out, it is true in a row of a list, tree or table, which shows a value, and false elsewhere.
     ///   - selectable: true lets the user select the text and copy it.
     public init(
-        _ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Face = .mono, lines: Lines = .one,
-        cut: Cut = .end, verbatim: Bool? = nil, selectable: Bool = false
+        _ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Face = .mono, bold: Bool = false,
+        lines: Lines = .one, cut: Cut = .end, verbatim: Bool? = nil, selectable: Bool = false
     ) {
         make = {
             TextNode(
                 .fixed(text), rank: rank, size: size, face: face, lines: lines, cut: cut, verbatim: verbatim,
-                selectable: selectable)
+                selectable: selectable, bold: bold)
         }
     }
 
     /// A text that follows a value: when the value changes, this text is drawn again and nothing else.
     public init(
         _ text: Reading<String>, rank: Rank = .ink, size: Token<Double>? = nil, face: Face = .mono,
-        lines: Lines = .one, cut: Cut = .end, verbatim: Bool? = nil, selectable: Bool = false
+        bold: Bool = false, lines: Lines = .one, cut: Cut = .end, verbatim: Bool? = nil, selectable: Bool = false
     ) {
         make = {
             TextNode(
                 .value(text), rank: rank, size: size, face: face, lines: lines, cut: cut, verbatim: verbatim,
-                selectable: selectable)
+                selectable: selectable, bold: bold)
         }
     }
 
@@ -171,21 +175,26 @@ extension Theme {
 /// ```
 ///
 /// Drawn bold in `text.title`, with the theme's `text.heading.prefix` in the accent colour in front. The prefix
-/// is decoration: it is not spoken and not part of the text. A screen reader says "heading", its level and the
+/// is decoration: it is not spoken and not part of the text. `prefix: false` is for the title of a box, such as a form of
+/// its own: without the prefix, in `text.body`, as a panel's title is. A screen reader says "heading", its level and the
 /// text, and its user can jump from heading to heading.
 ///
 /// Cost: one node and two laid-out lines, the prefix and the text.
 public struct Heading: BuiltIn {
     let text: String
     let level: Int
+    let prefix: Bool
 
     /// A heading of level 1, or 2 for a part of a section. Another level is taken as the nearer of the two.
-    public init(_ text: String, level: Int = 1) {
+    public init(_ text: String, level: Int = 1, prefix: Bool = true) {
         self.text = text
         self.level = min(max(level, 1), 2)
+        self.prefix = prefix
     }
 
-    func node() -> Node { TextNode(.fixed(text), size: .textTitle, bold: true, heading: level) }
+    func node() -> Node {
+        TextNode(.fixed(text), size: prefix ? .textTitle : .textBody, bold: true, heading: level, prefix: prefix)
+    }
 }
 
 /// One text on a surface: its words, how they are shown, and the lines they were laid out in.
@@ -213,6 +222,7 @@ public struct Heading: BuiltIn {
     let bold: Bool
     /// The level of a heading. Nil for plain text.
     let heading: Int?
+    private let hasPrefix: Bool
     /// False for a text that something else already says, such as a window's title in its bar.
     var isSpoken = true
     /// What a screen reader says in place of the text, for signs that are not words: a key.
@@ -246,7 +256,7 @@ public struct Heading: BuiltIn {
     init(
         _ source: Source, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono,
         lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = false, selectable: Bool = false,
-        bold: Bool = false, heading: Int? = nil
+        bold: Bool = false, heading: Int? = nil, prefix: Bool = true
     ) {
         self.source = source
         self.rank = rank
@@ -258,6 +268,7 @@ public struct Heading: BuiltIn {
         self.selectable = selectable
         self.bold = bold
         self.heading = heading
+        hasPrefix = heading != nil && prefix
         super.init()
         if case .value(let reading) = source {
             watching = reading.watch { [weak self] in self?.follow() }
@@ -324,7 +335,7 @@ public struct Heading: BuiltIn {
     /// True inside a row of a list, tree or table.
     private var isInRow: Bool { parent.map { sequence(first: $0, next: \.parent).contains { $0 is RowNode } } ?? false }
 
-    private func prefix(in theme: Theme) -> String { heading == nil ? "" : theme[.headingPrefix] + " " }
+    private func prefix(in theme: Theme) -> String { hasPrefix ? theme[.headingPrefix] + " " : "" }
 
     /// How wide that text is in this node's face. `kept: false` is for a text that is only tried.
     /// A row is bold while it is selected, so a text in one has the room for both: nothing is cut or moves then.

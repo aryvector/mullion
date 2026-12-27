@@ -87,6 +87,24 @@ import Testing
         #expect(!panel.isFolded && surface.focused === panel.head)
     }
 
+    // CONTROLS, "Folded panel": outside a workspace it is one line among others, with none drawn under it.
+    @Test func aFoldedPanelAmongOtherPartsHasNoLineUnderIt() throws {
+        let surface = show { Panel("more settings", note: Value("sound rate")) { Text("window") } }
+        let panel = try #require(find(PanelNode.self, in: surface.root))
+        func line() throws -> [UInt8] {
+            surface.layoutSubtreeIfNeeded()
+            let image = try #require(surface.picture())
+            let picture = try #require(Picture(image))
+            return picture.pixel(700, Int(panel.head.frame.maxY * 2) - 1)
+        }
+        let open = try line()
+        panel.set(folded: true)
+        let folded = try line()
+        let ground = look.theme[.bg]
+        #expect(folded == [ground.red, ground.green, ground.blue, ground.alpha].map { UInt8(($0 * 255).rounded()) })
+        #expect(open != folded)
+    }
+
     // "A panel that is folded or hidden does no work. Its parts are not laid out, not drawn, and their
     // values are not watched."
     @Test func aFoldedPanelDoesNoWork() throws {
@@ -145,7 +163,8 @@ import Testing
         let folded = Value(true, undo: false)
         let surface = show { Panel("kinds", note: Value("three kinds"), folded: folded) { Text("window") } }
         let panel = try #require(find(PanelNode.self, in: surface.root))
-        #expect(panel.isFolded && panel.head.afterTitle(look) == "three kinds · folded")
+        // CONTROLS, "Folded panel": the note says what is in it, and the arrow that it is folded.
+        #expect(panel.isFolded && panel.head.afterTitle(look) == "three kinds")
         folded.value = false
         #expect(!panel.isFolded)
         click(surface, at: CGPoint(x: arrow(panel).midX, y: arrow(panel).midY))

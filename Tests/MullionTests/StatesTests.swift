@@ -266,8 +266,15 @@ import Testing
                     ("bottom", whole.maxY <= view.maxY, ring.midX, ring.maxY - 1),
                 ]
                 #expect(sides.contains { $0.1 }, "\(label) shows no side of its ring")
-                for (side, shows, x, y) in sides where shows {
-                    #expect(pixel(picture, x, y) == focus, "\(label), \(side)")
+                if stop.needsRing {
+                    for (side, shows, x, y) in sides where shows {
+                        #expect(pixel(picture, x, y) == focus, "\(label), \(side)")
+                    }
+                } else {
+                    // A collection whose selected row shows is told by that row: it is filled.
+                    let rows = try #require(stop as? RowsNode, "\(label) has neither a ring nor a filled row")
+                    let row = try #require(rows.rows.first { $0.value.state == .selected }?.value, "\(label)")
+                    #expect(pixel(picture, row.frame.maxX - 2, row.frame.minY + 2) == bytes(.solid), "\(label)")
                 }
                 // The ring of a bar or a line is drawn inside what is clicked: the part's own box is.
                 let edge = stop.frame
@@ -527,5 +534,120 @@ import Testing
         surface.pointerDown(at: start)
         surface.pointerUp(at: start)
         #expect(surface.editor != nil && field.pointer == .arrow)
+    }
+
+    // MARK: Looks a start page is made of
+
+    // CONTROLS, "A collection has no outline": no ring while a selected row shows and says where the keyboard is.
+    @Test func aCollectionHasNoRingWhileItsFilledRowShows() throws {
+        let selected = Value<Int?>(1)
+        let (surface, nodes) = show(
+            List(ListValue((0..<40).map { "row \($0)" }), selected: selected, named: "Rows") { Text($0) })
+        let rows = try #require(nodes.lazy.compactMap { $0 as? RowsNode }.first)
+        surface.focus(rows)
+        surface.layoutSubtreeIfNeeded()
+        let edge = CGPoint(x: rows.frame.minX - 3, y: rows.frame.midY)
+        #expect(surface.ringDrawn == nil)
+        #expect(pixel(try shot(surface), edge.x, edge.y) == bytes(.bg))
+        let filled = pixel(try shot(surface), rows.frame.maxX - 4, rows.frame.minY + 1.5 * rows.pitch)
+        #expect(filled == bytes(.solid))
+        // Out of view the row says nothing.
+        rows.move(to: 10 * rows.pitch)
+        #expect(surface.ringDrawn != nil)
+        #expect(pixel(try shot(surface), edge.x, edge.y) == bytes(.focus))
+        rows.move(to: 0)
+        #expect(surface.ringDrawn == nil)
+        selected.value = nil
+        #expect(surface.ringDrawn != nil)
+        selected.value = 2
+        #expect(surface.ringDrawn == nil)
+        // Who asked for more contrast has both.
+        look.switchMoreContrast(true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.ringDrawn != nil)
+    }
+
+    // CONTROLS, "Panel", `padding`: the rows go from side to side, and the ring stands inside where nothing cuts it.
+    @Test func aPanelWithoutPaddingHasItsRowsFromSideToSide() throws {
+        func parts(_ panel: Panel) throws -> (Surface, PanelNode, RowsNode) {
+            let (surface, nodes) = show(panel)
+            return (
+                surface, try #require(nodes.lazy.compactMap { $0 as? PanelNode }.first),
+                try #require(nodes.lazy.compactMap { $0 as? RowsNode }.first)
+            )
+        }
+        let list = List(ListValue(["one", "two"]), selected: Value<Int?>(nil), named: "Rows") { Text($0) }
+        let (_, roomy, inset) = try parts(Panel("kinds") { list })
+        #expect(Double(inset.frame.minX - roomy.frame.minX) == look.theme[.space6])
+        let (surface, panel, rows) = try parts(Panel("kinds", padding: .space0) { list })
+        #expect(rows.frame.minX == panel.frame.minX && rows.frame.width == panel.frame.width)
+        #expect(rows.frame.minY == panel.head.frame.maxY)
+        surface.focus(rows)
+        let ring = rows.ring(in: look.theme)
+        #expect(panel.frame.contains(ring) && ring.minY >= panel.head.frame.maxY)
+        let picture = try shot(surface)
+        for (x, y) in [
+            (ring.minX + 0.5, ring.midY), (ring.maxX - 1, ring.midY), (ring.midX, ring.minY + 0.5),
+            (ring.midX, ring.maxY - 1),
+        ] { #expect(pixel(picture, x, y) == bytes(.focus)) }
+    }
+
+    @Test func anIconOfAWarningHasItsColourAndASelectedRowOverrulesIt() throws {
+        let (surface, nodes) = show(Icon(.warningMark, rank: .warning))
+        let icon = try #require(nodes.last)
+        #expect(count(try shot(surface), in: icon.frame) { $0 == bytes(.warn) } > 0)
+        let selected = Value<Int?>(nil)
+        let (listed, _) = show(
+            List(ListValue(["gone"]), selected: selected, named: "Rows") {
+                Icon(.warningMark, rank: .warning)
+                Text($0)
+            })
+        #expect(count(try shot(listed), in: whole(listed)) { $0 == bytes(.warn) } > 0)
+        selected.value = 0
+        #expect(count(try shot(listed), in: whole(listed)) { $0 == bytes(.warn) } == 0)
+    }
+
+    // CONTROLS, "Text" and "Heading": `bold`, and a heading without its prefix.
+    @Test func aTextCanBeBoldAndAHeadingCanStandWithoutItsPrefix() throws {
+        func text(_ part: any Part) throws -> (node: TextNode, inked: Int, accent: Int) {
+            let (surface, nodes) = show(part)
+            let node = try #require(nodes.lazy.compactMap { $0 as? TextNode }.first)
+            let picture = try shot(surface)
+            return (node, inked(picture, in: node.frame), count(picture, in: node.frame) { $0 == bytes(.accent) })
+        }
+        let (plain, bold) = (try text(Text("part one")), try text(Text("part one", bold: true)))
+        #expect(!plain.node.bold && bold.node.bold && bold.inked > plain.inked)
+        #expect(try text(Text(Value("part one"), bold: true)).node.bold)
+        let (section, box) = (try text(Heading("New project")), try text(Heading("New project", prefix: false)))
+        #expect(section.accent > 0 && box.accent == 0)
+        #expect(box.node.items.map(\.name) == ["New project"])
+        guard case .heading(level: 1) = box.node.items.first?.role else { return #expect(Bool(false), "no heading") }
+        // As a panel's title is: bold, in the size of all text.
+        #expect(box.node.frame.width == (try text(Text("New project", bold: true))).node.frame.width)
+    }
+
+    // CONTROLS, "Button": escape and return are words on it, any other key the system's signs.
+    @Test func escapeAndReturnAreWordsOnAButton() throws {
+        #expect(Key.escape.onButton(look) == "esc" && Key.return.onButton(look) == "return")
+        #expect(Key.return.holding(.command).onButton(look) == "⌘↩" && Key.command("n").onButton(look) == "⌘N")
+        func wide(_ key: Key?) throws -> Double {
+            let (_, nodes) = show(Button("Cancel", key: key) {})
+            return try #require(nodes.lazy.compactMap { $0 as? ButtonNode }.first).frame.width
+        }
+        let small = show(Text("esc", size: .textSmall)).nodes.last?.frame.width ?? 0
+        #expect(abs(try wide(.escape) - wide(nil) - look.theme[.space4] - small) < 0.01)
+    }
+
+    @Test func aLinkHasTheColourOfItsRankAndIsInkUnderThePointer() throws {
+        let (surface, nodes) = show(Link("find it", rank: .muted) {})
+        let link = try #require(nodes.lazy.compactMap { $0 as? LinkNode }.first)
+        func under() throws -> [UInt8] {
+            pixel(try shot(surface), link.frame.midX, box(link).maxY - look.theme[.space1])
+        }
+        #expect(try under() == bytes(.muted))
+        link.pointerOver(true)
+        #expect(try under() == bytes(.ink))
+        link.pointerOver(false)
+        #expect(try under() == bytes(.muted))
     }
 }

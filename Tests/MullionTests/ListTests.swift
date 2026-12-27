@@ -221,17 +221,20 @@ import os
     @Test(arguments: ["list", "tree", "table"]) func theRingGoesRoundTheRowsNotTheRoomUnderThem(kind: String) throws {
         let names = ListValue(Self.kinds)
         let (surface, rows) = try show {
-            switch kind {
-            case "list": List(names, selected: Value<Int?>(nil), named: "Names") { Text($0, verbatim: true) }
-            case "tree":
-                Tree(
-                    names, holds: { _ in false }, children: { _ in ListValue<String>([]) }, open: Value([]),
-                    selected: Value<String?>(nil), named: "Parts", row: { Text($0, verbatim: true) })
-            default:
-                Table(
-                    names, columns: [TableColumn("Name") { Text($0, verbatim: true) }], selected: Value<Int?>(nil),
-                    named: "Names")
-            }
+            // With room around it for the ring.
+            Column {
+                switch kind {
+                case "list": List(names, selected: Value<Int?>(nil), named: "Names") { Text($0, verbatim: true) }
+                case "tree":
+                    Tree(
+                        names, holds: { _ in false }, children: { _ in ListValue<String>([]) }, open: Value([]),
+                        selected: Value<String?>(nil), named: "Parts", row: { Text($0, verbatim: true) })
+                default:
+                    Table(
+                        names, columns: [TableColumn("Name") { Text($0, verbatim: true) }], selected: Value<Int?>(nil),
+                        named: "Names")
+                }
+            }.padding(.space6)
         }
         surface.focus(rows)
         let tall = Double(Self.kinds.count) * pitch

@@ -589,7 +589,7 @@ extension Surface {
     /// The ring of the part with the focus, and the area it may show in: what a scrolled area cuts off of the
     /// part is cut off of its ring.
     private func ring() -> (box: CGRect, view: CGRect)? {
-        guard let focused, focused.surface === self, !covers(focused) else { return nil }
+        guard let focused, focused.surface === self, focused.needsRing, !covers(focused) else { return nil }
         return (focused.ring(in: look.theme), view(of: focused))
     }
 

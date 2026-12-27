@@ -147,7 +147,7 @@ public struct ToggleButton: BuiltIn {
             return Request(least: CGSize(width: side, height: side), wanted: CGSize(width: side, height: side))
         }
         var wide = 2 * theme[.space6] + theme[.sizeIcon] + theme[.space3] + width(shown, theme)
-        if let shownKey { wide += theme[.space4] + width(shownKey.signs, theme, size: .textSmall) }
+        if let shownKey { wide += theme[.space4] + width(shownKey.onButton(look), theme, size: .textSmall) }
         let size = CGSize(width: max(wide, theme[.sizeTarget]), height: max(tall, theme[.sizeTarget]))
         return Request(least: size, wanted: size)
     }
@@ -173,9 +173,9 @@ public struct ToggleButton: BuiltIn {
         }
         let start = theme[.space6] + side + theme[.space3]
         painter.text(shown, at: CGPoint(x: start, y: box.midY - painter.lineHeight() / 2), ink)
-        guard let shownKey else { return }
+        guard let shownKey, let look = surface?.look else { return }
         painter.text(
-            shownKey.signs,
+            shownKey.onButton(look),
             at: CGPoint(
                 x: start + painter.width(of: shown) + theme[.space4],
                 y: box.midY - painter.lineHeight(.textSmall) / 2),
@@ -215,13 +215,19 @@ public struct ToggleButton: BuiltIn {
 /// Cost: one node.
 public struct Link: BuiltIn {
     let name: String
+    let rank: Rank
     let enabled: Reading<Bool>?
     let action: @MainActor () -> Void
 
     /// A link with its text and where it leads.
-    /// - Parameter enabled: while it reads false the link is off.
-    public init(_ name: String, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor () -> Void) {
+    /// - Parameters:
+    ///   - rank: how much it stands out. Under the pointer it is in `color.ink`, whatever its rank.
+    ///   - enabled: while it reads false the link is off.
+    public init(
+        _ name: String, rank: Rank = .ink, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor () -> Void
+    ) {
         self.name = name
+        self.rank = rank
         self.enabled = enabled
         self.action = action
     }
@@ -263,7 +269,7 @@ public struct Link: BuiltIn {
     override func draw(_ painter: Painter) {
         let box = ringBox
         if !isOff, isPressed || isOver { painter.fill(box, isPressed ? .track : .tint) }
-        let ink: Token<Color> = isOff ? .off : .ink
+        let ink: Token<Color> = isOff ? .off : (isPressed || isOver ? .ink : link.rank.color)
         painter.text(shown, at: box.origin, ink)
         let under = CGRect(x: 0, y: box.maxY - painter.theme[.space1], width: box.width, height: 0)
         painter.rule(across: under, ink)

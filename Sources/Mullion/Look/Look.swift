@@ -192,6 +192,9 @@ public enum ThemeChoice: Equatable, Sendable {
         return ownContrast
     }
 
+    /// True while the user has more contrast, asked for here or in the system.
+    var wantsContrast: Bool { showsMoreContrast || systemWantsContrast }
+
     /// What every "more contrast" switch does: a twin worn by its own name gives way to its theme, and the app's
     /// own setting says the rest.
     package func switchMoreContrast(_ on: Bool) {

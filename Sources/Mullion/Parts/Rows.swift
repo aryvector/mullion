@@ -181,7 +181,21 @@ import Foundation
     /// under its last row.
     override var ringBox: CGRect {
         let tall = count > 0 ? Double(count) * pitch : frame.height
-        return CGRect(x: 0, y: 0, width: frame.width, height: min(frame.height, tall))
+        let box = CGRect(x: 0, y: 0, width: frame.width, height: min(frame.height, tall))
+        guard let surface else { return box }
+        // From wall to wall there is no room outside: the ring stands just inside, where nothing cuts it.
+        let (reach, view) = (Self.ringReach(surface.look.theme), surface.view(of: self))
+        let hasRoom = frame.minX - reach >= view.minX && frame.maxX + reach <= view.maxX
+        return hasRoom ? box : box.insetBy(dx: reach, dy: reach)
+    }
+    /// A selected row that shows is filled while the keyboard is here, and says it: no ring as well, but for a user who
+    /// asked for more contrast.
+    override var needsRing: Bool {
+        guard let surface, !surface.look.wantsContrast else { return true }
+        let view = surface.view(of: self)
+        return !rows.contains { place, row in
+            picked.rows.contains(place) && row.frame.intersection(view).height >= pitch / 2
+        }
     }
     override func ownWish() -> Pair<Wish.Kind> {
         Pair(width: .fill, height: surface?.laysOutABlock == true ? .hug : .fill)
@@ -414,6 +428,7 @@ import Foundation
             row.state = selected.contains(place) ? (focused ? .selected : .marked) : .plain
         }
         if let surface { showCell(surface.look.theme) }
+        if focused { surface?.ringMoved() }
         surface?.itemsChanged()
     }
 

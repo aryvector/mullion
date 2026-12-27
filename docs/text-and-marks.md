@@ -14,8 +14,8 @@ The [whole program](#a-whole-program) at the end shows every part on this page b
 ## Text
 
 ```swift
-Text(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, lines: Text.Lines = .one,
-     cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
+Text(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, bold: Bool = false,
+     lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
 ```
 
 `Text(_ text: Reading<String>, …)` takes the same parameters and follows a value. When the value changes, only this
@@ -23,9 +23,10 @@ text is drawn again. If its width changes too, the window is laid out again.
 
 | Parameter | Values | What it does |
 |---|---|---|
-| `rank` | `.ink`, `.muted`, `.accent` | How much the text stands out: `color.ink`, `color.muted` or `color.accent`. |
+| `rank` | `.ink`, `.muted`, `.accent`, `.warning` | How much the text stands out: `color.ink`, `color.muted`, `color.accent` or `color.warn`. Use `.warning` with words that say what is wrong. |
 | `size` | `.textSmall`, `.textBody`, `.textTitle`, `.textProse`, `.textLarge` | A `text` token. Left out, it is `text.body`, or `text.prose` in the prose face. |
 | `face` | `.mono`, `.prose` | `font.mono` (JetBrains Mono) for controls, labels and data, or `font.prose` (Georgia) for paragraphs. |
+| `bold` | `true`, `false` | `true` for the one name or word of a line that counts most. The title of a section is a [heading](#heading). |
 | `lines` | `.one`, `.wrap` | One line, cut where it does not fit, or as many lines as the width needs. |
 | `cut` | `.end`, `.middle` | Where "…" goes. Use `.middle` for a file path. The tooltip has the full text, and a screen reader speaks it. |
 | `verbatim` | `true`, `false`, left out | `true` shows the text as given: not translated, and with its capitals kept. Left out, it is `true` in a row of a list, a tree or a table, and `false` elsewhere. |
@@ -46,14 +47,18 @@ The digits of the mono face have one width, so a counter does not jitter as it c
 ```swift
 Heading("Say hello")
 Heading("Details", level: 2)
+Heading("New project", prefix: false)
 ```
 
-`Heading(_ text: String, level: Int = 1)` is the title of a section in a window or a panel. The level is 1 or 2;
+`Heading(_ text: String, level: Int = 1, prefix: Bool = true)` is the title of a section in a window or a panel. The level is 1 or 2;
 Mullion takes any other number as the nearer of the two.
 
 A heading is bold, in `text.title`, with the theme's `text.heading.prefix` (`//`) in front in the accent colour. The
 prefix is decoration, so it is not spoken or copied. A screen reader says "heading, level 1, say hello", and its user
 can jump from heading to heading.
+
+`prefix: false` is for the title of a box, such as a form of its own. It is bold in `text.body` without the prefix, as the
+title of a panel is, and still spoken as a heading.
 
 ## Key chip
 
@@ -82,8 +87,8 @@ Row {
 Icon(.search, name: "Search")
 ```
 
-`Icon(_ icon: Icon.Name, rank: Rank = .ink, name: String? = nil)` draws a small picture in the colour of its rank. An
-icon beside its name needs no `name` and is not spoken. An icon that stands alone needs one, which a screen reader
+`Icon(_ icon: Icon.Name, rank: Rank = .ink, name: String? = nil)` draws a small picture in the colour of its rank,
+`.warning` for the mark of something that is wrong. In a selected row it has the row's colour. An icon beside its name needs no `name` and is not spoken. An icon that stands alone needs one, which a screen reader
 says. Never let an icon be the only way to tell what something does.
 
 `Icon.Name` has 27 cases. It is `CaseIterable`, so `Icon.Name.allCases` lists them:

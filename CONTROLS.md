@@ -86,7 +86,8 @@ window frame ("Title bar", below). What a user must know:
   library shows the outline and "nothing here yet".
 - **Scroll bar.** The thumb is what is grabbed: it is `size.target` wide, and as long at the least. A press on
   the track beside it goes to what lies under it, so the last row and the last column can still be pressed.
-- **Folded panel.** A folded panel adds "folded" after its count where its bar has room.
+- **Folded panel.** A folded panel adds "folded" after its count where its bar has room. After a note it adds nothing: the
+  note says what is in it, and the arrow that it is folded. Outside a workspace, as in a form, no line is drawn under it.
 - **Layout menu.** While the arrangement on screen is a kept one, "save this arrangement" reads "remove
   arrangement N" and removes it. It is the one way to remove a kept arrangement.
 - **Workspace tabs** take left and right while they have the keyboard, as Tabs do.
@@ -108,7 +109,8 @@ window frame ("Title bar", below). What a user must know:
 **Collections**, where a line could be read two ways:
 
 - **A collection has no outline.** The page or the panel round it is its edge. Its focus ring goes round the
-  rows; in a table, round the rows or round one heading.
+  rows; in a table, round the rows or round one heading. While a selected row shows, it is filled and says where the
+  keyboard is: there is no ring round the rows then, except with "more contrast".
 - **`selected` of a list and of a table holds places** in the app's list, counted from 0, and follows its things
   when rows are put in or taken out, and whatever the table is sorted by. **Of a tree it holds things**, as
   `open` does: a place in a tree changes with every fold. A thing stands in a tree once.
@@ -176,7 +178,7 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Text</b></summary>
 
 - **Use it for** any words the user reads but does not change.
-- **Properties:** the text (fixed or a *value*); `rank`: `.ink`, `.muted`, `.accent`; `size`: a `text` token;
+- **Properties:** the text (fixed or a *value*); `rank`: `.ink`, `.muted`, `.accent`, `.warning`; `bold`; `size`: a `text` token;
   `face`: `.mono` or `.prose`; `lines`: one line cut with "…", or wrap; `cut`: at the end or in the middle;
   `verbatim`: shown as given, never looked up in the text table and never re-cased (`SPEC.md` section 10).
 - **States:** shown, cut (the full text is in the tooltip). A text that follows a value and keeps its width
@@ -191,7 +193,8 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Heading</b></summary>
 
 - **Use it for** the title of a section inside a window or panel.
-- **Properties:** the text; `level`: 1 or 2.
+- **Properties:** the text; `level`: 1 or 2; `prefix`: off for the title of a box, such as a form, which is then bold in
+  `text.body`, as a panel's title is.
 - **Look:** bold, `text.title`, with `text.heading.prefix` in `color.accent` in front. The prefix is decoration: it
   is not spoken and not copied.
 - **Spoken:** "heading, level 1, say hello". Screen reader users can jump between headings.
@@ -252,7 +255,8 @@ window frame ("Title bar", below). What a user must know:
 - **Properties:** a name and a block; or a command id, which gives the name, key, hint and on/off state;
   `style`: `.plain`, `.main`, `.bare` (no outline, for a title bar or a tool strip); `icon`; `key`.
 - **States:** rest, pointer over, pressed, focus, off, running (see main button).
-- **Keys:** space or return presses it. Its own key presses it from anywhere in the window.
+- **Keys:** space or return presses it. Its own key presses it from anywhere in the window. The key is shown after the name
+  in the system's signs; escape and return alone are shown as "esc" and "return".
 - **Pointer:** it acts when the button is let go inside it. Moving out before letting go cancels.
 - **Spoken:** "duplicate, button". With a key: "save as preset, button, command S".
 - **Cost:** memory per button; redraw on state change.
@@ -301,7 +305,7 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Link</b></summary>
 
 - **Use it for** going somewhere: a help page, a file in its folder, another panel. Not for an action on data.
-- **Look:** underlined text in `color.ink`.
+- **Look:** underlined text in the colour of its `rank`, `color.ink` unless it says another. Under the pointer: `color.ink`.
 - **Keys:** return follows it. **Spoken:** "free space, link".
 </details>
 
@@ -635,7 +639,7 @@ True of all three:
 
 - **Use it for** a titled area the user can fold, move and hide (`SPEC.md` section 8).
 - **Properties:** `id`; title; `count` or `note` *value*; `actions` (parts at the end of its title bar); content;
-  `folded` *value*; `smallest` size; a menu with move, float, hide and help.
+  `folded` *value*; `smallest` size; `padding`: the room round its parts; a menu with move, float, hide and help.
 - **Title bar:** `size.head` tall. The fold arrow comes first and never moves.
 - **States:** open, folded (only its title bar; the arrow points along the reading direction), floating, hidden.
 - **Keys:** with focus on the title, space folds and unfolds. "Next panel" and "previous panel" are commands.

@@ -333,12 +333,12 @@ public struct Button: BuiltIn {
         }
         var wide = width(shown, theme, bold: isMain)
         if button.icon != nil { wide += theme[.sizeIcon] + theme[.space3] }
-        if let key = button.key { wide += theme[.space4] + width(key.signs, theme, size: .textSmall) }
+        if let key = button.key { wide += theme[.space4] + width(key.onButton(look), theme, size: .textSmall) }
         if hasArrow { wide += theme[.space3] + theme[.sizeIcon] }
         if button.running != nil {
             // As wide as the wider of its two names, so that nothing moves when the action starts or ends.
             stopShown = look.shown(Words.stop)
-            let escape = theme[.space4] + width(Key.escape.signs, theme, size: .textSmall)
+            let escape = theme[.space4] + width(Key.escape.onButton(look), theme, size: .textSmall)
             wide = max(wide, width(stopShown, theme, bold: true) + escape)
         }
         wide += 2 * theme[.space6]
@@ -399,10 +399,10 @@ public struct Button: BuiltIn {
             let place = CGRect(x: box.maxX - theme[.space6] - side, y: middle - side / 2, width: side, height: side)
             painter.stroke(Icon.Name.foldArrow.strokes, grid: IconShapes.grid, in: place, ink)
         }
-        guard let key else { return }
+        guard let key, let look = surface?.look else { return }
         x += painter.width(of: shown, bold: isBold) + theme[.space4]
         painter.text(
-            key.signs, at: CGPoint(x: x, y: middle - painter.lineHeight(.textSmall) / 2), size: .textSmall,
+            key.onButton(look), at: CGPoint(x: x, y: middle - painter.lineHeight(.textSmall) / 2), size: .textSmall,
             isOff ? .off : (onFill ? .onSolid : .muted))
     }
 

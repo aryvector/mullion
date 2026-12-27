@@ -209,9 +209,10 @@ For going somewhere: a help page, a file in its folder, another panel. An action
 Link("Show in folder") { reveal() }
 ```
 
-Underlined text in `color.ink`. Return or a click follows it. Spoken: "show in folder, link".
+Underlined text in the colour of its `rank`, and in `color.ink` under the pointer. Use `.muted` for a link at the end of a row.
+Return or a click follows it. Spoken: "show in folder, link".
 
-Full form: `Link(_ name: String, when: Reading<Bool>? = nil, action: () -> Void)`.
+Full form: `Link(_ name: String, rank: Rank = .ink, when: Reading<Bool>? = nil, action: () -> Void)`.
 
 ## Selecting
 

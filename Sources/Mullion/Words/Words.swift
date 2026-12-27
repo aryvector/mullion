@@ -331,6 +331,8 @@ extension Words {
     static var keyDelete: String { text("delete") }
     static var keyForwardDelete: String { text("forward delete") }
     static var keyEscape: String { text("escape") }
+    /// The escape key as a button shows it.
+    static var keyEscapeShort: String { text("esc") }
     static var keyLeft: String { text("left arrow") }
     static var keyRight: String { text("right arrow") }
     static var keyUp: String { text("up arrow") }

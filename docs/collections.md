@@ -163,7 +163,8 @@ In a table with such a column, the keyboard is on one cell of the row, with an o
 - **Empty.** `empty:` gives what shows while there are no rows, usually an
   [`EmptyState`](windows-and-workspaces.md#empty-state). Left out, the collection shows a dashed outline and "nothing here
   yet".
-- **Edge.** A collection has no outline of its own. Its focus ring goes round the rows.
+- **Edge.** A collection has no outline of its own. Its focus ring goes round the rows, while no selected row shows. A selected row
+  is filled and says where the keyboard is. With "more contrast" on there is always a ring.
 - **Scrolling.** A collection scrolls by itself, with scroll bars in the theme. A table whose columns need more room than it
   has also scrolls sideways. Inside a `Scroll`, the area moves to show the row the keyboard walks to.
 - **Opening.** `onOpen` is called on return and on a double click, with the row's place in a list and a table, and with the

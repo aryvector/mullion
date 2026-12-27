@@ -561,6 +561,8 @@ import AppKit
         if theme.measures != worn?.measures || isSame { layoutIsStale() }
         worn = theme
         redraw(bounds)
+        // A collection has its ring only with more contrast while its selected row shows.
+        ringMoved()
         for node in moving.allObjects { node.themeChanged() }
         for node in wearing.allObjects { node.wear(theme) }
     }

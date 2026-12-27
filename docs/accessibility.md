@@ -47,7 +47,7 @@ debug build stops at the mistake instead. See [Mistakes](starting.md#mistakes).
 |---|---|
 | Screen reader | Every part gives a role, a name and a value. Headings can be jumped between. |
 | Keyboard | Tab and shift-tab move between controls in reading order. Arrow keys move inside one, such as a list, a choice or a menu. Space or return acts. Escape cancels or closes. ⌃⇥ moves between panels. Every command is in the menu bar and in command search. |
-| Focus | Always visible: a ring of `line.focus` in `color.focus`, outside the control's edge, or just inside it at the window's edge. A window opens with no part focused, and the first tab goes to its first control. |
+| Focus | Always visible: a ring of `line.focus` in `color.focus`, outside the control's edge, or just inside it at the window's edge. A list, a table and a tree have the filled selected row in place of the ring while one shows, and both with "more contrast". A window opens with no part focused, and the first tab goes to its first control. |
 | Pointer | The area that takes a click is at least `size.target` on each side, even where the drawn mark is smaller. |
 | Contrast | The theme's [contrast floors](tokens-and-themes.md#contrast-floors) apply. Mullion comes with two themes of more contrast and follows the system's "increase contrast" setting. |
 | Colour | Never the only sign. On has a tick or a word, a problem has a word and a mark, and a selected row changes weight. |

@@ -33,7 +33,7 @@ Panel("tasks", count: tasks.count) {
 ```
 
 `Panel(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded:
-Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, _ content, actions: () -> parts = { [] })`
+Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, _ content, actions: () -> parts = { [] })`
 
 | Parameter | What it does |
 |---|---|
@@ -42,12 +42,14 @@ Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, _ content, act
 | `count`, `note` | A number or a short text after the title, in the muted colour. With both, only the count shows. |
 | `folded` | A value of yours that folds the panel and follows it. |
 | `smallest` | The size in points an open panel is never under. |
+| `padding` | The room round its parts. Use `.space0` where a list, a table or `Tabs` goes from edge to edge. |
 | `help` | The id of a command that the panel's menu lists as its help. |
 | content | The parts between the first braces: a column under the title bar. |
 | `actions` | Parts at the end of the title bar. `.bare` buttons sit well there. They keep to one line: put what has no room in a [menu](controls.md#button) behind `Button(icon: .more, name: "More", menu:)`. |
 
 The title bar is `size.head` tall: the fold arrow, the title, the count or the note, free room, the actions. With the focus on
-the title, space folds and unfolds the panel. Folded, only the title bar shows, with the word "folded" where there is room.
+the title, space folds and unfolds the panel. Folded, only the title bar shows, with the word "folded" where there is room and
+no note. Outside `Workspaces`, as in a form, a folded panel has no line under it.
 The arrow is in the same spot and then points along the reading direction.
 
 A panel that is folded, hidden or behind another tab does no work: its parts are let go of with what they watched, and built

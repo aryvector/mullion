@@ -382,6 +382,9 @@ enum Pointer: Equatable {
     /// What the focus ring is drawn around, counted from its own corner: its edge as it is drawn.
     var ringBox: CGRect { CGRect(origin: .zero, size: frame.size) }
 
+    /// False for a part that shows by itself where the keyboard is, and needs no ring as well.
+    var needsRing: Bool { true }
+
     /// The ring's outer edge on the surface (CONTROLS: "outside its edge"): the ring is `line.focus` wide and
     /// stands as far off the edge.
     final func ring(in theme: Theme) -> CGRect {

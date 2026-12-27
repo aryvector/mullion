@@ -2911,6 +2911,16 @@
         }
       }
     },
+    "esc" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esc"
+          }
+        }
+      }
+    },
     "escape" : {
       "localizations" : {
         "en" : {
