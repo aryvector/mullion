@@ -244,6 +244,23 @@ import Testing
         #expect(filed["edit"]?.now?.hidden == ["parts"] && filed["start"] == nil)
     }
 
+    // The last run ended in a workspace: it does not come back while it waits, and a page does.
+    @Test(arguments: ["edit", "start"]) func aStartWhileTheWorkspacesWaitShowsAPage(last: String) throws {
+        let kept = ["edit": Desk.Kept(now: nil, saved: [Desk.Saved(name: "mine", arrangement: Arrangement())])]
+        let store = Desk.Store(read: { (last, kept) }, write: { _, _ in })
+        let (current, opens) = (Value("start", undo: false), Value(false, undo: false))
+        let surface = show(paged(current, when: opens), store: store)
+        #expect(current.value == "start" && surface.desk?.panels.isEmpty == true)
+        // A kept arrangement is off for the same reason as its workspace.
+        let mine = try #require(surface.commands?.find("view.arrangement.edit.mine"))
+        #expect(surface.commands?.allows(mine, on: surface) == false)
+        #expect(mine.offHintIn?(surface) == Words.workspacesShut)
+        // Where they do not wait, the one that showed last comes back.
+        let open = Value("start", undo: false)
+        _ = show(paged(open), store: store)
+        #expect(open.value == last)
+    }
+
     // SPEC 7: "A key press goes to the first of these that has a use for it: the focused part, its panel, the window …":
     // so to a command of that panel before a button of another one. A list that jumps by typing leaves it space at rest.
     @Test(arguments: [Key.space, Key("k")]) func aCommandOfThePanelWithTheKeyboardGoesBeforeAButtonElsewhere(key: Key) {

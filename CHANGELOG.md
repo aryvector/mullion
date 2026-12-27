@@ -15,7 +15,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Hosted(wears:)` hands a hosted view the theme and its changes, and `Theme.font` gives the theme's faces.
 - New: the title of a panel can follow a value.
 - Changed: escape while a slider is dragged puts back the number from before.
-- Changed: the unit of a number field is shown as it is written. A theme with small letters showed "dB" as "db".
+- Changed: the unit of a number field is shown as it is written. A theme with small letters showed "dB" as "db". It may be
+  typed in any letters.
 - Changed: a command of the panel that has the keyboard goes before a button with the same key in another panel.
 - Fixed: a row that the app selects no longer scrolls the areas around its list, unless the keyboard is in the list.
 - Fixed: the keyboard was left on a part of a workspace that had gone.

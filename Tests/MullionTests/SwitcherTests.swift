@@ -533,7 +533,67 @@ import Testing
         #expect(told.value == [true, false, true])
     }
 
+    // Told once the rows have their places, so that the app may take the row off the list there. A row less above moves the
+    // others up, and the next goes off in its turn: `most` is where the app stops.
+    @Test(arguments: [3, 30]) func whatIsToldOfARowThatLeavesMayChangeTheList(most: Int) throws {
+        let list = ListValue(Array(0..<30))
+        var left: [Int] = []
+        let surface = show(
+            Window("app") {
+                List(list, selected: Value<Int?>(nil), named: "Rows") { row in
+                    Text("\(row)", verbatim: true).onScreen { shows in
+                        guard !shows, left.count < most, let place = list.rows.firstIndex(of: row) else { return }
+                        left.append(row)
+                        list.remove(at: place)
+                    }
+                }
+            })
+        surface.runsUnseen = true
+        let rows = try first(RowsNode.self, in: surface)
+        rows.move(to: (most == 3 ? 3 : 100) * rows.pitch)
+        surface.layoutSubtreeIfNeeded()
+        if most == 3 { #expect(left.sorted() == [0, 1, 2]) }
+        #expect(!left.isEmpty && list.rows == (0..<30).filter { !left.contains($0) })
+        // The rows that stand are rows of the list, each once.
+        let places = rows.children.compactMap { ($0 as? RowNode)?.place }
+        #expect(places.allSatisfy(list.rows.indices.contains) && Set(places).count == places.count, "\(places)")
+    }
+
     // MARK: A panel's title that follows a value
+
+    // As the name of a file may be: it is cut, and the panel beside it keeps its room. Whole in the tooltip.
+    @Test func aLongTitleThatFollowsAValueIsCutAndPushesNobodyAway() throws {
+        let title = Value("clip")
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("w") {
+                        Split {
+                            Panel(title, id: "a") { Text("x") }
+                            Panel("b") { Text("y") }
+                        }
+                    }
+                }
+            })
+        func widths() -> [CGFloat] { surface.desk?.panels.map(\.frame.width) ?? [] }
+        let before = widths()
+        title.value = String(repeating: "a long clip name ", count: 12)
+        surface.layoutSubtreeIfNeeded()
+        #expect(widths() == before && before.count == 2)
+        _ = surface.picture()
+        let head = try first(PanelHeadNode.self, in: surface)
+        #expect(head.told(at: CGPoint(x: head.arrowBox.maxX + 10, y: 5))?.name == title.value)
+        // One that stands alone has the tooltip only while it is cut.
+        let alone = show { Panel(title, id: "a") { Text("x") } }
+        _ = alone.picture()
+        let bar = try first(PanelHeadNode.self, in: alone)
+        let point = CGPoint(x: bar.arrowBox.maxX + 10, y: 5)
+        #expect(bar.told(at: point)?.name == title.value)
+        title.value = "clip"
+        alone.layoutSubtreeIfNeeded()
+        _ = alone.picture()
+        #expect(bar.told(at: point) == nil)
+    }
 
     @Test func aPanelsTitleFollowsAValueInItsBarItsTabAndItsWindow() throws {
         let title = Value("clip")
@@ -568,5 +628,8 @@ import Testing
         #expect(host.window.title == "Style of a title with a longer name")
         title.value = "box"
         #expect(host.window.title == "Style of box" && host.surface.name == "Style of box")
+        // The same window opened again has the title of now.
+        let again = WindowHost(window, look: look, undo: .builtIn, driven: true, kept: nil)
+        #expect(again.window.title == "Style of box" && again.surface.name == "Style of box")
     }
 }

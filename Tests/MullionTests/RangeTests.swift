@@ -139,6 +139,43 @@ import Testing
         _ = watches
     }
 
+    // A window that closes in a drag ends it; and undo of a command that ended one does not start it again.
+    @Test(arguments: ["slider", "field"]) func aDragEndsWithItsWindowAndIsNoStepOfUndo(kind: String) throws {
+        let (number, dragged, folded) = (Value(50.0), Value(false), Value(false))
+        let host = WindowHost(
+            Window("app", width: 400, height: 200) {
+                Panel("a", folded: folded) {
+                    if kind == "slider" {
+                        Slider("Volume", number: number, range: 0...100, dragged: dragged)
+                    } else {
+                        NumberField("Volume", number: number, dragged: dragged)
+                    }
+                }
+            }, look: look, undo: .builtIn, driven: true, kept: nil)
+        let surface = host.surface
+        func control(_ node: Node?) -> ControlNode? {
+            node.flatMap { $0 as? SliderNode ?? $0 as? NumberFieldNode ?? $0.children.lazy.compactMap(control).first }
+        }
+        func drag() throws {
+            surface.layoutSubtreeIfNeeded()
+            let node = try #require(control(surface.root))
+            let box = (node as? SliderNode)?.track ?? (node as? EntryNode)?.box ?? .zero
+            let at = CGPoint(x: node.frame.minX + box.midX, y: node.frame.minY + box.midY)
+            surface.pointerDown(at: at)
+            surface.pointerDragged(to: CGPoint(x: at.x + 40, y: at.y))
+            #expect(dragged.value)
+        }
+        try drag()
+        surface.history?.run("Fold") { folded.value = true }
+        #expect(!dragged.value)
+        surface.pointerUp(at: .zero)
+        #expect(surface.history?.undo() == true && !folded.value && !dragged.value)
+        try drag()
+        let end = number.value
+        host.window.close()
+        #expect(!dragged.value && number.value == end)
+    }
+
     // A slider that is off starts no drag, and a click on its written number is none.
     @Test func noDragStartsOnASliderThatIsOffOrOnItsNumber() throws {
         let (number, dragged, on) = (Value(0.5), Value(false, undo: false), Value(false))

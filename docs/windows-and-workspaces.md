@@ -138,8 +138,8 @@ A page has no tab, and none is marked while it shows. You show it with `current`
 Its parts are let go of when a workspace shows.
 
 While `when` reads false, the title bar has neither tabs nor the layout button, and the commands that go to a workspace, arrange
-its panels or open the layout menu are off. The commands of pages stay on. You can still set `current`, so set it to a page. What
-the user did with the panels is kept meanwhile.
+its panels or open the layout menu are off. The commands of pages stay on. You can still set `current`, so set it to a page. A
+window that opens meanwhile does not go back to the workspace that showed last. What the user did with the panels is kept.
 
 ### Switching workspaces
 

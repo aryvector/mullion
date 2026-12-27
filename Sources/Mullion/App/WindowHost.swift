@@ -43,7 +43,9 @@ import AppKit
         history = History(undo)
         keptName = described.keptName
         surface = Surface(look: look, size: .zero)
-        surface.name = described.title
+        // One that opens again has the title of now.
+        let title = described.follows?.value ?? described.title
+        surface.name = title
         surface.history = history
         prepare(surface)
         surface.movesItsWindow = !driven
@@ -73,7 +75,7 @@ import AppKit
                 }
             }
         }
-        window.title = described.title
+        window.title = title
         titled = described.follows.map { title in
             title.watch { [weak self] in
                 self?.window.title = title.value

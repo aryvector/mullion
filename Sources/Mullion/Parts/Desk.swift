@@ -200,37 +200,39 @@ import CoreGraphics
         [next, layout, move].contains(id) || ["view.workspace.", "view.arrangement."].contains(where: id.hasPrefix)
     }
 
+    /// Why a command of workspaces is off in a window. The app has one list of commands for all its windows: they are off
+    /// in one without workspaces too.
+    private static func offHint(in surface: Surface) -> String {
+        guard let desk = surface.desk?.desk else { return Words.workspacesOff }
+        return desk.isOpen ? Words.noPanelsHere : Words.workspacesShut
+    }
+
     /// A command for each workspace: its name, its key, and a tick while it shows.
     var commands: [Command] {
         // One workspace is not switched to: it has the layout menu and the move menu only.
         let several = spaces.count > 1 ? spaces : []
-        // The app has one list of commands for all its windows: these are off in a window without workspaces.
         // shortcut: the tick of the workspace that shows follows the window whose desk brought the commands;
         // ask the window in front when an app has two windows with workspaces.
-        let offHint: @MainActor (Surface) -> String = {
-            $0.desk == nil
-                ? Words.workspacesOff : $0.desk?.desk.isOpen == true ? Words.noPanelsHere : Words.workspacesShut
-        }
         let shows = several.map { space in
             let name = space.name
             return Command(
                 "view.workspace.\(name)", name: Words.workspace(name), keys: space.key.map { [$0] } ?? [],
                 on: current.map { $0 == name }, work: .window { $0.desk?.desk.ask(for: name) ?? false },
-                can: { $0.desk?.desk.offers(name) ?? false }, offHintIn: offHint)
+                can: { $0.desk?.desk.offers(name) ?? false }, offHintIn: Self.offHint)
         }
         let next = Command(
             Self.next, name: Words.nextWorkspace, hint: Words.nextWorkspaceHint,
             work: .window { $0.desk?.desk.showNext() ?? false }, can: { $0.desk?.desk.isOpen ?? false },
-            offHintIn: offHint)
+            offHintIn: Self.offHint)
         return shows + (several.isEmpty ? [] : [next]) + [
             Command(
                 Self.layout, name: Words.layout, hint: Words.layoutHint,
                 work: .window { $0.desk?.openLayoutMenu() ?? false }, can: { $0.desk?.desk.arranges ?? false },
-                offHintIn: offHint),
+                offHintIn: Self.offHint),
             Command(
                 Self.move, name: Words.movePanel, hint: Words.movePanelHint,
                 work: .window { $0.desk?.openMoveMenu() ?? false }, can: { $0.desk?.desk.arranges ?? false },
-                offHintIn: offHint),
+                offHintIn: Self.offHint),
         ]
     }
 
@@ -377,9 +379,8 @@ import CoreGraphics
             return Command(
                 "view.arrangement.\(workspace).\(name)",
                 name: workspace.isEmpty ? name : Words.keptArrangement(name, in: workspace),
-                offHint: Words.workspacesOff,
                 work: .window { $0.desk?.desk.use(name, in: workspace) ?? false },
-                can: { $0.desk?.desk.offers(workspace) ?? false })
+                can: { $0.desk?.desk.offers(workspace) ?? false }, offHintIn: Self.offHint)
         }
     }
 
@@ -421,7 +422,8 @@ import CoreGraphics
             }
         }
         nameFronts()
-        if let name = kept.current, names.contains(name) { current.value = name }
+        // While the workspaces wait, only a page comes back: a workspace would show without what it is for.
+        if let name = kept.current, offers(name) { current.value = name }
         // A workspace the file has no arrangement for says nothing of what another window keeps.
         bringSaved(of: tabs.filter { !saved(in: $0).isEmpty })
     }

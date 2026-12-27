@@ -151,6 +151,9 @@ import AppKit
     let hosting = NSHashTable<NSView>.weakObjects()
     /// What an app is told of when it comes on screen or goes off (`Part.onScreen`).
     let onScreen = NSHashTable<OnScreen>.weakObjects()
+    /// Those whose part left. They are told once the other parts have their places: what they are told may change a list
+    /// that is being laid out.
+    var offScreen: [OnScreen] = []
     /// The hosted views that wear the theme.
     let wearing = NSHashTable<HostedNode>.weakObjects()
     /// The watch on which view of the window has the keyboard: a click gives it to a hosted view.
@@ -511,6 +514,7 @@ import AppKit
         runsUnseen = false
         beats.isShowing = false
         lookAtScreen()
+        pressed?.windowCloses()
     }
 
     /// True once the window was on screen. Before that everything is drawn, so that it opens complete.

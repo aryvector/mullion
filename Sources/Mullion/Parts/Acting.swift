@@ -93,11 +93,11 @@ extension Part {
 
     /// Looks again: on a surface that shows, whether something of the part's box does.
     func look() {
-        let isOn = node.map { node in
-            guard let surface = node.surface, surface.beats.isShowing else { return false }
-            return !node.frame.intersection(surface.view(of: node)).isEmpty
+        var isOn = false
+        if let node, let surface = node.surface, surface.beats.isShowing {
+            isOn = !node.frame.intersection(surface.view(of: node)).isEmpty
         }
-        guard let isOn, isOn != self.isOn else { return }
+        guard isOn != self.isOn else { return }
         self.isOn = isOn
         tell(isOn)
     }

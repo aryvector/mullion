@@ -25,6 +25,8 @@ import CoreGraphics
 /// parts are let go of with what they watched, and built again when it opens.
 public struct Panel: BuiltIn {
     let title: Reading<String>
+    /// True for a title that follows a value: it may grow to any length, so it is cut and pushes nobody away.
+    let titleFollows: Bool
     let id: String
     let count: Reading<Int>?
     let note: Reading<String>?
@@ -42,6 +44,7 @@ public struct Panel: BuiltIn {
         @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
     ) {
         self.title = Reading(title)
+        titleFollows = false
         self.id = id ?? title
         self.count = count
         self.note = note
@@ -53,13 +56,14 @@ public struct Panel: BuiltIn {
     }
 
     /// The same with a title that follows a value, as the name of what the panel shows. A saved arrangement knows the panel
-    /// by its `id`, which stays.
+    /// by its `id`, which stays. A title that finds no room is cut, and whole in its tooltip.
     public init(
         _ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil,
         folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil,
         @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] }
     ) {
         self.title = title
+        titleFollows = true
         self.id = id
         self.count = count
         self.note = note
@@ -213,6 +217,8 @@ public struct Panel: BuiltIn {
     let panel: Panel
     private var title = (written: "", shown: "")
     private var after = FittedText()
+    private var cut = FittedText()
+    private var isCut = false
 
     init(_ panel: Panel) {
         self.panel = panel
@@ -247,7 +253,8 @@ public struct Panel: BuiltIn {
             return arrowTold(title.written, byKey: point == nil)
         }
         if let note = noteTold(at: point) { return note }
-        return desk == nil ? nil : Told(name: title.written, key: nil, line: Words.panelTitleHint)
+        guard desk != nil || isCut else { return nil }
+        return Told(name: title.written, key: nil, line: desk == nil ? "" : Words.panelTitleHint)
     }
 
     override func ask(_ pass: LayoutPass) -> Request {
@@ -256,10 +263,10 @@ public struct Panel: BuiltIn {
         title.written = look.written(panel.title.value)
         title.shown = look.shown(title.written)
         let tall = theme[.sizeHead]
-        let least = max(tall, theme[.sizeTarget]) + width(title.shown, theme, bold: true) + theme[.space3]
+        let (rest, wide) = (max(tall, theme[.sizeTarget]) + theme[.space3], width(title.shown, theme, bold: true))
         return Request(
-            least: CGSize(width: least, height: tall),
-            wanted: CGSize(width: least + theme[.space3] + width(look.shown(told), theme), height: tall))
+            least: CGSize(width: rest + (panel.titleFollows ? min(wide, theme[.sizeTarget]) : wide), height: tall),
+            wanted: CGSize(width: rest + wide + theme[.space3] + width(look.shown(told), theme), height: tall))
     }
 
     /// What stands after the title: the count or the note, and the word "folded" while it is.
@@ -275,8 +282,14 @@ public struct Panel: BuiltIn {
         let whole = CGRect(origin: .zero, size: frame.size)
         drawArrow(painter)
         let top = whole.midY - painter.lineHeight() / 2
-        painter.text(title.shown, at: CGPoint(x: arrowBox.maxX, y: top), bold: true)
-        let start = arrowBox.maxX + painter.width(of: title.shown, bold: true) + theme[.space3]
+        var name = title.shown
+        if panel.titleFollows {
+            let room = max(whole.maxX - taken - theme[.space3] - arrowBox.maxX, 0)
+            name = cut(name, to: room, size: theme[.textBody]) { painter.width(of: $0, bold: true) }
+        }
+        isCut = name != title.shown
+        painter.text(name, at: CGPoint(x: arrowBox.maxX, y: top), bold: true)
+        let start = arrowBox.maxX + painter.width(of: name, bold: true) + theme[.space3]
         let room = whole.maxX - taken - theme[.space3] - start
         cutNote = nil
         if let look = surface?.look, room > 0 {

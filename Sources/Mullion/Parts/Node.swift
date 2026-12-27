@@ -103,7 +103,7 @@ enum Pointer: Equatable {
             if surface == nil, let oldValue { oldValue.partLeft(self) }
             guard surface !== oldValue, !acting.isEmpty else { return }
             for case let part as OnScreen in acting {
-                if let surface { surface.onScreen.add(part) } else { part.look() }
+                if let surface { surface.onScreen.add(part) } else { oldValue?.offScreen.append(part) }
             }
         }
     }
@@ -217,6 +217,8 @@ enum Pointer: Equatable {
 
     /// Escape while a button is down on it. True when it had something to call off: a drag.
     func cancelPress() -> Bool { false }
+    /// The window closes while a button is down on it: no more is told of the press.
+    func windowCloses() {}
 
     /// The shape the pointer has over it.
     var pointer: Pointer { .arrow }

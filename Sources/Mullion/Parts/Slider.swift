@@ -107,7 +107,8 @@ public struct Slider: BuiltIn {
     private var isPutBack = false
     /// What the drag changed so far, which escape puts back. Nil while the button is up, and after escape.
     private var changes: History.Recording? {
-        didSet { if slider.dragged?.value != (changes != nil) { slider.dragged?.value = changes != nil } }
+        // Taken, not set: it is no step of undo's, whatever command is running.
+        didSet { slider.dragged?.take(changes != nil) }
     }
     /// A slider that is gone, as with a panel that folds, is dragged no more.
     override weak var surface: Surface? { didSet { if surface == nil, changes != nil { changes = nil } } }
@@ -213,6 +214,8 @@ public struct Slider: BuiltIn {
         super.pointerDragged(to: point, inside: true)
         if !isPutBack { History.$recording.withValue(changes) { self.point(at: point.x) } }
     }
+
+    override func windowCloses() { changes = nil }
 
     override func cancelPress() -> Bool {
         guard let changes else { return false }

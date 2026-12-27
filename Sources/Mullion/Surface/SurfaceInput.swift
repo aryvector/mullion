@@ -246,7 +246,11 @@ extension Surface {
         lookAtScreen()
     }
 
-    func lookAtScreen() { for part in onScreen.allObjects { part.look() } }
+    func lookAtScreen() {
+        let left = offScreen
+        offScreen = []
+        for part in left + onScreen.allObjects { part.look() }
+    }
 
     /// The pointer has not moved, and what is under it may have: a custom part that follows it is told where it is on the
     /// part now, or that it is on it no more.

@@ -207,7 +207,11 @@ import Testing
     @Test func aUnitKeepsItsLetters() throws {
         let (_, nodes) = show { NumberField("Level", number: Value(-6.0), unit: "dB") }
         #expect(look.shown("Level") == "level")
-        #expect(try #require(nodes.first as? EntryNode).suffix == "dB")
+        let field = try #require(nodes.first as? EntryNode)
+        #expect(field.suffix == "dB")
+        // Typed along, it may have any letters.
+        for typed in ["12 dB", "12 db", "12DB"] { #expect(field.problem(in: typed) == nil, "\(typed)") }
+        #expect(field.problem(in: "12 pt") != nil)
     }
 
     // A drag on the unit of a field that is typed in sets the problem as an arrow key does, and escape in the drag

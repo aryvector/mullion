@@ -89,9 +89,8 @@ public struct NumberField: BuiltIn {
     // A field that is gone, as with a panel that folds, is dragged no more.
     override weak var surface: Surface? { didSet { if surface == nil, drag != nil { drag = nil } } }
 
-    private func tellDragged() {
-        if let dragged = field.dragged, dragged.value != isDragged { dragged.value = isDragged }
-    }
+    // Taken, not set: it is no step of undo's, whatever command is running.
+    private func tellDragged() { field.dragged?.take(isDragged) }
 
     init(_ field: NumberField) {
         self.field = field
@@ -113,11 +112,12 @@ public struct NumberField: BuiltIn {
     override func valueText() -> String { written(field.number.value) }
     override var suffix: String { unit }
 
-    /// What was typed without the unit that may stand after it.
+    /// What was typed without the unit that may stand after it, in capitals or small letters.
     private func withoutUnit(_ typed: String) -> String {
         var text = typed.trimmingCharacters(in: .whitespaces)
-        for end in [unit, field.unit] where !end.isEmpty && text.hasSuffix(end) {
-            text.removeLast(end.count)
+        for end in [unit, field.unit] where !end.isEmpty {
+            guard let found = text.range(of: end, options: [.caseInsensitive, .anchored, .backwards]) else { continue }
+            text.removeSubrange(found)
             break
         }
         return text
@@ -218,6 +218,8 @@ public struct NumberField: BuiltIn {
     }
 
     override var isDragged: Bool { drag?.moved == true && !isCalledOff }
+
+    override func windowCloses() { drag = nil }
 
     override func cancelPress() -> Bool {
         guard let start = drag, start.moved else { return false }
