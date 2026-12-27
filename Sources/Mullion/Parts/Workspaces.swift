@@ -141,14 +141,44 @@ public struct Workspace: BuiltIn {
 /// may be the one it names. In a workspace whose arrangement was kept, it starts as the kept one says. Give each stack a
 /// value of its own: one that two of them share says what the last of them did.
 ///
+/// Inside a panel, `style: .row` draws the names as a boxed row like a `Choice`, without an arrow: the panel around them
+/// folds. The row stands `space.6` from the edges of that panel, and each tab's own `padding` goes from edge to edge, so
+/// the panel around them has none:
+///
+/// ```swift
+/// Panel("inspector", padding: .space0) {
+///     Tabs(style: .row) {
+///         Panel("picture") { PictureFields() }
+///         Panel("effects", padding: .space0) { EffectList() }
+///     }
+/// }
+/// ```
+///
 /// Cost: the parts of the panel in front, and a name for each of the others.
 public struct Tabs: BuiltIn {
+    /// How the names of the panels are drawn.
+    ///
+    /// ```swift
+    /// Tabs(style: .row) { Panel("rows") { Text("one") } }
+    /// ```
+    ///
+    /// Cost: one byte.
+    public enum Style: Sendable {
+        /// In a title bar, after the arrow that folds the panels: for panels that stand by themselves.
+        case bar
+        /// As a boxed row, for tabs inside a panel. They do not fold and are not dragged apart. Among the panels of a
+        /// workspace it counts as `bar`.
+        case row
+    }
+
     let panels: [Panel]
     let front: Value<String>?
+    let style: Style
 
     /// The panels between the braces as tabs. Without `front`, or where it names none of them, the first is in front.
-    public init(front: Value<String>? = nil, @Parts _ panels: () -> [any Part]) {
+    public init(front: Value<String>? = nil, style: Style = .bar, @Parts _ panels: () -> [any Part]) {
         self.front = front
+        self.style = style
         self.panels = panels().compactMap { part in
             if let panel = part as? Panel { return panel }
             Mistake.found(Words.onlyPanels)
@@ -156,7 +186,11 @@ public struct Tabs: BuiltIn {
         }
     }
 
-    func node() -> Node { DeskNode(Desk([Workspace("") { self }], current: nil)) }
+    func node() -> Node {
+        let desk = Desk([Workspace("") { self }], current: nil)
+        desk.inRow = style == .row
+        return DeskNode(desk)
+    }
 }
 
 /// A part that is made by a block: an area of a workspace, a panel in a window of its own.

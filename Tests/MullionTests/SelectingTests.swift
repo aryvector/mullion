@@ -67,6 +67,7 @@ import Testing
         #expect(try pixel(surface, CGPoint(x: box(button).minX + 0.25, y: box(button).midY)) == bytes(.edge))
         click(surface, middle(button))
         #expect(snap.value)
+        surface.keyPressed(.tab)
         surface.keyPressed(.space)
         #expect(!snap.value)
         surface.keyPressed(.return)

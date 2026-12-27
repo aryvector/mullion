@@ -207,6 +207,8 @@ public struct Rule: BuiltIn {
 
     override var clips: Bool { cuts }
 
+    override var reachesEdge: Bool { children.last { !$0.isAbsent }?.reachesEdge ?? false }
+
     enum Edge {
         case top, bottom
     }
@@ -329,7 +331,11 @@ public struct Rule: BuiltIn {
     }
 
     override func arrange(_ pass: LayoutPass) {
-        let inner = frame.drawnIn(by: pass.theme[pad.width], pass.theme[pad.height])
+        var inner = frame.drawnIn(by: pass.theme[pad.width], pass.theme[pad.height])
+        if edge != nil, reachesEdge {
+            inner.size.width += pass.theme[pad.width]
+            if pass.mirrored { inner.origin.x = frame.minX }
+        }
         let between = pass.theme[gap]
         let room = inner.size[axis] - between * Double(gaps)
         let lengths = shared.flatMap { $0.room == room ? $0.lengths : nil } ?? share(room, pass)

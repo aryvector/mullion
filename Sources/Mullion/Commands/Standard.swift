@@ -125,10 +125,10 @@ import AppKit
             Command(
                 foldPanel, name: Words.foldPanel, hint: Words.foldPanelHint, offHint: Words.foldPanelOff,
                 work: .window { surface in
-                    guard let panel = surface.panelWithFocus else { return false }
+                    guard let panel = surface.panelsAroundFocus.first(where: \.folds) else { return false }
                     panel.set(folded: !panel.isFolded)
                     return true
-                }, can: { $0.panelWithFocus != nil }),
+                }, can: { $0.panelsAroundFocus.contains(where: \.folds) }),
         ]
     }
 }

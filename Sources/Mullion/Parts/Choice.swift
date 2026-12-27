@@ -182,7 +182,7 @@ public struct Choice: BuiltIn {
                     painter.fill(drawn, isPressed ? .track : .tint)
                 }
                 // A line between two options, and the outline around them all below.
-                if index > 0 { painter.outline(CGRect(x: drawn.minX, y: drawn.minY, width: 0, height: tall), edge) }
+                if index > 0 { painter.upright(at: drawn.minX, top: drawn.minY, tall: tall, edge) }
                 let ink: Token<Color> = isOff ? .off : (taken ? .onSolid : (over ? .ink : .muted))
                 let start = drawn.midX - painter.width(of: name, bold: taken) / 2
                 painter.text(name, at: CGPoint(x: start, y: drawn.midY - line / 2), ink, bold: taken)

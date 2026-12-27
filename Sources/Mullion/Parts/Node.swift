@@ -195,6 +195,9 @@ enum Pointer: Equatable {
     /// split, in the whole width it is grabbed at.
     var liesOver: Bool { false }
 
+    /// True for a part that, as the last one of a bar, has no room between it and the bar's end.
+    var reachesEdge: Bool { false }
+
     /// True for a part the keyboard can stop at: tab reaches it.
     var takesFocus: Bool { false }
 

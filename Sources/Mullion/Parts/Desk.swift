@@ -65,6 +65,8 @@ import CoreGraphics
     weak var node: DeskNode?
     /// The layout button of the window's title bar.
     weak var button: LayoutButtonNode?
+    /// True for tabs inside a panel that are drawn as a boxed row: they do not fold and are not moved.
+    var inRow = false
     /// True in a window whose title bar has the layout button, also while the button is left out.
     var hasLayoutMenu = false
     private var store: Store?

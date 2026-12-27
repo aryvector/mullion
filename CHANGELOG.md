@@ -12,12 +12,24 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Rank.warning` for an icon or a text, `Text(bold:)`, `Heading(prefix:)` and `Link(rank:)`. A `switch` over `Rank` needs
   the new case.
 - New: `NumberField(reads:)` takes another way to write a number, such as a time.
+- New: `Row(wraps:)` goes on in the next line where its width ends.
+- New: `Form(names:)` sets how wide the names are, so that several forms line up.
+- New: `Tabs(style: .row)` for tabs inside a panel: a boxed row without an arrow and without a second padding.
+- Changed: a press on a button or a toggle button leaves the keyboard where it was. What was typed there is taken first. A button
+  that opens a menu or can be stopped takes the keyboard as before.
+- Changed: a `Select` with `.width(.fill)` can be narrower than its longest option, which is then cut. With its label beside it,
+  it fills where the line of the two was given a width.
+- Changed: the names of a form are muted.
+- Changed: the tabs of a panel that have no room are in a menu after the others. They were cut to a few letters.
+- Changed: workspace tabs have lines between them and are as tall as the title bar, the layout button has an outline, and the knob
+  of a slider is in ink.
 - Changed: a new line of the app shows in the status line at once, whatever the pointer rests on, until the pointer moves or
   tab goes on.
 - Changed: a list, a table and a tree have no focus ring while a filled selected row shows, except with "more contrast".
 - Changed: a button shows its key as "esc" or "return" where it is one of these two alone.
 - Changed: a folded panel with a note no longer says "folded", and outside `Workspaces` has no line under it.
 - Fixed: the focus ring of a list that goes from wall to wall was cut off. It stands just inside the edge.
+- Fixed: the line between two areas took the clicks on the edge of a title bar beside it.
 - Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
 
 ## 0.6.0

@@ -62,10 +62,13 @@ Row(align: .start) {
 }
 ```
 
-`Row(gap: Token<Double> = .space4, align: Align = .center, _ parts)`
+`Row(gap: Token<Double> = .space4, align: Align = .center, wraps: Bool = false, _ parts)`
 
 `.center` centres the parts on the text line. `.start` lines up their tops, so a field does not move when a message shows
 under the one beside it. A text that wraps in a row is measured last, with the room the other parts left.
+
+With `wraps: true` the parts that do not fit go to the next line, with the same gap between the lines. Such a row is never
+narrower than its widest part. Use it for buttons in a panel that the user can make narrow.
 
 ### Grid
 
@@ -98,8 +101,9 @@ Form {
 }
 ```
 
-`Form(gap: Token<Double> = .space4, _ parts)` is a column whose names are all as wide as the widest, so that the fields start one
-under the other. A name is the one line of text that a row starts with: the one [`labelled()`](controls.md#labelledabove) draws, or
+`Form(gap: Token<Double> = .space4, names: Token<Double>? = nil, _ parts)` is a column whose names are all as wide as the widest,
+so that the fields start one under the other. With `names:` they are that wide, and the fields of several forms line up. Names are
+muted. A name is the one line of text that a row starts with: the one [`labelled()`](controls.md#labelledabove) draws, or
 a `Text` of your own. Only the first in a row counts, so "To" above is as wide as it is. Everything else stands as in a column: a
 part with its name over it, a text alone, a heading, a button. Names in a `Column` or a `Switcher` inside the form line up with the
 others; a `Form` inside a form lines up its own. In a narrow form names take half of it at most, and are cut there.
@@ -125,7 +129,7 @@ that is not an `Area` counts as an area with one share.
 | `smallest` | The length in points it is never under, along the split. |
 | `folds` | True lets the area fold away when the user drags the line past half of `smallest`, or when the window has no room for it. |
 
-The line is `line.thin` in `color.line` to look at and `size.target` wide to grab. The user drags it, or tabs to it and moves
+The line is `line.thin` in `color.line` to look at and `size.target` wide to grab, except beside a panel's title bar. The user drags it, or tabs to it and moves
 it by a step with the arrow keys and to its limits with home and end. A double-click gives the starting shares back.
 
 The line of a folded area stays, and brings the area back. An area that the window had no room for comes back with its share,

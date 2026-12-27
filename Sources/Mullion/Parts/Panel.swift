@@ -103,7 +103,7 @@ public struct Panel: BuiltIn {
         self.desk = desk
         self.tabs = tabs
         head = PanelHeadNode(panel)
-        bar = desk.flatMap { tabs.count > 1 ? TabBarNode(tabs, front: panel.id, desk: $0) : nil } ?? head
+        bar = desk.flatMap { tabs.count > 1 || $0.inRow ? TabBarNode(tabs, front: panel.id, desk: $0) : nil } ?? head
         if panel.actions.isEmpty {
             actions = nil
         } else {
@@ -113,7 +113,7 @@ public struct Panel: BuiltIn {
         }
         super.init()
         (head.owner, bar.owner, bar.desk) = (self, self, desk)
-        if !(panel.folded?.value ?? folded) { body = made() }
+        if !folds || !(panel.folded?.value ?? folded) { body = made() }
         hold(parts)
         following = panel.folded?.watch { [weak self] in
             guard let self, let folded = self.panel.folded?.value else { return }
@@ -123,6 +123,10 @@ public struct Panel: BuiltIn {
 
     var isStacked: Bool { bar !== head }
     var isFolded: Bool { body == nil }
+    /// False for a tab inside another panel, which folds with that one.
+    var folds: Bool { desk?.inRow != true }
+    /// The room around its bar: a boxed row of tabs stands inside the panel it is in.
+    private func around(_ theme: Theme) -> Double { folds ? 0 : theme[.space6] }
 
     // In reading order: the title, its actions, the parts under them.
     private var parts: [Node] { [bar] + [actions, body].compactMap { $0 } }
@@ -135,7 +139,7 @@ public struct Panel: BuiltIn {
     }
 
     func set(folded: Bool) {
-        guard folded != isFolded else { return }
+        guard folds, folded != isFolded else { return }
         if folded {
             // The keyboard is never left on a part that does not show: it goes to the title.
             if let body, surface?.focused?.isInside(body) == true { surface?.focus(bar) }
@@ -169,9 +173,10 @@ public struct Panel: BuiltIn {
 
     override func ask(_ pass: LayoutPass) -> Request {
         let offered = pass.room
-        let tall = pass.theme[.sizeHead]
-        let ends = actions?.measure(pass).wanted.width ?? 0
+        let around = around(pass.theme)
+        let ends = (actions?.measure(pass).wanted.width ?? 0) + 2 * around
         let top = bar.measure(pass)
+        let tall = around + top.wanted.height
         var request = Request(
             least: CGSize(width: top.least.width + ends, height: tall),
             wanted: CGSize(width: top.wanted.width + ends, height: tall))
@@ -196,8 +201,10 @@ public struct Panel: BuiltIn {
     }
 
     override func arrange(_ pass: LayoutPass) {
-        let tall = min(pass.theme[.sizeHead], frame.height)
-        let top = CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: tall)
+        let around = around(pass.theme)
+        let tall = min(bar.request.wanted.height, max(frame.height - around, 0))
+        let top = CGRect(
+            x: frame.minX + around, y: frame.minY + around, width: max(frame.width - 2 * around, 0), height: tall)
         var taken = 0.0
         if let actions {
             let inset = pass.theme[.space2]
@@ -211,7 +218,7 @@ public struct Panel: BuiltIn {
         bar.taken = taken
         bar.place(in: top, pass)
         body?.place(
-            in: CGRect(x: frame.minX, y: top.maxY, width: frame.width, height: max(frame.height - tall, 0)), pass)
+            in: CGRect(x: frame.minX, y: top.maxY, width: frame.width, height: max(frame.maxY - top.maxY, 0)), pass)
     }
 }
 
@@ -241,7 +248,7 @@ public struct Panel: BuiltIn {
     }
 
     override func valueChanged() {
-        (owner?.bar ?? self).changed()
+        (owner?.bar ?? self).noteChanged()
     }
 
     // A press on the arrow folds. A press on the rest of the bar gives it the keyboard and no more. Space

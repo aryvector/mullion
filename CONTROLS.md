@@ -160,7 +160,8 @@ window frame ("Title bar", below). What a user must know:
   from elsewhere: escape goes back past it. Escape puts back also the values a return changed that the app keeps out
   of undo.
 - **A problem** under a field goes when the field is left and shows a value that is right again. A text field's value
-  takes a wrong text too, so its problem stays until the text is right. A press beside every control lets the focus go.
+  takes a wrong text too, so its problem stays until the text is right. A press beside every control lets the focus go. A press on a
+  button or a toggle button leaves it where it is, and takes what was typed there first.
 - **Units in words.** A number field (`unitSpoken`) and a meter (`speaks`) give a screen reader the unit as it
   is said: "30 points", "minus 6 decibels".
 - **Progress.** `failed` is the message that takes a failed bar's place. It is drawn as an inline message of
@@ -257,7 +258,9 @@ window frame ("Title bar", below). What a user must know:
 - **States:** rest, pointer over, pressed, focus, off, running (see main button).
 - **Keys:** space or return presses it. Its own key presses it from anywhere in the window. The key is shown after the name
   in the system's signs; escape and return alone are shown as "esc" and "return".
-- **Pointer:** it acts when the button is let go inside it. Moving out before letting go cancels.
+- **Pointer:** it acts when the button is let go inside it. Moving out before letting go cancels. The keyboard stays where it
+  was, so that space after a press is not the button's. A button that opens a menu takes the keyboard, and so does one that can
+  be stopped with escape.
 - **Spoken:** "duplicate, button". With a key: "save as preset, button, command S".
 - **Cost:** memory per button; redraw on state change.
 </details>
@@ -357,6 +360,9 @@ window frame ("Title bar", below). What a user must know:
 
 - **Use it for** selecting one of many, where only the selected one needs to be seen.
 - **Properties:** the options; `selected` *value*; `label`.
+- **Width:** as wide as its longest option. With `.width(.fill)` it takes the room there is: in less than that the option it
+  shows is cut, and whole in its tooltip. The menu is as wide as the longest option all the same. With its label beside it, it
+  fills where the line of the two was given a width.
 - **States:** closed (shows the selected option and an arrow), open (a menu, with the selected option ticked), focus, off.
 - **Keys:** space, return or down opens it. In the menu: arrows move, typing jumps to a name, return selects, escape
   closes and keeps the old option.
@@ -651,8 +657,11 @@ True of all three:
 <summary><b>Tabs</b></summary>
 
 - **Use it for** panels that share one area. Only the front one is shown and only it does work.
-- **Look:** the fold arrow, then names in a row. The front one is bold with a line of `color.accent` under it. Where
-  the names have no room the longest are cut first, the front one last.
+- **Look:** the fold arrow, then names in a row with a line between them. The front one is bold with a line of `color.accent`
+  under it. The names that have no room are in a menu after the others. The one in front always shows, and the count or the
+  note keeps its room before the other names do.
+- **Inside a panel** (`style: .row`) they are a boxed row, as a choice is, without an arrow: the panel around them folds. The
+  row stands `space.6` from the edges, so that panel has no `padding` of its own.
 - **Keys:** left and right change the front tab; space folds the stack and opens it. **Pointer:** click to bring to front; drag a tab out to unstack.
 - **Spoken:** "stage, tab, 1 of 2, selected".
 - **As built:** a stack folds as one, and a tab that is brought to its front opens it.
@@ -668,7 +677,8 @@ True of all three:
 
 - **Use it for** areas side by side or above each other with a movable line between.
 - **Properties:** the areas, each with a smallest size, a starting share, and whether it may fold when squeezed.
-- **The line** is `line.thin` wide to look at and `size.target` wide to grab. The pointer shape changes over it.
+- **The line** is `line.thin` wide to look at and `size.target` wide to grab. The pointer shape changes over it. Beside a
+  panel's title bar it is as wide as it looks: all of the bar is the bar's.
 - **Keys:** the line can take focus; arrow keys move it by a step, and home and end move it to its limits.
 - **Pointer:** drag to resize; double-click for the default sizes.
 - **Spoken:** "splitter between kinds and stage, 190 points".
@@ -704,14 +714,15 @@ True of all three:
 - **States of a panel row:** shown (a tick), folded (a dash and the word "folded"), hidden (no mark).
 - After "reset this workspace", that item reads "undo reset" until the layout changes again.
 - On a page, which has no panels, the button stays in its place, turned off.
-- The button stays lit while the menu is open, and the menu closes from the same button.
+- The button has an outline. It stays lit while the menu is open, and the menu closes from the same button.
 - **Spoken:** "layout, menu button", then "history, hidden", "mixer, folded", "media, shown".
 </details>
 
 <details>
 <summary><b>Workspace tabs</b></summary>
 
-- Names in a row at the end of the title bar. The current one is filled with `color.solid` and bold.
+- Names in a row at the end of the title bar, with a line before each, from the top of the bar to its foot and up to the
+  window's edge. The current one is filled with `color.solid` and bold.
 - **Keys:** a command per workspace, and "next workspace". On a trackpad, a sideways swipe on the title bar.
 - A page has no tab. While one shows no tab is marked, and the right key goes to the first.
 - **Spoken:** "design, tab, 2 of 3, selected".

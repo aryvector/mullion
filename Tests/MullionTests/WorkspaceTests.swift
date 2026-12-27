@@ -1236,31 +1236,110 @@ import Testing
         #expect(try !panel("motion", surface).isFolded && now(surface).folded.isEmpty)
     }
 
-    // Tabs that have no room for their names cut the longest first, the front one last, and each can still be hit.
-    // The whole name is in the tooltip, and the tabs widen no panel.
-    @Test func tabsShrinkToTheRoomTheyHave() throws {
+    // CONTROLS, "Tabs": "The names that have no room are in a menu after the others. The one in front always shows." The
+    // count or the note keeps its room before the other names do, and the tabs widen no panel.
+    @Test(arguments: [false, true]) func tabsThatHaveNoRoomAreInAMenu(noted: Bool) throws {
         let names = ["inspector", "adjustments", "effects", "motion", "audio"]
-        func bar(_ width: Double) throws -> TabBarNode {
+        let note = Value(noted ? "session-01.mkv" : "")
+        func show(_ width: Double) throws -> (surface: Surface, bar: TabBarNode) {
             let surface = Surface(look: look, size: CGSize(width: width, height: 300))
             surface.commands = CommandBook { [] }
             surface.adopt(
                 Split {
-                    Tabs { for name in names { Panel(name) { Text(name) } } }
+                    Tabs { for name in names { Panel(name, note: note) { Text(name) } } }
                     Panel("viewer") { Text("picture") }
                 }.build())
             surface.layoutSubtreeIfNeeded()
             let bar = try #require(find(TabBarNode.self, in: surface.root))
             #expect(abs(bar.frame.width - width / 2) <= 1)
-            #expect(bar.told(at: middle(bar.boxes[1]))?.name == "adjustments")
-            return bar
+            return (surface, bar)
         }
-        let wide = try bar(1600).boxes
-        let short = try bar(640)
-        let target = look.theme[.sizeTarget]
-        #expect(short.boxes[0].width == wide[0].width && short.boxes[1].width < wide[1].width)
-        #expect(short.boxes.allSatisfy { $0.width >= target } && (short.boxes.last?.maxX ?? 0) <= short.frame.width)
-        let least = try bar(420)
-        #expect(least.boxes.allSatisfy { $0.width >= target } && (least.boxes.last?.maxX ?? 0) <= least.frame.width)
+        let wide = try show(2000).bar
+        #expect(wide.more == nil && !wide.boxes.contains(where: \.isNull))
+        for width in stride(from: 300.0, through: 1400, by: 100) {
+            let (_, bar) = try show(width)
+            let shown = bar.boxes.indices.filter { !bar.boxes[$0].isNull }
+            // Those that show have their whole names; only the one in front is ever cut.
+            #expect(shown.first == 0 && shown.dropFirst().allSatisfy { bar.boxes[$0].width == wide.boxes[$0].width })
+            #expect((bar.more == nil) == (shown.count == names.count))
+            #expect((bar.more ?? bar.boxes[shown.last ?? 0]).maxX <= bar.frame.width)
+            #expect(bar.items.count == names.count + 1, "a screen reader still meets every tab, and the arrow")
+            #expect(bar.cutNote == nil || shown.count == 1)
+        }
+        #expect(try show(700).bar.boxes.filter { !$0.isNull }.count < 5)
+        // The menu lists those that do not show, and brings one to the front.
+        let (surface, bar) = try show(500)
+        let sign = try #require(bar.more)
+        #expect(bar.told(at: middle(sign))?.name == Words.morePanels)
+        click(surface, at: bar.onSurface(middle(sign)))
+        let menu = try #require(surface.overlay as? MenuStack)
+        let hidden = names.filter { bar.boxes[names.firstIndex(of: $0) ?? 0].isNull }
+        #expect(menu.menus.flatMap(\.items).map(\.name).filter(names.contains) == hidden)
+        _ = surface.keyPressed(.down)
+        _ = surface.keyPressed(.return)
+        surface.layoutSubtreeIfNeeded()
+        let after = try #require(find(TabBarNode.self, in: surface.root))
+        #expect(after.owner?.panel.id == hidden.first)
+        #expect(!after.boxes[names.firstIndex(of: hidden[0]) ?? 0].isNull)
+        // A longer note takes the room of a name at once.
+        let (other, tabs) = try show(1200)
+        let before = tabs.boxes.filter(\.isNull).count
+        note.value = "a much longer note than the one before it was, by many words"
+        other.layoutSubtreeIfNeeded()
+        #expect(tabs.boxes.filter(\.isNull).count > before)
+    }
+
+    // CONTROLS, "Tabs": "Inside a panel, a boxed row as a choice is, without an arrow. The panel around them folds."
+    @Test func tabsInsideAPanelAreABoxedRow() throws {
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 300))
+        surface.commands = CommandBook { Standard.commands }
+        let front = Value("picture", undo: false)
+        surface.adopt(
+            Panel("inspector", padding: .space0) {
+                Tabs(front: front, style: .row) {
+                    Panel("picture") { Button("one") {} }
+                    Panel("effects", padding: .space0) { Button("two") {} }
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let inspector = try #require(surface.root as? PanelNode)
+        func bar() throws -> TabBarNode { try #require(find(TabBarNode.self, in: surface.root)) }
+        let (edge, head) = (look.theme[.space6], look.theme[.sizeHead])
+        #expect(try bar().frame.minX == edge && bar().frame.minY == head + edge && bar().arrowBox == .zero)
+        #expect(try bar().frame.maxX == 400 - edge && bar().items.count == 2)
+        let one = try #require(find(ButtonNode.self, in: surface.root)).frame
+        #expect(try one.minX == edge && one.minY == bar().frame.maxY + edge)
+        // A click on the other name brings it: its parts go from edge to edge, right under the row.
+        click(surface, at: try bar().onSurface(middle(try bar().boxes[1])))
+        #expect(front.value == "effects")
+        let two = try #require(find(ButtonNode.self, in: surface.root)).frame
+        #expect(try two.minX == 0 && two.minY == bar().frame.maxY)
+        // Space has nothing to fold on it, the arrows change the tab, and the command folds the panel around them.
+        let row = try bar()
+        surface.focus(row)
+        _ = surface.keyPressed(.space)
+        #expect(row.owner?.isFolded == false && surface.focused === row)
+        #expect(surface.keyPressed(.left) && front.value == "picture")
+        surface.focus(try bar())
+        #expect(surface.commands?.run(Standard.foldPanel, on: surface) == true && inspector.isFolded)
+    }
+
+    // CONTROLS, "Workspace tabs": "a line before each, from the top of the bar to its foot, up to the window's edge."
+    @Test(arguments: [false, true]) func workspaceTabsReachTheEdgesOfTheBar(mirrored: Bool) throws {
+        let desk = Desk([Workspace("edit") { Panel("a") {} }, Workspace("export") { Panel("b") {} }], current: nil)
+        let bar = LineNode(bar: .sizeBar, edge: .bottom)
+        let (button, tabs) = (LayoutButtonNode(desk), WorkspaceTabsNode(desk))
+        bar.adopt([Spacer().build(), button, tabs])
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 60))
+        surface.mirrored = mirrored
+        let root = LineNode(.down, gap: .space0, align: .start)
+        root.adopt([bar])
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        #expect(mirrored ? tabs.frame.minX == 0 : tabs.frame.maxX == 500)
+        #expect(tabs.frame.minY == bar.frame.minY && tabs.frame.height == look.theme[.sizeBar])
+        let gap = mirrored ? button.frame.minX - tabs.frame.maxX : tabs.frame.minX - button.frame.maxX
+        #expect(gap == look.theme[.space4] && button.frame.height < bar.frame.height)
     }
 
     // A panel that is folded beside others keeps the width it had: the arrow of the next one stays where it is.

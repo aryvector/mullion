@@ -394,7 +394,7 @@ public struct Slider: BuiltIn {
             painter.fill(box, .bg)
             painter.outline(box, isOff ? .off : .muted)
         } else {
-            painter.fill(box, isOff ? .off : (isPressed ? .solid : (isOver ? .ink : .muted)))
+            painter.fill(box, isOff ? .off : (isPressed ? .solid : (isOver ? .accent : .ink)))
         }
         // While the number is typed the text view shows it.
         guard mixed || slider.shows != nil, !isTyped else { return }

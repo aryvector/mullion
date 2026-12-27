@@ -132,7 +132,7 @@ EmptyState.takesRows(hint:_:): @MainActor func takesRows(hint: String, _ take: @
 EmptyState: @MainActor struct EmptyState
 Follow.init(_:resizes:area:): @MainActor init<T>(_ reading: Reading<T>, resizes: Bool = false, area: (@MainActor @Sendable (CGSize, Theme) -> CGRect)? = nil)
 Follow: @MainActor struct Follow
-Form.init(gap:_:): @MainActor init(gap: Token<Double> = .space4, @Parts _ parts: () -> [any Part])
+Form.init(gap:names:_:): @MainActor init(gap: Token<Double> = .space4, names: Token<Double>? = nil, @Parts _ parts: () -> [any Part])
 Form: @MainActor struct Form
 Grid.init(columns:_:): @MainActor init(columns: Int, @Parts _ cells: () -> [any Part])
 Grid: @MainActor struct Grid
@@ -327,7 +327,7 @@ ReaderItem: @MainActor struct ReaderItem
 Reading.map(_:): @MainActor func map<U>(_ work: @escaping @MainActor @Sendable (T) -> U) -> Reading<U> where U : Equatable
 Reading.value: @MainActor var value: T { get }
 Reading: @MainActor class Reading<T>
-Row.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .center, @Parts _ parts: () -> [any Part])
+Row.init(gap:align:wraps:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .center, wraps: Bool = false, @Parts _ parts: () -> [any Part])
 Row: @MainActor struct Row
 Rule.init(): @MainActor init()
 Rule: @MainActor struct Rule
@@ -370,7 +370,10 @@ TableSort.ascending: var ascending: Bool
 TableSort.column: var column: String
 TableSort.init(_:ascending:): init(_ column: String, ascending: Bool = true)
 TableSort: struct TableSort
-Tabs.init(front:_:): @MainActor init(front: Value<String>? = nil, @Parts _ panels: () -> [any Part])
+Tabs.Style.bar: case bar
+Tabs.Style.row: case row
+Tabs.Style: enum Style
+Tabs.init(front:style:_:): @MainActor init(front: Value<String>? = nil, style: Tabs.Style = .bar, @Parts _ panels: () -> [any Part])
 Tabs: @MainActor struct Tabs
 Text.Cut.end: case end
 Text.Cut.middle: case middle

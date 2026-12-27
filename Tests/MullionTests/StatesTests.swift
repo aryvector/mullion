@@ -503,14 +503,14 @@ import Testing
         let slider = try #require(nodes.compactMap { $0 as? SliderNode }.first)
         func knob() throws -> [UInt8] { pixel(try shot(surface), box(slider).midX, box(slider).midY) }
         let at = CGPoint(x: box(slider).midX, y: box(slider).midY)
-        #expect(try knob() == bytes(.muted))
-        surface.pointerMoved(to: at)
         #expect(try knob() == bytes(.ink))
+        surface.pointerMoved(to: at)
+        #expect(try knob() == bytes(.accent))
         surface.pointerDown(at: at)
         #expect(try knob() == bytes(.solid))
         surface.pointerUp(at: at)
         surface.pointerMoved(to: nil)
-        #expect(try knob() == bytes(.muted))
+        #expect(try knob() == bytes(.ink))
         on.value = false
         #expect(try knob() == bytes(.off))
     }

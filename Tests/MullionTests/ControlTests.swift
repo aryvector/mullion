@@ -126,8 +126,8 @@ import Testing
         #expect(button.isPressed)
         surface.pointerUp(at: inside)
         #expect(pressed == 2)
-        // A click gives the control the focus, so the keyboard goes on from where the pointer was.
-        #expect(surface.focused === button)
+        // The keyboard stays where it was: with no part.
+        #expect(surface.focused == nil)
     }
 
     // "Space or return presses it. Its own key presses it from anywhere in the window."
@@ -169,7 +169,7 @@ import Testing
         #expect(pressed == 1 && button.items.first?.isOff == false)
         #expect(try pixel(surface, edge.minX + 0.25, edge.midY) == bytes(.edge))
         // Turned off while it has the focus, it lets the focus go.
-        #expect(surface.focused === button)
+        surface.focus(button)
         on.value = false
         #expect(surface.focused == nil)
     }

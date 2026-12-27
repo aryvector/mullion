@@ -581,6 +581,9 @@ extension Words {
     static var unfoldHint: String { text("Opens the panel again.") }
     static var panelTitleHint: String { text("Drag the title to move the panel. A right click opens its menu.") }
     static var tabHint: String { text("Brings this panel to the front. Drag it away to make it stand alone.") }
+    static var rowTabHint: String { text("Brings this one to the front.") }
+    static var morePanels: String { text("More panels") }
+    static var morePanelsHint: String { text("Lists the ones that have no room for their names here.") }
     static var lineHint: String { text("Drag to give one side more room. A double click gives the first sizes back.") }
     static var lineHeld: String { text("Let go to keep these sizes. Escape gives the old ones back.") }
     static var workspaceHint: String { text("Shows this workspace.") }

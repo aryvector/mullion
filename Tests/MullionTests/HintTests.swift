@@ -388,6 +388,7 @@ import Testing
         #expect(hint.shown.line == "undid add")
         surface.pointerMoved(to: nil)
         own.value = "did it again"
+        surface.focus(button)
         surface.focus(nil)
         surface.keyPressed(.tab)
         #expect(hint.shown.name == "clear")

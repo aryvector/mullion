@@ -146,6 +146,11 @@ import QuartzCore
         fill(CGRect(x: box.minX, y: onPixels(box.minY), width: box.width, height: pixels(width)), color)
     }
 
+    /// An upright divider from this point down, `line.thin` wide: between two tabs.
+    func upright(at x: Double, top: Double = 0, tall: Double, _ color: Token<Color> = .line) {
+        fill(CGRect(x: onPixels(x), y: top, width: pixels(.lineThin), height: tall), color)
+    }
+
     /// The outline of a box, drawn inside it.
     ///
     /// ```swift

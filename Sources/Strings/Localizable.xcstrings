@@ -641,6 +641,16 @@
         }
       }
     },
+    "Brings this one to the front." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brings this one to the front."
+          }
+        }
+      }
+    },
     "Brings this panel to the front. Drag it away to make it stand alone." : {
       "localizations" : {
         "en" : {
@@ -1321,6 +1331,16 @@
         }
       }
     },
+    "Lists the ones that have no room for their names here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lists the ones that have no room for their names here."
+          }
+        }
+      }
+    },
     "Lists the places the panel with the keyboard can go." : {
       "localizations" : {
         "en" : {
@@ -1377,6 +1397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More lines of the shortcut set %@ were not used as written. Notes not shown: %lld."
+          }
+        }
+      }
+    },
+    "More panels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More panels"
           }
         }
       }

@@ -140,7 +140,7 @@ extension Desk {
         let box = whole.insetBy(dx: 0, dy: (whole.height - theme[.sizeControl]) / 2)
         let open = isOpen
         if isPressed { painter.fill(box, .track) } else if isOver { painter.fill(box, .tint) }
-        if open { painter.outline(box, .accent) }
+        painter.outline(box, isOff ? .line : open ? .accent : isOver ? .ink : .edge)
         let ink: Token<Color> = isOff ? .off : open ? .accent : .ink
         let mark = theme[.sizeIcon]
         painter.stroke(
@@ -155,8 +155,8 @@ extension Desk {
     override var items: [Item] { [item(.menuButton(open: isOpen), name: name.written)] }
 }
 
-/// The workspace tabs of a title bar (CONTROLS, "Workspace tabs"): names in a row, the current one filled
-/// with `color.solid` and bold.
+/// The workspace tabs of a title bar (CONTROLS, "Workspace tabs"): names in a row with a line before each, from the top of
+/// the bar to its foot, the current one filled with `color.solid` and bold.
 @MainActor final class WorkspaceTabsNode: ControlNode {
     private let desk: Desk
     private var names: [(written: String, shown: String)] = []
@@ -184,6 +184,8 @@ extension Desk {
         guard let place, names.indices.contains(place) else { return nil }
         return Told(name: names[place].written, key: nil, line: Words.workspaceHint)
     }
+
+    override var reachesEdge: Bool { true }
 
     private var upAt: CGPoint?
 
@@ -213,7 +215,7 @@ extension Desk {
             let written = look.written($0)
             return (written, look.shown(written))
         }
-        let tall = max(theme[.sizeControl], theme[.sizeTarget])
+        let tall = max(theme[.sizeBar], theme[.sizeTarget])
         var start = 0.0
         boxes = names.map { name in
             let wide = max(2 * theme[.space5] + width(name.shown, theme, bold: true), theme[.sizeTarget])
@@ -229,7 +231,10 @@ extension Desk {
         let top = frame.height / 2 - painter.lineHeight() / 2
         for (place, box) in boxes.enumerated() where place < names.count {
             let current = place == now
-            if current { painter.fill(box, .solid) }
+            // The bar has its own line at its foot.
+            let shown = CGRect(x: box.minX, y: 0, width: box.width, height: box.height - painter.theme[.lineThin])
+            if current { painter.fill(shown, .solid) }
+            if !current { painter.upright(at: box.minX, tall: shown.height) }
             let wide = painter.width(of: names[place].shown, bold: current)
             painter.text(
                 names[place].shown, at: CGPoint(x: box.midX - wide / 2, y: top), current ? .onSolid : .muted,
