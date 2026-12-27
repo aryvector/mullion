@@ -88,7 +88,9 @@ import Testing
         var steps: [[Double]] = []
         let watches = [
             dragged.watch { if dragged.value { steps.append([]) } },
-            number.watch { if dragged.value { steps[steps.count - 1].append(number.value) } else { steps.append([-1]) } },
+            number.watch {
+                if dragged.value { steps[steps.count - 1].append(number.value) } else { steps.append([-1]) }
+            },
         ]
         let (surface, _) = show {
             Switcher(there) { there in
@@ -99,7 +101,9 @@ import Testing
                 }
             }
         }
-        func control(_ node: Node?) -> ControlNode? { node.flatMap { $0 as? ControlNode ?? $0.children.lazy.compactMap(control).first } }
+        func control(_ node: Node?) -> ControlNode? {
+            node.flatMap { $0 as? ControlNode ?? $0.children.lazy.compactMap(control).first }
+        }
         let node = try #require(control(surface.root))
         let at: CGPoint
         if let slider = node as? SliderNode {

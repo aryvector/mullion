@@ -208,7 +208,8 @@ import CoreGraphics
         // shortcut: the tick of the workspace that shows follows the window whose desk brought the commands;
         // ask the window in front when an app has two windows with workspaces.
         let offHint: @MainActor (Surface) -> String = {
-            $0.desk == nil ? Words.workspacesOff : $0.desk?.desk.isOpen == true ? Words.noPanelsHere : Words.workspacesShut
+            $0.desk == nil
+                ? Words.workspacesOff : $0.desk?.desk.isOpen == true ? Words.noPanelsHere : Words.workspacesShut
         }
         let shows = several.map { space in
             let name = space.name

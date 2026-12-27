@@ -282,7 +282,8 @@ public struct Button: BuiltIn {
     // area keeps it.
     override func isOwnKey(_ key: Key) -> Bool {
         // The key of a command's button is the command's: the command runs from it, button or no button.
-        !isOff && !isRunning && ((key == button.key && button.command == nil) || (isMain && button.takesReturn && key == .return))
+        !isOff && !isRunning
+            && ((key == button.key && button.command == nil) || (isMain && button.takesReturn && key == .return))
     }
 
     override var hasMenu: Bool { button.menu != nil || super.hasMenu }

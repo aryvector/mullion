@@ -87,7 +87,8 @@
     ///   - bar: the app's own parts at the end of the title bar.
     ///   - status: the parts of the status line at the bottom. Without any, the window has none.
     public init(
-        _ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
+        _ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil,
+        smallestWidth: Double? = nil,
         smallestHeight: Double? = nil, kind: Kind = .main, remember: Remember = .byTitle,
         onClose: (@MainActor () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
         @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] },

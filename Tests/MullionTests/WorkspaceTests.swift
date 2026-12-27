@@ -194,7 +194,10 @@ import Testing
         let (current, opens) = (Value("start", undo: false), Value(false, undo: false))
         let surface = show(paged(current, when: opens))
         func bar() -> [Bool] {
-            [find(LayoutButtonNode.self, in: surface.root) != nil, find(WorkspaceTabsNode.self, in: surface.root) != nil]
+            [
+                find(LayoutButtonNode.self, in: surface.root) != nil,
+                find(WorkspaceTabsNode.self, in: surface.root) != nil,
+            ]
         }
         #expect(bar() == [false, false])
         for id in ["view.workspace.edit", Desk.next, Desk.layout, Desk.move] {
@@ -224,7 +227,9 @@ import Testing
     @Test func whatTheUserHidStaysHiddenAfterAStartOnAPage() throws {
         var hidden = Arrangement()
         hidden.root = Arrangement.Spot(
-            areas: [Arrangement.Spot(tabs: ["stage"], front: "stage"), Arrangement.Spot(tabs: ["parts"], front: "parts")],
+            areas: [
+                Arrangement.Spot(tabs: ["stage"], front: "stage"), Arrangement.Spot(tabs: ["parts"], front: "parts"),
+            ],
             isAcross: true)
         hidden.hidden = ["parts"]
         var filed: [String: Desk.Kept] = ["edit": Desk.Kept(now: hidden), "start": Desk.Kept(now: hidden)]
@@ -306,7 +311,9 @@ import Testing
         let (can, runs) = (Value(true), Value(0))
         let book = CommandBook {
             [
-                Command("go.start", name: "Go to Start", keys: [.command("0")], hint: "Shows the start page.", when: can) {
+                Command(
+                    "go.start", name: "Go to Start", keys: [.command("0")], hint: "Shows the start page.", when: can
+                ) {
                     runs.value += 1
                 }
             ]
