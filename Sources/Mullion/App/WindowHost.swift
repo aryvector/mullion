@@ -346,7 +346,10 @@ import AppKit
         return closes
     }
 
-    func windowWillClose(_ notification: Notification) { closed?(self) }
+    func windowWillClose(_ notification: Notification) {
+        surface.windowCloses()
+        closed?(self)
+    }
 
     func themeChanged(to theme: Theme) { wear(theme.windowFrame) }
 

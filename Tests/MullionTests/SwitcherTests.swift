@@ -447,7 +447,7 @@ import Testing
 
     @Test func aPartIsToldWhenItComesOnScreenAndWhenItGoesOff() throws {
         let (told, front, folded, there) = (Value<[Bool]>([]), Value("a", undo: false), Value(false), Value(true))
-        var surface: Surface? = show {
+        let surface = show {
             Switcher(there) { there in
                 if there {
                     Tabs(front: front) {
@@ -460,23 +460,36 @@ import Testing
         func did(_ work: () -> Void) -> [Bool] {
             told.value = []
             work()
-            surface?.layoutSubtreeIfNeeded()
+            surface.layoutSubtreeIfNeeded()
             return told.value
         }
         // A window that is not on the screen yet.
         #expect(told.value == [])
-        #expect(did { surface?.runsUnseen = true } == [true])
-        #expect(did { surface?.runsUnseen = false } == [false], "a window that is minimised, hidden or covered")
-        #expect(did { surface?.runsUnseen = true } == [true])
-        #expect(did { surface?.layoutIsStale() } == [])
+        #expect(did { surface.runsUnseen = true } == [true])
+        #expect(did { surface.runsUnseen = false } == [false], "a window that is minimised, hidden or covered")
+        #expect(did { surface.runsUnseen = true } == [true])
+        #expect(did { surface.layoutIsStale() } == [])
         #expect(did { front.value = "b" } == [false])
         #expect(did { front.value = "a" } == [true])
         #expect(did { folded.value = true } == [false])
         #expect(did { folded.value = false } == [true])
         #expect(did { there.value = false } == [false])
         #expect(did { there.value = true }.last == true)
-        // The window closes, and all that was in it goes.
-        #expect(did { autoreleasepool { surface = nil } } == [false])
+    }
+
+    // Told as the window closes, and once, whoever holds the window or the surface after.
+    @Test func aPartIsToldThatItsWindowClosed() {
+        let told = Value<[Bool]>([])
+        let host = WindowHost(
+            Window("app") { seen(told) }, look: look, undo: .builtIn, driven: true, kept: nil)
+        host.surface.runsUnseen = true
+        host.surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true])
+        host.window.close()
+        #expect(told.value == [true, false])
+        host.surface.layoutIsStale()
+        host.surface.layoutSubtreeIfNeeded()
+        #expect(told.value == [true, false])
     }
 
     @Test func aWorkspaceThatDoesNotShowHasNothingOnScreen() throws {

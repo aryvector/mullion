@@ -91,9 +91,6 @@ extension Part {
 
     init(_ node: Node, _ tell: @escaping @MainActor (Bool) -> Void) { (self.node, self.tell) = (node, tell) }
 
-    // The part went with its window, and no layout follows.
-    isolated deinit { if isOn { tell(false) } }
-
     /// Looks again: on a surface that shows, whether something of the part's box does.
     func look() {
         let isOn = node.map { node in

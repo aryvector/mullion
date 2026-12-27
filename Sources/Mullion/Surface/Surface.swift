@@ -506,6 +506,13 @@ import AppKit
         for kept in scrolled { kept.strips?.redrawAll() }
     }
 
+    /// The window closes: its parts are told now, whoever still holds the surface.
+    func windowCloses() {
+        runsUnseen = false
+        beats.isShowing = false
+        lookAtScreen()
+    }
+
     /// True once the window was on screen. Before that everything is drawn, so that it opens complete.
     private var hasShown = false
     /// True when something changed while the window was hidden: it is drawn when the window shows again.
