@@ -36,6 +36,8 @@ import CoreGraphics
     struct Space {
         let name: String
         let key: Key?
+        /// The parts of a page, which shows them as they are and has no panels. Nil for a workspace of panels.
+        let page: [any Part]?
         /// The arrangement the app wrote: what "reset this workspace" gives back.
         let start: Arrangement
         let panels: [String: Panel]
@@ -58,9 +60,13 @@ import CoreGraphics
     private var fronts: [Front] = []
     let current: Value<String>
     private var following: Watch?
+    /// While it reads false the user changes neither the workspace nor its panels.
+    let opens: Reading<Bool>?
     weak var node: DeskNode?
     /// The layout button of the window's title bar.
     weak var button: LayoutButtonNode?
+    /// True in a window whose title bar has the layout button, also while the button is left out.
+    var hasLayoutMenu = false
     private var store: Store?
     /// The kept arrangements of the workspaces that the settings file does not hold.
     private var unfiled: [String: [Saved]] = [:]
@@ -73,7 +79,8 @@ import CoreGraphics
     /// often it floats.
     private var floats: [String: (shown: Value<Bool>, watch: Watch, isOpen: Bool)] = [:]
 
-    init(_ parts: [any Part], current: Value<String>?) {
+    init(_ parts: [any Part], current: Value<String>?, when opens: Reading<Bool>? = nil) {
+        self.opens = opens
         var found: [Front] = []
         spaces = parts.compactMap { part in
             guard let space = part as? Workspace else {
@@ -83,9 +90,11 @@ import CoreGraphics
             var panels: [String: Panel] = [:]
             var start = Arrangement()
             var named: [(ids: [String], value: Value<String>)] = []
-            start.root = Self.spot(of: space.parts, into: &panels, &start, &named)
+            if !space.isPage { start.root = Self.spot(of: space.parts, into: &panels, &start, &named) }
             found += named.map { Front(space: space.name, ids: $0.ids, value: $0.value) }
-            return Space(name: space.name, key: space.key, start: start, panels: panels, now: start)
+            return Space(
+                name: space.name, key: space.key, page: space.isPage ? space.parts : nil, start: start, panels: panels,
+                now: start)
         }
         self.current = current ?? Value(parts.lazy.compactMap { ($0 as? Workspace)?.name }.first ?? "", undo: false)
         following = self.current.watch { [weak self] in self?.switched() }
@@ -150,6 +159,11 @@ import CoreGraphics
     private var place: Int? { spaces.firstIndex { $0.name == current.value } ?? spaces.indices.first }
     var space: Space? { place.map { spaces[$0] } }
     var names: [String] { spaces.map(\.name) }
+    /// The workspaces that have a tab: a page has none.
+    var tabs: [String] { spaces.filter { $0.page == nil }.map(\.name) }
+    var isOpen: Bool { opens?.value != false }
+    /// True while there are panels the user can arrange.
+    var arranges: Bool { isOpen && space?.page == nil }
 
     @discardableResult func show(_ name: String) -> Bool {
         guard names.contains(name) else { return false }
@@ -157,11 +171,22 @@ import CoreGraphics
         return true
     }
 
-    /// The workspace after the current one, or with `back` the one before it. They go round.
+    /// The workspace after the current one, or with `back` the one before it. They go round. From a page it is the first,
+    /// or the last.
     @discardableResult func showNext(back: Bool = false) -> Bool {
-        guard let place, spaces.count > 1 else { return false }
-        return show(spaces[(place + (back ? spaces.count - 1 : 1)) % spaces.count].name)
+        let tabs = tabs
+        guard isOpen, let space, let last = tabs.indices.last else { return false }
+        guard let place = tabs.firstIndex(of: space.name) else { return show(tabs[back ? last : 0]) }
+        return last > 0 && show(tabs[(place + (back ? last : 1)) % tabs.count])
     }
+
+    /// True for a workspace the user can go to now. A page is always one.
+    func offers(_ name: String) -> Bool {
+        spaces.contains { $0.name == name && ($0.page != nil || isOpen) }
+    }
+
+    /// The user asked for this workspace, by its command.
+    func ask(for name: String) -> Bool { offers(name) && show(name) }
 
     private func switched() {
         keep()
@@ -182,24 +207,29 @@ import CoreGraphics
         // The app has one list of commands for all its windows: these are off in a window without workspaces.
         // shortcut: the tick of the workspace that shows follows the window whose desk brought the commands;
         // ask the window in front when an app has two windows with workspaces.
-        let here: @MainActor (Surface) -> Bool = { $0.desk != nil }
+        let offHint: @MainActor (Surface) -> String = {
+            $0.desk == nil ? Words.workspacesOff : $0.desk?.desk.isOpen == true ? Words.noPanelsHere : Words.workspacesShut
+        }
         let shows = several.map { space in
             let name = space.name
             return Command(
                 "view.workspace.\(name)", name: Words.workspace(name), keys: space.key.map { [$0] } ?? [],
-                offHint: Words.workspacesOff, on: current.map { $0 == name },
-                work: .window { $0.desk?.desk.show(name) ?? false }, can: here)
+                on: current.map { $0 == name }, work: .window { $0.desk?.desk.ask(for: name) ?? false },
+                can: { $0.desk?.desk.offers(name) ?? false }, offHintIn: offHint)
         }
         let next = Command(
-            Self.next, name: Words.nextWorkspace, hint: Words.nextWorkspaceHint, offHint: Words.workspacesOff,
-            work: .window { $0.desk?.desk.showNext() ?? false }, can: here)
+            Self.next, name: Words.nextWorkspace, hint: Words.nextWorkspaceHint,
+            work: .window { $0.desk?.desk.showNext() ?? false }, can: { $0.desk?.desk.isOpen ?? false },
+            offHintIn: offHint)
         return shows + (several.isEmpty ? [] : [next]) + [
             Command(
-                Self.layout, name: Words.layout, hint: Words.layoutHint, offHint: Words.workspacesOff,
-                work: .window { $0.desk?.openLayoutMenu() ?? false }, can: here),
+                Self.layout, name: Words.layout, hint: Words.layoutHint,
+                work: .window { $0.desk?.openLayoutMenu() ?? false }, can: { $0.desk?.desk.arranges ?? false },
+                offHintIn: offHint),
             Command(
-                Self.move, name: Words.movePanel, hint: Words.movePanelHint, offHint: Words.workspacesOff,
-                work: .window { $0.desk?.openMoveMenu() ?? false }, can: here),
+                Self.move, name: Words.movePanel, hint: Words.movePanelHint,
+                work: .window { $0.desk?.openMoveMenu() ?? false }, can: { $0.desk?.desk.arranges ?? false },
+                offHintIn: offHint),
         ]
     }
 
@@ -347,13 +377,14 @@ import CoreGraphics
                 "view.arrangement.\(workspace).\(name)",
                 name: workspace.isEmpty ? name : Words.keptArrangement(name, in: workspace),
                 offHint: Words.workspacesOff,
-                work: .window { $0.desk?.desk.use(name, in: workspace) ?? false }, can: { $0.desk != nil })
+                work: .window { $0.desk?.desk.use(name, in: workspace) ?? false },
+                can: { $0.desk?.desk.offers(workspace) ?? false })
         }
     }
 
     /// Puts the kept arrangement of this name on screen, in its workspace. False when there is none.
     @discardableResult func use(_ name: String, in workspace: String) -> Bool {
-        guard let space = spaces.first(where: { $0.name == workspace }),
+        guard offers(workspace), let space = spaces.first(where: { $0.name == workspace }),
             let kept = saved(in: workspace).first(where: { $0.name == name })
         else { return false }
         show(workspace)
@@ -379,19 +410,19 @@ import CoreGraphics
         guard store == nil, let new, names.contains(where: { !$0.isEmpty }) else { return }
         store = new
         let kept = new.read()
-        for (place, space) in spaces.enumerated() where !space.name.isEmpty {
+        for (place, space) in spaces.enumerated() where !space.name.isEmpty && space.page == nil {
             guard let read = kept.spaces[space.name], read.isSound else { continue }
             if var now = read.now?.fitted(to: space.start) {
                 // Where no layout button is, nothing brings a panel back: none is hidden or floats there
                 // but those the app wrote so, whatever the file says.
-                if button == nil { (now.hidden, now.floating) = (space.start.hidden, space.start.floating) }
+                if !hasLayoutMenu { (now.hidden, now.floating) = (space.start.hidden, space.start.floating) }
                 spaces[place].now = now
             }
         }
         nameFronts()
         if let name = kept.current, names.contains(name) { current.value = name }
         // A workspace the file has no arrangement for says nothing of what another window keeps.
-        bringSaved(of: names.filter { !saved(in: $0).isEmpty })
+        bringSaved(of: tabs.filter { !saved(in: $0).isEmpty })
     }
 
     /// Writes the arrangement of each workspace. The lists of kept ones are written as the settings have them now,
@@ -401,7 +432,7 @@ import CoreGraphics
         guard let store else { return }
         let filed = store.read().spaces
         var kept: [String: Kept] = [:]
-        for space in spaces where !space.name.isEmpty {
+        for space in spaces where !space.name.isEmpty && space.page == nil {
             // A workspace as the app wrote it is not kept: the app may write it anew.
             let list = changed[space.name] ?? filed[space.name]?.saved ?? []
             kept[space.name] = Kept(

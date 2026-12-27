@@ -104,8 +104,9 @@ extension Desk {
 
     init(_ desk: Desk) {
         self.desk = desk
-        super.init(when: nil)
-        hintLine = Words.layoutHint
+        // A page has no panels: the button stays in its place, turned off.
+        super.init(when: desk.current.map { [weak desk] _ in desk?.space?.page == nil })
+        (hintLine, offHintLine) = (Words.layoutHint, Words.noPanelsHere)
         desk.button = self
     }
 
@@ -140,7 +141,7 @@ extension Desk {
         let open = isOpen
         if isPressed { painter.fill(box, .track) } else if isOver { painter.fill(box, .tint) }
         if open { painter.outline(box, .accent) }
-        let ink: Token<Color> = open ? .accent : .ink
+        let ink: Token<Color> = isOff ? .off : open ? .accent : .ink
         let mark = theme[.sizeIcon]
         painter.stroke(
             Icon.Name.layout.strokes, grid: IconShapes.grid,
@@ -171,14 +172,15 @@ extension Desk {
         changed()
     }
 
-    private var now: Int { desk.names.firstIndex(of: desk.current.value) ?? 0 }
+    /// The tab that shows. Nil while a page does, which has none.
+    private var now: Int? { desk.space.flatMap { desk.tabs.firstIndex(of: $0.name) } }
 
     private func show(_ place: Int) {
-        if desk.names.indices.contains(place) { desk.show(desk.names[place]) }
+        if desk.tabs.indices.contains(place) { desk.show(desk.tabs[place]) }
     }
 
     override func told(at point: CGPoint?) -> Told? {
-        let place = point.map { point in boxes.firstIndex { $0.contains(point) } } ?? now
+        let place = point.map { point in boxes.firstIndex { $0.contains(point) } } ?? now ?? 0
         guard let place, names.indices.contains(place) else { return nil }
         return Told(name: names[place].written, key: nil, line: Words.workspaceHint)
     }
@@ -197,8 +199,8 @@ extension Desk {
 
     override func key(_ key: Key) -> Bool {
         switch key {
-        case .left: show(now - 1)
-        case .right: show(now + 1)
+        case .left: show((now ?? 1) - 1)
+        case .right: show((now ?? -1) + 1)
         default: return false
         }
         return true
@@ -207,7 +209,7 @@ extension Desk {
     override func ask(_ pass: LayoutPass) -> Request {
         guard let look = surface?.look else { return Request() }
         let theme = pass.theme
-        names = desk.names.map {
+        names = desk.tabs.map {
             let written = look.written($0)
             return (written, look.shown(written))
         }
@@ -221,7 +223,7 @@ extension Desk {
         return Request(least: CGSize(width: start, height: tall), wanted: CGSize(width: start, height: tall))
     }
 
-    override var ringBox: CGRect { boxes.indices.contains(now) ? boxes[now] : super.ringBox }
+    override var ringBox: CGRect { now.flatMap { boxes.indices.contains($0) ? boxes[$0] : nil } ?? super.ringBox }
 
     override func draw(_ painter: Painter) {
         let top = frame.height / 2 - painter.lineHeight() / 2
@@ -241,7 +243,7 @@ extension Desk {
             var item = Item(
                 .tab(place: place + 1, count: names.count, selected: place == now), name: names[place].written,
                 box: boxes[place], press: { [weak self] in self?.show(place) })
-            item.hasFocus = hasFocus && place == now
+            item.hasFocus = hasFocus && place == now ?? 0
             return item
         }
     }

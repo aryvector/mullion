@@ -27,11 +27,12 @@ public struct NumberField: BuiltIn {
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
     let refused: Value<Bool>?
+    let dragged: Value<Bool>?
 
     /// A field that reads and writes `number`.
     /// - Parameters:
     ///   - label: looked up in the app's strings table, shown over the field and spoken as its name.
-    ///   - unit: shown at the end of the field, such as "pt" or "%". It may be typed along.
+    ///   - unit: shown at the end of the field as it is written, such as "pt" or "dB". It may be typed along.
     ///   - unitSpoken: what a screen reader says for the unit, such as "points". The unit itself when empty.
     ///   - range: the numbers it takes. Nil takes any.
     ///   - step: what one arrow key or a short drag changes.
@@ -42,10 +43,13 @@ public struct NumberField: BuiltIn {
     ///   - enabled: while it reads false the field is off.
     ///   - refused: set by the field: true while it shows something that it does not take, and the value is still the
     ///     one before. A button that uses the value is off then: `when: refused.map { !$0 }`.
+    ///   - dragged: set by the field: true from the start of a drag until the button is let go, or escape puts back the
+    ///     number from before. An app that keeps its own undo makes one step of all the numbers it gets meanwhile.
     public init(
         _ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "",
         range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start,
-        mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil
+        mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil,
+        dragged: Value<Bool>? = nil
     ) {
         self.label = label
         self.number = number
@@ -58,6 +62,7 @@ public struct NumberField: BuiltIn {
         self.mixed = mixed
         self.enabled = enabled
         self.refused = refused
+        self.dragged = dragged
     }
 
     func node() -> Node { NumberFieldNode(self) }
@@ -72,10 +77,21 @@ public struct NumberField: BuiltIn {
     override var align: Align { field.align }
     /// A press that may become a drag: the number and the place it started from, whether it moved, and what it
     /// changed, which escape puts back.
-    private var drag: (from: Double, at: Double, moved: Bool, changes: History.Recording)?
+    private var drag: (from: Double, at: Double, moved: Bool, changes: History.Recording)? {
+        didSet { tellDragged() }
+    }
     /// True after escape ended a drag, until the button is let go.
-    private var isCalledOff = false
+    private var isCalledOff = false {
+        didSet { tellDragged() }
+    }
     private var unit = ""
+
+    // A field that is gone, as with a panel that folds, is dragged no more.
+    override weak var surface: Surface? { didSet { if surface == nil, drag != nil { drag = nil } } }
+
+    private func tellDragged() {
+        if let dragged = field.dragged, dragged.value != isDragged { dragged.value = isDragged }
+    }
 
     init(_ field: NumberField) {
         self.field = field
@@ -211,7 +227,8 @@ public struct NumberField: BuiltIn {
     }
 
     override func ask(_ pass: LayoutPass) -> Request {
-        if let look = surface?.look { unit = look.shown(look.written(field.unit)) }
+        // As it is written, whatever the theme's case: a unit in other letters is another unit, as "dB" is no "db".
+        if let look = surface?.look { unit = look.written(field.unit) }
         return super.ask(pass)
     }
 

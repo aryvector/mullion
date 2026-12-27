@@ -81,6 +81,80 @@ import Testing
         #expect(near(zoom.value, 0.2))
     }
 
+    // "dragged: … true from the start of a drag until the button is let go, or escape puts back the number": all the
+    // numbers of a drag come while it is true, however long the pointer rests, and so does the one escape puts back.
+    @Test(arguments: ["slider", "field"]) func anAppIsToldOfADragFromItsStartToItsEnd(kind: String) throws {
+        let (number, dragged, there) = (Value(50.0), Value(false, undo: false), Value(true))
+        var steps: [[Double]] = []
+        let watches = [
+            dragged.watch { if dragged.value { steps.append([]) } },
+            number.watch { if dragged.value { steps[steps.count - 1].append(number.value) } else { steps.append([-1]) } },
+        ]
+        let (surface, _) = show {
+            Switcher(there) { there in
+                if there, kind == "slider" {
+                    Slider("Volume", number: number, range: 0...100, step: 1, dragged: dragged)
+                } else if there {
+                    NumberField("Volume", number: number, range: 0...100, dragged: dragged)
+                }
+            }
+        }
+        func control(_ node: Node?) -> ControlNode? { node.flatMap { $0 as? ControlNode ?? $0.children.lazy.compactMap(control).first } }
+        let node = try #require(control(surface.root))
+        let at: CGPoint
+        if let slider = node as? SliderNode {
+            at = CGPoint(x: node.frame.minX + slider.track.midX, y: node.frame.midY)
+        } else {
+            let field = try #require(node as? EntryNode)
+            at = CGPoint(x: node.frame.minX + field.box.midX, y: node.frame.minY + field.box.midY)
+        }
+        func move(_ x: Double) { surface.pointerDragged(to: CGPoint(x: at.x + x, y: at.y)) }
+        surface.pointerDown(at: at)
+        move(20)
+        move(40)
+        let end = number.value
+        #expect(dragged.value && end > 50)
+        surface.pointerUp(at: at)
+        #expect(!dragged.value && steps.count == 1 && steps[0].count == 2 && steps[0].last == end, "\(steps)")
+        // Escape puts the number back, as part of the same drag, and what is left of the drag does nothing.
+        surface.pointerDown(at: at)
+        move(-20)
+        move(-40)
+        #expect(number.value < end && surface.keyPressed(.escape))
+        #expect(number.value == end && !dragged.value && steps.count == 2 && steps[1].last == end, "\(steps)")
+        move(-60)
+        surface.pointerUp(at: at)
+        #expect(number.value == end && !dragged.value && steps.count == 2 && node.isPressed == false)
+        // It goes while it is dragged.
+        surface.pointerDown(at: at)
+        move(-20)
+        #expect(dragged.value)
+        there.value = false
+        #expect(!dragged.value)
+        surface.pointerUp(at: at)
+        _ = watches
+    }
+
+    // A slider that is off starts no drag, and a click on its written number is none.
+    @Test func noDragStartsOnASliderThatIsOffOrOnItsNumber() throws {
+        let (number, dragged, on) = (Value(0.5), Value(false, undo: false), Value(false))
+        let (surface, nodes) = show {
+            Slider("Opacity", number: number, when: on, dragged: dragged, shows: Self.percent)
+        }
+        let slider = try #require(nodes.first as? SliderNode)
+        let (line, end) = (
+            CGPoint(x: slider.frame.minX + slider.track.midX, y: slider.frame.midY),
+            CGPoint(x: slider.frame.maxX - 3, y: slider.frame.midY)
+        )
+        surface.pointerDown(at: line)
+        #expect(!dragged.value && !surface.keyPressed(.escape))
+        surface.pointerUp(at: line)
+        on.value = true
+        surface.pointerDown(at: end)
+        #expect(!dragged.value)
+        surface.pointerUp(at: end)
+    }
+
     // "`marks` (ticks at given numbers, which the knob snaps to)."
     @Test func theKnobSnapsToAMark() throws {
         let speed = Value(0.0)

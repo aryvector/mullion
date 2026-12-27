@@ -81,13 +81,15 @@ import CoreGraphics
         guard let surface else { return }
         let wanted =
             id ?? surface.panelWithFocus.flatMap { panel in ownPanels.contains { $0 === panel } ? panel.panel.id : nil }
-        if wanted != nil { releaseFocus() }
+        // Nothing of what was there stays: neither does the keyboard on it.
+        releaseFocus()
         aim = nil
         // The panels that were let go first: none of them answers a value that the new ones set.
         content = nil
         adopt([])
         let made =
-            desk.space.flatMap { space in space.now.root.flatMap { node(for: $0, at: [], in: space) } }
+            desk.space?.page.map(page)
+            ?? desk.space.flatMap { space in space.now.root.flatMap { node(for: $0, at: [], in: space) } }
             ?? EmptyState(Words.noPanels, Words.noPanelsToDo) {
                 // The button that does it: the workspace as it started. The layout menu has the same line.
                 Button(Words.resetWorkspace) { [weak desk] in desk?.resetOrUndo() }
@@ -98,6 +100,14 @@ import CoreGraphics
         adopt([made])
         if let wanted, let panel = showing(wanted) { surface.focus(panel.bar) }
         surface.itemsChanged()
+    }
+
+    /// The parts of a page stand as those of a window without workspaces do: a column, with the padding around it.
+    private func page(_ parts: [any Part]) -> Node {
+        let line = LineNode(.down, gap: .space4, align: .start, pad: .space6)
+        line.wish = Pair(width: .fill, height: .fill)
+        line.adopt(parts.build())
+        return line
     }
 
     private func node(for spot: Arrangement.Spot, at path: [Int], in space: Desk.Space) -> Node? {
@@ -219,7 +229,7 @@ import CoreGraphics
     // MARK: The menus, by command
 
     func openLayoutMenu() -> Bool {
-        guard let button = desk.button, button.surface != nil else { return false }
+        guard let button = desk.button, button.surface != nil, !button.isOff else { return false }
         button.open()
         return true
     }

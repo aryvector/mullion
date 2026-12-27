@@ -104,6 +104,250 @@ import Testing
         }
     }
 
+    // MARK: A page among the workspaces
+
+    private func paged(_ current: Value<String>, when opens: Reading<Bool>? = nil) -> Window {
+        Window("app", titleCommand: "go.start") {
+            Workspaces(current: current, when: opens) {
+                Workspace(page: "start") {
+                    Heading("Start")
+                    Button("New") {}
+                }
+                Workspace("edit") {
+                    Split {
+                        Panel("stage") { Text("the picture") }
+                        Panel("parts") { Text("title bar") }
+                    }
+                }
+                Workspace("design") { Panel("canvas") { Text("drawing") } }
+            }
+        }
+    }
+
+    private func can(_ id: String, _ surface: Surface) throws -> Bool {
+        let book = try #require(surface.commands)
+        return book.allows(try #require(book.find(id)), on: surface)
+    }
+
+    // "any parts, as they are, in a column with the padding of a window's content": where a window without workspaces has
+    // them.
+    @Test func aPageShowsItsPartsAsAWindowDoesAndHasNoPanel() throws {
+        let current = Value("start", undo: false)
+        let surface = show(paged(current))
+        let plain = show(
+            Window("app") {
+                Heading("Start")
+                Button("New") {}
+            })
+        let (made, usual) = (
+            try #require(find(ButtonNode.self, in: surface.desk)), try #require(find(ButtonNode.self, in: plain.root))
+        )
+        #expect(made.frame == usual.frame && surface.desk?.panels.isEmpty == true)
+        #expect(!surface.panelsAroundFocus.contains { _ in true })
+        // No tab of its own, and none is marked: the others are there, and the layout button in its place, off.
+        let tabs = try #require(find(WorkspaceTabsNode.self, in: surface.root))
+        let button = try #require(find(LayoutButtonNode.self, in: surface.root))
+        func told() -> [String] {
+            tabs.items.map {
+                guard case .tab(let place, let count, let selected) = $0.role else { return "?" }
+                return "\($0.name) \(place)/\(count)\(selected ? " selected" : "")"
+            }
+        }
+        #expect(told() == ["edit 1/2", "design 2/2"])
+        #expect(button.isOff && button.items.first?.isOff == true)
+        let place = button.frame
+        #expect(surface.desk?.openLayoutMenu() == false && surface.overlay == nil)
+        #expect(try !can(Desk.layout, surface) && !can(Desk.move, surface))
+        current.value = "edit"
+        surface.layoutSubtreeIfNeeded()
+        #expect(told() == ["edit 1/2 selected", "design 2/2"] && !button.isOff && button.frame == place)
+        #expect(try can(Desk.layout, surface))
+        #expect(surface.desk?.panels.map(\.panel.id) == ["stage", "parts"])
+    }
+
+    // By key: from a page the arrow keys go to the first tab, "next workspace" too, and the page's own command goes back.
+    @Test func aPageIsLeftAndComeBackToByKey() throws {
+        let current = Value("start", undo: false)
+        let surface = show(paged(current))
+        let tabs = try #require(find(WorkspaceTabsNode.self, in: surface.root))
+        surface.focus(tabs)
+        #expect(tabs.items.map(\.hasFocus) == [true, false])
+        #expect(surface.keyPressed(.right) && current.value == "edit")
+        #expect(surface.commands?.run("view.workspace.start", on: surface) == true && current.value == "start")
+        #expect(surface.keyPressed(.left) && current.value == "edit")
+        current.value = "start"
+        #expect(surface.commands?.run(Desk.next, on: surface) == true && current.value == "edit")
+        // They go round the workspaces that have a tab.
+        #expect(surface.commands?.run(Desk.next, on: surface) == true && current.value == "design")
+        #expect(surface.commands?.run(Desk.next, on: surface) == true && current.value == "edit")
+        // The keyboard is not left on a part of a page that went.
+        current.value = "start"
+        surface.layoutSubtreeIfNeeded()
+        surface.focus(find(ButtonNode.self, in: surface.desk))
+        current.value = "edit"
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused == nil)
+    }
+
+    // "While it reads false the title bar has no tabs and no layout button, and the commands … are off."
+    @Test func workspacesThatWaitHaveNoTabsAndNoLayoutButton() throws {
+        let (current, opens) = (Value("start", undo: false), Value(false, undo: false))
+        let surface = show(paged(current, when: opens))
+        func bar() -> [Bool] {
+            [find(LayoutButtonNode.self, in: surface.root) != nil, find(WorkspaceTabsNode.self, in: surface.root) != nil]
+        }
+        #expect(bar() == [false, false])
+        for id in ["view.workspace.edit", Desk.next, Desk.layout, Desk.move] {
+            #expect(try !can(id, surface), "\(id)")
+            #expect(surface.commands?.run(id, on: surface) != true, "\(id)")
+        }
+        let next = try #require(surface.commands?.find(Desk.next))
+        #expect(next.offHintIn?(surface) == Words.workspacesShut)
+        #expect(current.value == "start" && surface.desk?.openLayoutMenu() == false)
+        #expect(try can("view.workspace.start", surface))
+        // A document opens: both are there, as the app shows the workspace.
+        opens.value = true
+        current.value = "edit"
+        surface.layoutSubtreeIfNeeded()
+        #expect(bar() == [true, true] && find(LayoutButtonNode.self, in: surface.root)?.isOff == false)
+        #expect(try can("view.workspace.design", surface) && can(Desk.layout, surface))
+        try openLayout(surface)
+        surface.closeOverlay()
+        // It closes with the keyboard on the tabs, which go.
+        surface.focus(find(WorkspaceTabsNode.self, in: surface.root))
+        (current.value, opens.value) = ("start", false)
+        surface.layoutSubtreeIfNeeded()
+        #expect(bar() == [false, false] && surface.focused == nil)
+    }
+
+    // What the user did with the panels is not lost at a start without a document, where the layout button is left out.
+    @Test func whatTheUserHidStaysHiddenAfterAStartOnAPage() throws {
+        var hidden = Arrangement()
+        hidden.root = Arrangement.Spot(
+            areas: [Arrangement.Spot(tabs: ["stage"], front: "stage"), Arrangement.Spot(tabs: ["parts"], front: "parts")],
+            isAcross: true)
+        hidden.hidden = ["parts"]
+        var filed: [String: Desk.Kept] = ["edit": Desk.Kept(now: hidden), "start": Desk.Kept(now: hidden)]
+        let store = Desk.Store(read: { ("start", filed) }, write: { filed = $1 })
+        let (current, opens) = (Value("start", undo: false), Value(false, undo: false))
+        let surface = show(paged(current, when: opens), store: store)
+        #expect(find(ButtonNode.self, in: surface.desk) != nil, "the page, whatever the file keeps under its name")
+        opens.value = true
+        current.value = "edit"
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.desk?.panels.map(\.panel.id) == ["stage"])
+        #expect(filed["edit"]?.now?.hidden == ["parts"] && filed["start"] == nil)
+    }
+
+    // SPEC 7: "A key press goes to the first of these that has a use for it: the focused part, its panel, the window …":
+    // so to a command of that panel before a button of another one. A list that jumps by typing leaves it space at rest.
+    @Test(arguments: [Key.space, Key("k")]) func aCommandOfThePanelWithTheKeyboardGoesBeforeAButtonElsewhere(key: Key) {
+        let (ran, picked, can) = (Value<[String]>([]), Value<Int?>(0), Value(true))
+        func itself(_ name: String) -> String { name }
+        let jumps: (@MainActor (String) -> String)? = key == Key.space ? itself : nil
+        let names = ListValue(["a", "b"])
+        let book = CommandBook {
+            [Command("list.mark", name: "Mark", keys: [key], when: can, panel: "list") { ran.value.append("mark") }]
+        }
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("w") {
+                        Split {
+                            Panel("stage") { Button("Play", key: key) { ran.value.append("play") } }
+                            Panel("list") {
+                                List(names, selected: picked, named: "Names", typeToJump: jumps) { name in
+                                    Text(name, verbatim: true)
+                                }
+                            }
+                        }
+                    }
+                }
+            }, book: book)
+        surface.focus(find(RowsNode.self, in: surface.root))
+        #expect(surface.keyPressed(key) && ran.value == ["mark"])
+        // One that cannot run has no use for the key.
+        can.value = false
+        #expect(surface.keyPressed(key) && ran.value == ["mark", "play"])
+        can.value = true
+        surface.focus(nil)
+        #expect(surface.keyPressed(key) && ran.value.last == "play")
+    }
+
+    // "With `takesReturn: false` it does not, where return is another command's."
+    @Test(arguments: [true, false]) func returnIsTheMainButtonsUnlessItLeavesIt(takes: Bool) throws {
+        let ran = Value<[String]>([])
+        let book = CommandBook {
+            [
+                Command("file.new", name: "New", keys: [.command("n")]) { ran.value.append("new") },
+                Command("file.open", name: "Open", keys: [.return]) { ran.value.append("open") },
+            ]
+        }
+        let surface = show(
+            Window("app") {
+                if takes {
+                    Button(command: "file.new", style: .main)
+                } else {
+                    Button(command: "file.new", style: .main, takesReturn: false)
+                }
+            }, book: book)
+        let button = try #require(find(ButtonNode.self, in: surface.root))
+        #expect(surface.keyPressed(.return) && ran.value == [takes ? "new" : "open"])
+        #expect(button.items.first?.isDefault == takes)
+        // With the keyboard on it, return is its own as for every button, and its key is its command's.
+        ran.value = []
+        surface.focus(button)
+        #expect(surface.keyPressed(.return) && surface.keyPressed(.command("n")) && ran.value == ["new", "new"])
+    }
+
+    // MARK: A title that runs a command
+
+    @Test func aTitleRunsItsCommandAndTheRestOfTheBarMovesTheWindow() throws {
+        let (can, runs) = (Value(true), Value(0))
+        let book = CommandBook {
+            [
+                Command("go.start", name: "Go to Start", keys: [.command("0")], hint: "Shows the start page.", when: can) {
+                    runs.value += 1
+                }
+            ]
+        }
+        let surface = show(paged(Value("edit", undo: false)), book: book)
+        let title = try #require(find(TitleNode.self, in: surface.root))
+        let text = try #require(find(TextNode.self, in: title))
+        let bare = show(window())
+        let usual = try #require(find(TextNode.self, in: bare.root))
+        #expect(text.frame == usual.frame, "the title stands where it always does: \(text.frame), \(usual.frame)")
+        #expect(title.frame.height >= look.theme[.sizeTarget])
+        // To a screen reader a button, with the command's name; and by pointer, by key and by a press of a screen reader.
+        let item = try #require(title.items.first)
+        guard case .button = item.role else { return #expect(Bool(false), "\(item.role)") }
+        #expect(item.name == "Go to Start" && !item.isOff && title.items.count == 1)
+        #expect(
+            title.told(at: nil) == Told(name: "Go to Start", key: .command("0"), line: "Shows the start page."))
+        #expect(surface.keyPressed(.tab) && surface.focused === title)
+        #expect(surface.keyPressed(.space) && surface.keyPressed(.return) && runs.value == 2)
+        click(surface, at: middle(title.frame))
+        #expect(runs.value == 3)
+        item.press?()
+        #expect(runs.value == 4)
+        // Off, it is a title like any other: no button, no stop of the keyboard, and it moves the window.
+        #expect(surface.pointerDown(at: middle(title.frame)))
+        surface.pointerUp(at: middle(title.frame))
+        can.value = false
+        surface.layoutSubtreeIfNeeded()
+        #expect(title.items.isEmpty && title.told(at: nil) == nil && text.frame == usual.frame)
+        #expect(!surface.pointerDown(at: middle(title.frame)))
+        surface.pointerUp(at: middle(title.frame))
+        surface.focus(nil)
+        #expect(surface.keyPressed(.tab) && surface.focused !== title && runs.value == 5)
+    }
+
+    // A command the app does not have leaves the title a title.
+    @Test func aTitleWithoutItsCommandIsATitle() throws {
+        let surface = show(paged(Value("edit", undo: false)))
+        #expect(try #require(find(TitleNode.self, in: surface.root)).items.isEmpty)
+    }
+
     /// The lines of the menu that is open: its name, its mark and the word at its end.
     private func lines(_ surface: Surface) -> [String] {
         surface.layoutSubtreeIfNeeded()

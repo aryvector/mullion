@@ -10,7 +10,7 @@ import CoreGraphics
 /// A line with a knob, as wide as the room it is given, and the number at its end when `shows` says how to
 /// write it. Left and right change it by a step, with shift by ten; home and end jump to the ends. Drag the
 /// knob, or click the line to move the knob there; a double click puts back its default, or the number it had
-/// when it was built where none was given. Near a mark the knob snaps to it. A screen reader says its name, its
+/// when it was built where none was given. Escape while it is dragged puts back the number from before. Near a mark the knob snaps to it. A screen reader says its name, its
 /// number and "slider", and can step it.
 ///
 /// Cost: one node; a change draws the slider again and nothing else.
@@ -23,6 +23,7 @@ public struct Slider: BuiltIn {
     let usual: Double?
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
+    let dragged: Value<Bool>?
     let shows: (@MainActor (Double) -> String)?
 
     /// A slider that reads and writes `number`.
@@ -33,6 +34,8 @@ public struct Slider: BuiltIn {
     ///   - usual: the default, which a double click puts back. The number the slider starts with when nil.
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first change sets all.
     ///   - enabled: while it reads false the slider is off.
+    ///   - dragged: set by the slider: true from the start of a drag until the button is let go, or escape puts back the
+    ///     number from before. An app that keeps its own undo makes one step of all the numbers it gets meanwhile.
     ///   - shows: the number as it is written at the end and spoken. A percentage of the range when nil,
     ///     spoken only. A click on the written number lets the user type one, as it is shown: 75 for "75%".
     ///     The number this block and the app get is rounded to the digits of the low end and of half a step,
@@ -41,7 +44,8 @@ public struct Slider: BuiltIn {
     public init(
         _ name: String, number: Value<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil,
         marks: [Double] = [], default usual: Double? = nil, mixed: Reading<Bool>? = nil,
-        when enabled: Reading<Bool>? = nil, shows: (@MainActor (Double) -> String)? = nil
+        when enabled: Reading<Bool>? = nil, dragged: Value<Bool>? = nil,
+        shows: (@MainActor (Double) -> String)? = nil
     ) {
         self.name = name
         self.number = number
@@ -51,6 +55,7 @@ public struct Slider: BuiltIn {
         self.usual = usual
         self.mixed = mixed
         self.enabled = enabled
+        self.dragged = dragged
         self.shows = shows
     }
 
@@ -100,6 +105,12 @@ public struct Slider: BuiltIn {
     private var grown = 0.0
     /// True from a double click until the button is let go: the pointer does not drag the knob off again.
     private var isPutBack = false
+    /// What the drag changed so far, which escape puts back. Nil while the button is up, and after escape.
+    private var changes: History.Recording? {
+        didSet { if slider.dragged?.value != (changes != nil) { slider.dragged?.value = changes != nil } }
+    }
+    /// A slider that is gone, as with a panel that folds, is dragged no more.
+    override weak var surface: Surface? { didSet { if surface == nil, changes != nil { changes = nil } } }
     /// True from a press on the number at the end until the button is let go.
     private var isOnNumber = false
 
@@ -187,15 +198,28 @@ public struct Slider: BuiltIn {
         // The press sets a number of its own: what is typed gives way to it.
         typed(taken: false)
         super.pointerDown(at: point, clicks: clicks)
+        guard !isOff else { return }
         isPutBack = clicks > 1
-        if isPutBack { take(usual, exactly: true) } else { self.point(at: point.x) }
+        let changes = History.Recording(ofField: true)
+        self.changes = changes
+        History.$recording.withValue(changes) {
+            if isPutBack { take(usual, exactly: true) } else { self.point(at: point.x) }
+        }
     }
 
     // A drag goes on outside the slider: the knob follows the pointer along the line.
     override func pointerDragged(to point: CGPoint, inside: Bool) {
-        guard !isOnNumber else { return }
+        guard !isOnNumber, let changes else { return }
         super.pointerDragged(to: point, inside: true)
-        if !isPutBack { self.point(at: point.x) }
+        if !isPutBack { History.$recording.withValue(changes) { self.point(at: point.x) } }
+    }
+
+    override func cancelPress() -> Bool {
+        guard let changes else { return false }
+        super.pointerDragged(to: .zero, inside: false)
+        changes.putBack()
+        self.changes = nil
+        return true
     }
 
     override func pointerUp(at point: CGPoint, inside: Bool) {
@@ -207,6 +231,7 @@ public struct Slider: BuiltIn {
         }
         super.pointerUp(at: point, inside: inside)
         isPutBack = false
+        changes = nil
     }
 
     // MARK: Typing the number ("`shows`: the number at its end, which can be clicked and typed")

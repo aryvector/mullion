@@ -456,8 +456,13 @@ extension Surface {
             node.isOwnKey(key) ? node : node.children.lazy.compactMap(owner).first
         }
         // Spec section 7, "Which command gets a key press": the panel that holds the focus is asked before the
-        // window. A part of that panel that has the key is met before one elsewhere in the window.
-        if let owner = panelsAroundFocus.lazy.compactMap(owner).first ?? root.flatMap(owner) {
+        // window. Its parts that have the key and then its commands are met before a part elsewhere in the window.
+        if let owner = panelsAroundFocus.lazy.compactMap(owner).first {
+            owner.ownKeyPressed(key)
+            return true
+        }
+        if commands?.press(key, on: self, ofPanels: true) == true { return true }
+        if let owner = root.flatMap(owner) {
             owner.ownKeyPressed(key)
             return true
         }

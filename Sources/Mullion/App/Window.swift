@@ -51,6 +51,8 @@
     }
 
     let title: String
+    /// The id of the command a press on the title runs.
+    let titleCommand: String?
     /// What its title follows: that of a panel that floats.
     var follows: Reading<String>?
     let width: Double?
@@ -69,6 +71,9 @@
     /// A window with this title, showing the parts between the braces as a column.
     ///
     /// - Parameters:
+    ///   - titleCommand: the id of a command that a press on the title runs, such as one that goes back to the start. The
+    ///     title is then a button to the keyboard and to a screen reader too, with the command's name and hint. The rest
+    ///     of the bar moves the window, and so does the title while the command is off.
     ///   - width, height: the starting size in points. One that is left out fits the content.
     ///   - smallestWidth, smallestHeight: the window cannot be made smaller. It never gets smaller than its
     ///     content needs.
@@ -82,7 +87,7 @@
     ///   - bar: the app's own parts at the end of the title bar.
     ///   - status: the parts of the status line at the bottom. Without any, the window has none.
     public init(
-        _ title: String, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
+        _ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
         smallestHeight: Double? = nil, kind: Kind = .main, remember: Remember = .byTitle,
         onClose: (@MainActor () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
         @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] },
@@ -92,6 +97,7 @@
         self.shown = shown
         self.bar = bar()
         self.title = title
+        self.titleCommand = titleCommand
         self.width = width
         self.height = height
         self.smallestWidth = smallestWidth

@@ -2391,6 +2391,16 @@
         }
       }
     },
+    "The workspaces cannot be used yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The workspaces cannot be used yet."
+          }
+        }
+      }
+    },
     "Theme" : {
       "localizations" : {
         "en" : {
@@ -2497,6 +2507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This needs a number. Type one, or a sum such as 30+12."
+          }
+        }
+      }
+    },
+    "This page has no panels to arrange." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page has no panels to arrange."
           }
         }
       }

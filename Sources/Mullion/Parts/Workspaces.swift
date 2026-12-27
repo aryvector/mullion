@@ -26,14 +26,21 @@ import CoreGraphics
 /// one back, keeps arrangements and resets the workspace. Each workspace keeps its own arrangement in the
 /// settings file. `current` is the name of the workspace that shows; without it the first shows at the start.
 ///
+/// With `when` the workspaces wait for something, such as a document that is open. While it reads false the title bar has
+/// no tabs and no layout button, and the commands that go to a workspace or arrange its panels are off. A page
+/// (`Workspace(page:)`) is what shows meanwhile: the app sets `current` to its name.
+///
 /// Cost: the panels of the workspace that shows. A workspace that never showed has built nothing, and a
 /// panel that is folded, hidden or behind another tab holds no parts.
 public struct Workspaces: BuiltIn {
     let desk: Desk
 
     /// The workspaces between the braces, in the order of their tabs.
-    public init(current: Value<String>? = nil, @Parts _ spaces: () -> [any Part]) {
-        desk = Desk(spaces(), current: current)
+    /// - Parameters:
+    ///   - current: the name of the workspace that shows.
+    ///   - opens: while it reads false the user can go to no workspace but a page.
+    public init(current: Value<String>? = nil, when opens: Reading<Bool>? = nil, @Parts _ spaces: () -> [any Part]) {
+        desk = Desk(spaces(), current: current, when: opens)
     }
 
     /// A workspace, or panels stacked as tabs, that stand alone in a window: its one workspace.
@@ -68,12 +75,37 @@ public struct Workspace: BuiltIn {
     let name: String
     let key: Key?
     let parts: [any Part]
+    let isPage: Bool
 
     /// A workspace that starts with the arrangement between the braces.
     public init(_ name: String, key: Key? = nil, @Parts _ parts: () -> [any Part]) {
         self.name = name
         self.key = key
         self.parts = parts()
+        isPage = false
+    }
+
+    /// A page among the workspaces: any parts, as they are, in a column with the padding of a window's content.
+    ///
+    /// ```swift
+    /// Workspaces(current: current, when: isOpen) {
+    ///     Workspace(page: "start") {
+    ///         Heading("Start")
+    ///         Button(command: "file.new", style: .main)
+    ///     }
+    ///     Workspace("edit") { Panel("stage") { Text("the picture") } }
+    /// }
+    /// ```
+    ///
+    /// It has no tab, and nothing in it is moved, floated or kept: the layout button is off while it shows. The app shows
+    /// it with `current`, and the user with its command, "view.workspace." and its name, which has the `key`.
+    ///
+    /// Cost: its parts while it shows. They are let go of when another workspace does.
+    public init(page name: String, key: Key? = nil, @Parts _ parts: () -> [any Part]) {
+        self.name = name
+        self.key = key
+        self.parts = parts()
+        isPage = true
     }
 
     func node() -> Node { DeskNode(Desk([self], current: nil)) }

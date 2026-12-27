@@ -49,7 +49,7 @@ Button.init(_:style:icon:key:when:action:): @MainActor init(_ name: Reading<Stri
 Button.init(_:style:icon:key:when:running:stop:action:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stop: (@MainActor @Sendable () -> Void)? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
-Button.init(command:style:icon:label:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil)
+Button.init(command:style:icon:label:takesReturn:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil, takesReturn: Bool = true)
 Button.init(icon:command:style:): @MainActor init(icon: Icon.Name, command id: String, style: Button.Style = .plain)
 Button.init(icon:name:style:key:when:action:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(icon:name:style:menu:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, menu: Menu)
@@ -138,7 +138,7 @@ Heading.init(_:level:): @MainActor init(_ text: String, level: Int = 1)
 Heading: @MainActor struct Heading
 Hint.init(_:): @MainActor init(_ own: Reading<String>? = nil)
 Hint: @MainActor struct Hint
-Hosted.init(_:view:lifts:): @MainActor init(_ name: String, view: NSView, lifts: (@MainActor @Sendable (CGPoint) -> String?)? = nil)
+Hosted.init(_:view:lifts:wears:): @MainActor init(_ name: String, view: NSView, lifts: (@MainActor @Sendable (CGPoint) -> String?)? = nil, wears: (@MainActor @Sendable (Theme) -> Void)? = nil)
 Hosted: @MainActor struct Hosted
 Icon.Name.add: case add
 Icon.Name.clear: case clear
@@ -224,8 +224,8 @@ KeyField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any 
 KeyField: @MainActor struct KeyField
 Link.init(_:when:action:): @MainActor init(_ name: String, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Link: @MainActor struct Link
-List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
-List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List.init(_:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 List: @MainActor struct List<T> where T : Equatable
 ListValue.append(_:): @MainActor func append(_ row: T)
 ListValue.count: @MainActor let count: Reading<Int>
@@ -255,7 +255,7 @@ Meter.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Par
 Meter: @MainActor struct Meter
 Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escaping @MainActor @Sendable (T, CGSize, Theme) -> CGRect, draw: @escaping @MainActor @Sendable (Painter, CGSize) -> Void)
 Mover: @MainActor struct Mover
-NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
+NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
@@ -275,6 +275,7 @@ Painter.text(_:at:size:_:face:bold:): @MainActor func text(_ text: String, at co
 Painter.theme: @MainActor let theme: Theme
 Painter.width(of:size:face:bold:): @MainActor func width(of text: String, size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> Double
 Painter: @MainActor struct Painter
+Panel.init(_:id:count:note:folded:smallest:help:_:actions:): @MainActor init(_ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
 Panel.init(_:id:count:note:folded:smallest:help:_:actions:): @MainActor init(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, smallest: Double? = nil, help: String? = nil, @Parts _ content: () -> [any Part], @Parts actions: () -> [any Part] = { [] })
 Panel: @MainActor struct Panel
 Part.body: @MainActor var body: any Part { get }
@@ -283,6 +284,7 @@ Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
 Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part
 Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
 Part.onChange(of:_:): @MainActor func onChange<T>(of value: Reading<T>, _ act: @escaping @MainActor @Sendable (T) -> Void) -> any Part
+Part.onScreen(_:): @MainActor func onScreen(_ tell: @escaping @MainActor @Sendable (Bool) -> Void) -> any Part
 Part.opensMenu(when:): @MainActor func opensMenu(when value: Value<Bool>) -> any Part
 Part.padding(_:): @MainActor func padding(_ space: Token<Double>) -> any Part
 Part.smallest(width:height:): @MainActor func smallest(width: Double? = nil, height: Double? = nil) -> any Part
@@ -342,7 +344,7 @@ ShortcutSet.init(_:keys:): init(_ name: String, keys: [String : [Key]])
 ShortcutSet: struct ShortcutSet
 ShortcutsEditor.init(): @MainActor init()
 ShortcutsEditor: @MainActor struct ShortcutsEditor
-Slider.init(_:number:range:step:marks:default:mixed:when:shows:): @MainActor init(_ name: String, number: Value<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil, marks: [Double] = [], default usual: Double? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, shows: (@MainActor @Sendable (Double) -> String)? = nil)
+Slider.init(_:number:range:step:marks:default:mixed:when:dragged:shows:): @MainActor init(_ name: String, number: Value<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil, marks: [Double] = [], default usual: Double? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, dragged: Value<Bool>? = nil, shows: (@MainActor @Sendable (Double) -> String)? = nil)
 Slider.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 Slider: @MainActor struct Slider
 Spacer.init(): @MainActor init()
@@ -355,8 +357,8 @@ Switch.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>, 
 Switch: @MainActor struct Switch
 Switcher.init(_:_:): @MainActor init(_ value: Reading<T>, @Parts _ parts: @escaping @MainActor @Sendable (T) -> [any Part])
 Switcher: @MainActor struct Switcher<T> where T : Equatable
-Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
-Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
+Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:onMove:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<IndexSet>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
+Table.init(_:columns:selected:sortedBy:named:rowHeight:typeToJump:onOpen:reorder:onMove:dragsOut:empty:): @MainActor init(_ rows: ListValue<T>, columns: [TableColumn<T>], selected: Value<Int?>, sortedBy: Value<TableSort?>? = nil, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts empty: () -> [any Part] = { [] })
 Table: @MainActor struct Table<T> where T : Equatable
 TableColumn.init(_:id:align:width:smallest:sorts:edit:cell:): init(_ title: String, id: String? = nil, align: Align = .start, width: Wish = .fill, smallest: Double? = nil, sorts: (@MainActor @Sendable (T, T) -> Bool)? = nil, edit: CellEdit<T>? = nil, @Parts cell: @escaping @MainActor @Sendable (T) -> [any Part])
 TableColumn: struct TableColumn<T>
@@ -392,6 +394,7 @@ TextField.init(_:text:placeholder:align:commit:mixed:when:check:): @MainActor in
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 TextField: @MainActor struct TextField
 Theme.color(named:): func color(named name: String) -> Color?
+Theme.font(_:face:bold:): @MainActor func font(_ size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> NSFont
 Theme.name: let name: String
 Theme.number(named:): func number(named name: String) -> Double?
 Theme.scheme: let scheme: Scheme
@@ -483,8 +486,8 @@ TokenSet.themeNames: var themeNames: [String] { get }
 TokenSet: struct TokenSet
 ToolStrip.init(_:selected:showsNames:_:): @MainActor init(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, _ axis: Axis = .down)
 ToolStrip: @MainActor struct ToolStrip
-Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<Set<T>>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
-Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<T?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<Set<T>>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable ([T], Int, T?) -> Void)? = nil, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<T?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable ([T], Int, T?) -> Void)? = nil, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 Tree: @MainActor struct Tree<T> where T : Hashable
 Undo.builtIn(steps:): static func builtIn(steps: Int) -> Undo
 Undo.builtIn: static let builtIn: Undo
@@ -500,7 +503,7 @@ Window.Remember.byTitle: static let byTitle: Window.Remember
 Window.Remember.named(_:): static func named(_ name: String) -> Window.Remember
 Window.Remember.off: static let off: Window.Remember
 Window.Remember: struct Remember
-Window.init(_:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:_:bar:status:): @MainActor init(_ title: String, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
+Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
 Window: @MainActor struct Window
 WindowFrame.drawn: case drawn
 WindowFrame.init(rawValue:): init?(rawValue: String)
@@ -512,6 +515,7 @@ Wish.fixed(_:): static func fixed(_ token: Token<Double>) -> Wish
 Wish.hug: static let hug: Wish
 Wish: struct Wish
 Workspace.init(_:key:_:): @MainActor init(_ name: String, key: Key? = nil, @Parts _ parts: () -> [any Part])
+Workspace.init(page:key:_:): @MainActor init(page name: String, key: Key? = nil, @Parts _ parts: () -> [any Part])
 Workspace: @MainActor struct Workspace
-Workspaces.init(current:_:): @MainActor init(current: Value<String>? = nil, @Parts _ spaces: () -> [any Part])
+Workspaces.init(current:when:_:): @MainActor init(current: Value<String>? = nil, when opens: Reading<Bool>? = nil, @Parts _ spaces: () -> [any Part])
 Workspaces: @MainActor struct Workspaces

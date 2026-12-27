@@ -49,6 +49,8 @@ public struct Button: BuiltIn {
     private(set) var action: @MainActor () -> Void
     /// The id of the command it is made from: its name, key and action are that command's.
     private(set) var command: String?
+    /// Whether return presses it as the main button.
+    private(set) var takesReturn = true
     /// The menu it opens in place of an action.
     private(set) var menu: Menu?
     /// The name as it is now, for a button whose name follows a value.
@@ -97,10 +99,17 @@ public struct Button: BuiltIn {
     /// Button(command: "view.zoomToFit", label: "fit")
     /// ```
     ///
+    /// A main button takes return wherever the keyboard is in its panel or window and nothing nearer has a use for it. With
+    /// `takesReturn: false` it does not, where return is another command's: as in a list of files beside a "new" button.
+    ///
     /// Cost: as a button; it watches the app's commands, so a key that is changed shows at once.
-    public init(command id: String, style: Style = .plain, icon: Icon.Name? = nil, label: String? = nil) {
+    public init(
+        command id: String, style: Style = .plain, icon: Icon.Name? = nil, label: String? = nil,
+        takesReturn: Bool = true
+    ) {
         self.init(id, style: style, icon: icon) {}
         command = id
+        self.takesReturn = takesReturn
         self.label = label.flatMap { $0.isEmpty ? nil : $0 }
     }
 
@@ -218,6 +227,7 @@ public struct Button: BuiltIn {
     init(_ button: Button) {
         self.button = button
         super.init(when: button.enabled)
+        returnPresses = button.takesReturn
         if let running = button.running { follow(running) }
         named = button.naming?.watch { [weak self] in
             self?.resized()
@@ -272,7 +282,7 @@ public struct Button: BuiltIn {
     // area keeps it.
     override func isOwnKey(_ key: Key) -> Bool {
         // The key of a command's button is the command's: the command runs from it, button or no button.
-        !isOff && !isRunning && ((key == button.key && button.command == nil) || (isMain && key == .return))
+        !isOff && !isRunning && ((key == button.key && button.command == nil) || (isMain && button.takesReturn && key == .return))
     }
 
     override var hasMenu: Bool { button.menu != nil || super.hasMenu }

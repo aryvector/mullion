@@ -203,6 +203,13 @@ import Testing
         #expect(surface.editor?.string == "97")
     }
 
+    // "unit: shown … as it is written", also in a theme that shows its texts in small letters.
+    @Test func aUnitKeepsItsLetters() throws {
+        let (_, nodes) = show { NumberField("Level", number: Value(-6.0), unit: "dB") }
+        #expect(look.shown("Level") == "level")
+        #expect(try #require(nodes.first as? EntryNode).suffix == "dB")
+    }
+
     // A drag on the unit of a field that is typed in sets the problem as an arrow key does, and escape in the drag
     // puts back the old number with the problem it has.
     @Test func aDragOnAFieldThatIsTypedInSetsTheProblemOfTheNumberItShows() throws {

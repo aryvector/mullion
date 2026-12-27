@@ -24,7 +24,7 @@ import AppKit
         // The title is spoken as the window's own name, so the text in the bar is not told a second time.
         let title = TextNode(window.follows.map { .value($0) } ?? .fixed(window.title), size: .textTitle, bold: true)
         title.isSpoken = false
-        var held: [Node] = [title]
+        var held: [Node] = [window.titleCommand.map { TitleNode(title, command: $0) } ?? title]
         // "An optional note in `color.muted`", which is spoken, as the title is not.
         if let note = window.note { held.append(TextNode(.value(note), rank: .muted)) }
         // The layout button is in the title bar, right before the workspace tabs, which end the bar.
@@ -34,8 +34,10 @@ import AppKit
         let pushed = !window.bar.isEmpty || desk != nil
         if pushed { held += [Spacer().build()] + window.bar.build() }
         if let desk {
-            held.append(LayoutButtonNode(desk))
-            if desk.names.count > 1 { held.append(WorkspaceTabsNode(desk)) }
+            desk.hasLayoutMenu = true
+            held.append(shown(for: desk) { LayoutButtonNode(desk) })
+            // One workspace needs a tab only to come back to from a page.
+            if desk.names.count > 1 { held.append(shown(for: desk) { WorkspaceTabsNode(desk) }) }
         }
         // A drawn frame has no room for the system's buttons, and its own come after everything else.
         let made = Bar(
@@ -65,6 +67,12 @@ import AppKit
         return (frame, made)
     }
 
+    /// A part of the bar that is there while the desk's workspaces can be used.
+    private static func shown(for desk: Desk, _ make: @escaping @MainActor () -> Node) -> Node {
+        guard let opens = desk.opens else { return make() }
+        return Switcher(opens) { opens in if opens { Made(make: make) } }.node()
+    }
+
     /// What a double-click on the free room of a title bar does (CONTROLS, "Title bar": "what the system
     /// setting says").
     enum BarAction: Equatable {
@@ -84,6 +92,70 @@ import AppKit
             }
         }
     }
+}
+
+/// The title of a window whose app gave it a command: a button without a box, where the title always stands. While the
+/// command is off it is a title like any other, and a press on it moves the window.
+@MainActor final class TitleNode: ControlNode {
+    private let title: TextNode
+    private let command: String
+    private var bound: Watch?
+    private var said = (name: "", key: Key?.none)
+
+    init(_ title: TextNode, command: String) {
+        (self.title, self.command) = (title, command)
+        super.init(when: Reading(false))
+        adopt([title])
+    }
+
+    override func joined() {
+        bound = surface?.commands?.watch { [weak self] in self?.bind() }
+        bind()
+    }
+
+    private func bind() {
+        guard let look = surface?.look, let book = surface?.commands, let found = book.find(command) else {
+            return obey(Reading(false))
+        }
+        said = (found.named { look.written($0) }, book.keys(of: command).first)
+        hintLine = found.hint
+        obey(found.enabled)
+        changed()
+    }
+
+    override var takesPointer: Bool { !isOff }
+    override func act() { surface?.commands?.run(command, on: surface) }
+
+    override func told(at point: CGPoint?) -> Told? {
+        guard !isOff, let look = surface?.look else { return nil }
+        return Told(name: said.name, key: said.key, line: look.written(hintLine))
+    }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        var request = title.measure(pass)
+        request.least.height = max(request.least.height, pass.theme[.sizeTarget])
+        request.wanted.height = max(request.wanted.height, request.least.height)
+        return request
+    }
+
+    private var text = CGRect.zero
+
+    override func arrange(_ pass: LayoutPass) {
+        let tall = pass.theme.lineHeight(.textTitle)
+        text = CGRect(x: 0, y: pass.onPixels((frame.height - tall) / 2), width: frame.width, height: tall)
+        title.place(in: text.offsetBy(dx: frame.minX, dy: frame.minY), pass)
+    }
+
+    override func narrowest(_ theme: Theme) -> Double { title.narrowest(theme) }
+
+    // The pointer over it draws a line under the title, and a press a thicker one.
+    override func draw(_ painter: Painter) {
+        guard !isOff, isOver || isPressed else { return }
+        let thick = painter.theme[isPressed ? .lineFocus : .lineThin]
+        painter.fill(CGRect(x: 0, y: text.maxY - thick, width: frame.width, height: thick), .ink)
+    }
+
+    override var items: [Item] { isOff ? [] : [item(.button, name: said.name, value: said.key?.spoken ?? "")] }
 }
 
 /// The room the system's window buttons take at the start of the title bar. The buttons are the system's own

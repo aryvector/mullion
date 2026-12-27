@@ -265,9 +265,9 @@ import AppKit
 
     /// A key press that no part of the window took: the command that has the key runs. False for a command
     /// of the system's chain on a key with ⌘, which the menu bar runs. A key without it the bar may never be
-    /// offered.
-    func press(_ key: Key, on surface: Surface) -> Bool {
-        guard let command = command(for: key, on: surface) else { return false }
+    /// offered. With `ofPanels` only the commands of the panels around the focus are asked.
+    func press(_ key: Key, on surface: Surface, ofPanels: Bool = false) -> Bool {
+        guard let command = command(for: key, on: surface), !ofPanels || command.panel != nil else { return false }
         if case .system = command.work, key.held.contains(.command) { return false }
         return run(command.id, on: surface)
     }

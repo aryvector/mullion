@@ -219,6 +219,8 @@ extension Words {
     static var panelsOff: String { text("This window has no panels.") }
     static var foldPanelOff: String { text("Put the keyboard in a panel first.") }
     static var workspacesOff: String { text("This window has no workspaces.") }
+    static var workspacesShut: String { text("The workspaces cannot be used yet.") }
+    static var noPanelsHere: String { text("This page has no panels to arrange.") }
     static func commandNotLibrarys(_ id: String) -> String {
         text("No command of the library has the id \(id). Nothing was renamed and no key was changed.")
     }
