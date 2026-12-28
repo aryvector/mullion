@@ -361,6 +361,23 @@ import Testing
         #expect(table.columns.shown == [0, 1, 2, 3, 4] && table.columns.width(of: 4) == 7 * look.theme[.sizeTarget])
     }
 
+    // So does one that begins on the open page, with a set that is chosen there. The titles move with the columns.
+    @Test func aClashThatBeginsOnTheOpenPageBringsItsColumn() throws {
+        let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
+        let commands = Self.commands() + [Command("a", name: String(repeating: "n", count: 200)) {}]
+        let shown = try show([both], of: commands)
+        let table = try #require(all(TableNode.self, in: shown.editor).first)
+        #expect(table.columns.shown == [0, 1, 2, 3])
+        for name in ["Both", nil, "Both"] {
+            shown.book.shortcuts.choose(name)
+            shown.surface.drawNow()
+            #expect(table.columns.boxes.count == (name == nil ? 4 : 5), "\(name ?? "the commands' own keys")")
+            #expect(try #require(shown.surface.stale()).isEmpty)
+        }
+        #expect(table.columns.width(of: 4) > 0)
+        #expect(table.rows.items.first?.name == "clip, Split clip, command K, Trim clip")
+    }
+
     @Test func aClashShowsOnBothRowsWithTheOtherCommandsName() throws {
         let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
         let shown = try show([both], active: "Both")

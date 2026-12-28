@@ -231,12 +231,15 @@ public struct ShortcutsEditor: BuiltIn {
         let shortcuts = book.shortcuts
         changes = shortcuts.changes(among: book.all)
         let written = { [surface] name in surface?.look.written(name) ?? name }
+        let before = (groups, longest, firsts, seconds, hasClash)
         groups = Set(Set(book.listed.map(\.group)).map { Command.Group.title(of: $0, written: written) })
         longest = book.listed.map { $0.named(by: written) }.max { $0.count < $1.count } ?? ""
         let keys = book.listed.map { book.keys(of: $0.id) }
         firsts = Set(keys.compactMap { $0.first?.signs })
         seconds = Set(keys.compactMap { $0.dropFirst().first?.signs })
         hasClash = !book.resolved.clashes.isEmpty || !book.resolved.taken.isEmpty
+        // The columns are as wide as these want, and the one of the clashes comes with the first.
+        if before != (groups, longest, firsts, seconds, hasClash) { resized() }
         hasChanges.value = !changes.isEmpty
         // With nothing changed there is nothing to list alone: every command shows again.
         if changes.isEmpty { onlyChanged.value = false }
