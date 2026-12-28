@@ -1581,17 +1581,21 @@ import Testing
         #expect(try bar().frame.minX == edge && bar().frame.minY == head + edge && bar().arrowBox == .zero)
         #expect(try bar().frame.maxX == 400 - edge && bar().items.count == 2)
         let one = try #require(find(ButtonNode.self, in: surface.root)).frame
-        #expect(try one.minX == edge && one.minY == bar().frame.maxY + edge)
-        // A click on the other name brings it: its parts go from edge to edge, right under the row.
+        // Under the row a gap with a line at its foot, which stay where they are when the parts under them scroll.
+        let under = look.theme[.space4] + look.theme[.lineThin]
+        #expect(try one.minX == edge && one.minY == bar().frame.maxY + under + edge)
+        let row = try #require(bar().owner)
+        #expect(row.paints && !inspector.paints)
+        // A click on the other name brings it: its parts go from edge to edge, right under the line.
         click(surface, at: try bar().onSurface(middle(try bar().boxes[1])))
         #expect(front.value == "effects")
         let two = try #require(find(ButtonNode.self, in: surface.root)).frame
-        #expect(try two.minX == 0 && two.minY == bar().frame.maxY)
+        #expect(try two.minX == 0 && two.minY == bar().frame.maxY + under)
         // Space has nothing to fold on it, the arrows change the tab, and the command folds the panel around them.
-        let row = try bar()
-        surface.focus(row)
+        let tabs = try bar()
+        surface.focus(tabs)
         _ = surface.keyPressed(.space)
-        #expect(row.owner?.isFolded == false && surface.focused === row)
+        #expect(tabs.owner?.isFolded == false && surface.focused === tabs)
         #expect(surface.keyPressed(.left) && front.value == "picture")
         surface.focus(try bar())
         #expect(surface.commands?.run(Standard.foldPanel, on: surface) == true && inspector.isFolded)

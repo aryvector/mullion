@@ -159,6 +159,16 @@ public struct Panel: BuiltIn {
     var folds: Bool { desk?.inRow != true }
     /// The room around its bar: a boxed row of tabs stands inside the panel it is in.
     private func around(_ theme: Theme) -> Double { folds ? 0 : theme[.space6] }
+    /// A gap under that row, with a line at its foot: what scrolls under it is not cut at the buttons.
+    private func under(_ theme: Theme) -> Double { folds ? 0 : theme[.space4] + theme[.lineThin] }
+
+    override var paints: Bool { !folds }
+    override func draw(_ painter: Painter) {
+        guard !folds, let body else { return }
+        let thin = painter.theme[.lineThin]
+        painter.rule(
+            across: CGRect(x: 0, y: body.frame.minY - frame.minY - thin, width: frame.width, height: thin))
+    }
 
     // In reading order: the title, what follows it, its actions, the parts under them.
     private var parts: [Node] { [bar] + [leading, actions, body].compactMap { $0 } }
@@ -257,7 +267,7 @@ public struct Panel: BuiltIn {
             bar.widestEnds = max(bar.led + Self.taken(actions, pass.theme), widestOfOthers(pass))
         }
         let top = bar.measure(pass)
-        let tall = around + top.wanted.height
+        let tall = around + top.wanted.height + under(pass.theme)
         // The names end where the room round the actions begins. A single title has that room in its own least width.
         let free = actions != nil && bar is TabBarNode ? 2 * pass.theme[.space2] : 0
         var request = Request(
@@ -315,8 +325,9 @@ public struct Panel: BuiltIn {
                 x: bar.ledAt, y: max(tall - size.height, 0) / 2, width: size.width, height: min(size.height, tall))
             leading.place(in: box.laid(in: top, mirrored: pass.mirrored), pass)
         }
+        let foot = top.maxY + under(pass.theme)
         body?.place(
-            in: CGRect(x: frame.minX, y: top.maxY, width: frame.width, height: max(frame.maxY - top.maxY, 0)), pass)
+            in: CGRect(x: frame.minX, y: foot, width: frame.width, height: max(frame.maxY - foot, 0)), pass)
     }
 }
 

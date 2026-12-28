@@ -683,7 +683,8 @@ True of all three:
   widest actions of the panels in the stack; the others are in a menu after them. A front one that is not among the first takes
   the place of the last. The count or the note is cut to the room that is left.
 - **Inside a panel** (`style: .row`) they are a boxed row, as a choice is, without an arrow: the panel around them folds. The
-  row stands `space.6` from the edges, so that panel has no `padding` of its own.
+  row stands `space.6` from the edges, so that panel has no `padding` of its own. Under it is a gap of `space.4` and a line from
+  edge to edge: they stay where they are when the parts under them scroll.
 - **Keys:** left and right change the front tab; space folds the stack and opens it. After a click they are for the
   commands of the panel, as with a panel's title. **Pointer:** click to bring to front; drag a tab out to unstack.
 - **Spoken:** "stage, tab, 1 of 2, selected".
