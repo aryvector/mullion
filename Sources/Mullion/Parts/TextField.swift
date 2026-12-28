@@ -13,6 +13,9 @@
 /// got the focus. A problem that `check` reports never blocks typing: it is shown under the field once the
 /// user stops typing or leaves the field. A screen reader says the label, "text field" and the text.
 ///
+/// A field for a value that is written in words, such as `50% - 12px`, gives `onStep` and then works as a number field
+/// does: the up and down arrows step the value, and a click selects all of it, so that typing replaces it.
+///
 /// Cost: one node. Only the field with the focus holds a text view.
 public struct TextField: BuiltIn {
     /// When what is typed is written into the value.
@@ -39,6 +42,7 @@ public struct TextField: BuiltIn {
     let commit: Commit
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
+    let onStep: (@MainActor (String, Double) -> String?)?
     let check: (@MainActor (String) -> String?)?
 
     /// A field that reads and writes `text`.
@@ -49,10 +53,14 @@ public struct TextField: BuiltIn {
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and what is typed sets all.
     ///   - enabled: while it reads false the field is off.
     ///   - check: what is wrong with the text and how to fix it, or nil when nothing is.
+    ///   - onStep: for a value that the up and down arrows step: asked with what stands in the field and the steps, one
+    ///     for a key, ten with shift, a tenth with option, and less than nought for down. It answers the text with the
+    ///     value after them, or nil to leave the text.
     public init(
         _ label: String, text: Value<String>, placeholder: String = "", align: Align = .start,
         commit: Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil,
-        check: (@MainActor (String) -> String?)? = nil
+        check: (@MainActor (String) -> String?)? = nil,
+        onStep: (@MainActor (_ typed: String, _ steps: Double) -> String?)? = nil
     ) {
         self.label = label
         self.text = text
@@ -61,6 +69,7 @@ public struct TextField: BuiltIn {
         self.commit = commit
         self.mixed = mixed
         self.enabled = enabled
+        self.onStep = onStep
         self.check = check
     }
 
@@ -102,4 +111,30 @@ public struct TextField: BuiltIn {
     }
 
     override func problem(in typed: String) -> String? { field.check?(typed) }
+
+    // MARK: A value that steps
+
+    // A click on it selects all, as one on a number field: the focus then comes as the button is let go.
+    override var focusesOnPress: Bool { field.onStep == nil }
+
+    override func key(_ key: Key) -> Bool {
+        guard !isOff, field.onStep != nil, let steps = Self.steps(of: key) else { return super.key(key) }
+        self.step(by: steps)
+        return true
+    }
+
+    private func step(by steps: Double) {
+        guard let new = field.onStep?(editor?.text ?? kept ?? (isMixed ? "" : valueText()), steps) else { return }
+        step {
+            field.text.set(new, forAll: isMixed)
+            surface?.say(valueText())
+        }
+    }
+
+    override var items: [Item] {
+        var items = super.items
+        guard field.onStep != nil, !isOff, case .textField = items.first?.role else { return items }
+        items[0].adjust = { [weak self] steps in self?.step(by: Double(steps)) }
+        return items
+    }
 }

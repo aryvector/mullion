@@ -70,6 +70,23 @@ import CoreGraphics
         if let mixed { follow(mixed) }
     }
 
+    // MARK: Steps
+
+    /// Data, not look: the part of a step that option gives.
+    static let fine = 0.1
+
+    /// How many steps the keys held now make of one.
+    static func pace(_ held: Key.Held) -> Double {
+        held.contains(.shift) ? leap : (held.contains(.option) ? fine : 1)
+    }
+
+    /// The steps an arrow key asks a value for: up is one, down is one back. Nil for every other key.
+    static func steps(of key: Key) -> Double? {
+        let plain = Key(key.base)
+        guard plain == .up || plain == .down, key.held.isDisjoint(with: [.command, .control]) else { return nil }
+        return (plain == .up ? 1 : -1) * pace(key.held)
+    }
+
     // MARK: What a kind of field answers
 
     /// The value as the text the field shows.
@@ -327,7 +344,13 @@ import CoreGraphics
         switch key {
         case .return, .keypadEnter:
             commit()
-            if editor.isFieldEditor { editor.selectAll(nil) }
+            if editor.isFieldEditor {
+                if problem == nil, leavesOnReturn {
+                    surface?.focusOutside()
+                    return true
+                }
+                editor.selectAll(nil)
+            }
             // Not taken: the window's main button is pressed next, if it has one. It is not while the value is an older
             // one than the field shows.
             return refuses && problem != nil

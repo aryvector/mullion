@@ -180,6 +180,8 @@ import AppKit
     /// True when what the hint and the tooltip say of a part may be old: it is asked again before the next frame.
     var toldStale = false
     weak var tipOwner: Node?
+    /// The part that had the keyboard before it came into one whose fields give it back on return.
+    weak var outside: Node?
     /// Where in its part the pointer was that the tooltip is for. Nil for one the keyboard brought.
     var tipPoint: CGPoint?
     var resting: Beat?

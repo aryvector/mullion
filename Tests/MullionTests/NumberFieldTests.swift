@@ -117,6 +117,107 @@ import Testing
         #expect(surface.editor?.string == Sum.written(52, digits: 1))
     }
 
+    // "Click a number and type": the click that brings the keyboard selects the whole number, so what is typed replaces it.
+    // A text field whose value steps does the same; one for words puts the cursor where the pointer is.
+    @Test(arguments: [true, false]) func theClickThatBringsTheKeyboardSelectsTheWholeValue(isNumber: Bool) throws {
+        let (length, words) = (Value(5.0), Value("5 s"))
+        let (surface, nodes) = show {
+            if isNumber {
+                NumberField("Length", number: length, unit: "s", align: .end)
+            } else {
+                TextField("Length", text: words, onStep: { _, _ in nil })
+            }
+        }
+        let window = NSWindow(contentRect: surface.bounds, styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = surface
+        surface.layoutSubtreeIfNeeded()
+        let field = try #require(nodes.first as? EntryNode)
+        let at = CGPoint(x: field.frame.midX, y: field.frame.minY + field.box.midY)
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            try #require(
+                NSEvent.mouseEvent(
+                    with: type, location: surface.convert(at, to: nil), modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        surface.mouseDown(with: try event(.leftMouseDown))
+        // The keyboard comes as the button is let go: until then the press may be a drag.
+        try #require(surface.editor == nil)
+        surface.mouseUp(with: try event(.leftMouseUp))
+        try type("3", into: surface)
+        #expect(surface.editor?.text == "3")
+        withExtendedLifetime(window) {}
+    }
+
+    // A value that is written in words steps as a number does: "(CONTROLS, "Text field": `onStep`)".
+    @Test func theArrowsStepATextThatHoldsAValue() throws {
+        let (text, asked) = (Value("50%"), Value<[String]>([]))
+        let (surface, nodes) = show {
+            TextField(
+                "Width", text: text, commit: .whenDone, check: { $0.isEmpty ? "Type a width." : nil },
+                onStep: { typed, steps in
+                    asked.value.append("\(typed) \(steps)")
+                    return Double(typed.dropLast()).map { "\(Int($0 + steps))%" }
+                })
+        }
+        let field = try #require(nodes.first as? EntryNode)
+        // A screen reader steps it at rest.
+        field.items.first?.adjust?(1)
+        #expect(text.value == "51%" && field.items.first?.value == "51%")
+        surface.keyPressed(.tab)
+        #expect(surface.keyPressed(.up) && text.value == "52%")
+        #expect(surface.keyPressed(Key.down.holding(.shift)) && text.value == "42%")
+        // What was typed and not yet taken is stepped from, and the whole text is selected after it.
+        try type("70%", into: surface)
+        #expect(text.value == "42%")
+        #expect(surface.keyPressed(.up) && text.value == "71%" && surface.editor?.text == "71%")
+        #expect(surface.editor?.selectedRange() == NSRange(location: 0, length: 3))
+        // Nil leaves the text, and the key is the field's all the same.
+        try type("auto", into: surface)
+        #expect(surface.keyPressed(Key.up.holding(.option)) && surface.editor?.text == "auto" && text.value == "71%")
+        #expect(asked.value == ["50% 1.0", "51% 1.0", "52% -10.0", "70% 1.0", "auto 0.1"])
+        // Escape puts back the text the field had when it got the focus.
+        #expect(surface.keyPressed(.escape) && text.value == "51%")
+    }
+
+    // `leavesOnReturn`: return gives the keyboard back to the part that had it before the fields, whichever of them was
+    // gone through. A text that is not taken keeps it. The main button is not pressed.
+    @Test func returnGivesTheKeyboardBackToThePartThatHadIt() throws {
+        let (size, name, pressed) = (Value(10.0), Value("intro"), Value(0))
+        let (surface, nodes) = show {
+            Button("Timeline") {}
+            Column {
+                NumberField("Size", number: size, range: 0...100)
+                TextField("Name", text: name, commit: .whenDone)
+            }.leavesOnReturn()
+            Button("Save", style: .main) { pressed.value += 1 }
+        }
+        let (timeline, field) = (try #require(nodes.first), try #require(nodes.first { $0 is NumberFieldNode }))
+        surface.focus(timeline)
+        surface.keyPressed(.tab)
+        #expect(surface.focused === field)
+        try type("400", into: surface)
+        surface.keyPressed(.return)
+        #expect(surface.focused === field && size.value == 10)
+        try type("40", into: surface)
+        surface.keyPressed(.return)
+        #expect(surface.focused === timeline && surface.editor == nil && size.value == 40)
+        // Escape is not the field's any more: the number that was set stays.
+        surface.keyPressed(.escape)
+        #expect(size.value == 40 && pressed.value == 0)
+        // From one field to the next and back: the part before them all.
+        surface.keyPressed(.tab)
+        surface.keyPressed(.tab)
+        try type("outro", into: surface)
+        surface.keyPressed(.return)
+        #expect(surface.focused === timeline && name.value == "outro")
+        // With nothing before it, the keyboard is let go.
+        surface.focus(nil)
+        surface.focus(field)
+        surface.keyPressed(.return)
+        #expect(surface.focused == nil && pressed.value == 0)
+    }
+
     // "States: … problem (out of range: the message names the range)." "A problem never blocks typing."
     @Test func aNumberOutOfItsRangeIsNotTakenAndTheMessageNamesTheRange() throws {
         let opacity = Value(50.0)

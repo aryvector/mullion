@@ -565,6 +565,7 @@ extension Surface {
         let old = focused
         focused = node
         if let old { (left, leftAt) = (old, old.frame) }
+        if old?.leavesOnReturn != true { outside = old }
         old?.focusChanged()
         node?.focusChanged()
         if let node, !byPress { node.revealAround(node.shownWithFocus) }
@@ -574,6 +575,11 @@ extension Surface {
         if movesByKey { ownLineIsNews = false }
         hintMayHaveChanged()
         if movesByKey, let node, let told = node.told(at: nil) { showTip(told, for: node) }
+    }
+
+    /// The keyboard goes back to the part that had it before the fields it is in now. With none it is let go.
+    func focusOutside() {
+        focus(outside.flatMap { $0.surface === self && $0.takesFocus ? $0 : nil })
     }
 
     /// Tab and shift-tab: the next stop in reading order, which is the order of the tree, and round again.

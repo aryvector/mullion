@@ -410,6 +410,8 @@ window frame ("Title bar", below). What a user must know:
 - **Keys:** the system's own editing keys, selection, undo, input methods, dictation and spelling. Return commits,
   then presses the window's main button if there is one. Escape puts back the text the field had when it got focus.
 - **Pointer:** click to place the cursor, double-click for a word, triple-click for all.
+- **A value in words** (`onStep`), such as `50% - 12px`: up and down step it as in a number field, and the click that brings
+  the keyboard selects all of it. The app answers the text after the steps.
 - **Spoken:** "title, text field, the spring path". A problem is read out when it appears.
 - **Cost:** delay from key press to the letter on screen; memory per field.
 - **As built.** The placeholder is drawn in the italic of `font.mono` as well as in
@@ -446,6 +448,10 @@ window frame ("Title bar", below). What a user must know:
      as `2:00` for a time: it is asked for a text that is no number and no sum.
   2. Up and down arrows change it by one step. With shift: ten steps. With option: a tenth of a step.
   3. Drag sideways on the field. The pointer shape shows that it will drag. Shift and option work as above.
+- **Pointer:** the click that brings the keyboard selects the whole number, so typing replaces it. A click after that places
+  the cursor.
+- **Return** keeps the keyboard in the field. Inside a part with `leavesOnReturn` a text that is taken gives it back to the
+  part that had it before, for every field of one line.
 - **States:** rest, focus, dragging, problem (out of range: the message names the range), off.
 - **Escape** while typing or dragging puts back the old number.
 - **Return** on a number that is not taken does not press the main button, which would go to work with the old one.

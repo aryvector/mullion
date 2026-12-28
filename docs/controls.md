@@ -28,6 +28,17 @@ A control shows a [value](values.md) and changes it.
 - **Reduce motion.** With the system's setting on, a control changes state at once.
 - **Names.** Names and labels are looked up in the app's [strings table](text-and-marks.md) and shown in the theme's case.
 
+### `leavesOnReturn()`
+
+```swift
+Panel("Inspector", id: "inspector") {
+    Form { NumberField("Opacity", number: opacity, unit: "%") }.leavesOnReturn()
+}
+```
+
+Return in a field of one line inside the part takes the text and gives the keyboard back to the part that had it before, such
+as the timeline beside an inspector. A text with a problem keeps it. Return ends there and presses no main button.
+
 ### `takesKeyboard(when:)`
 
 ```swift
@@ -306,6 +317,9 @@ In a list, a tree or a table, a right click first selects the row under the poin
 the keyboard, the menu is for the selected rows. With none selected, it selects the row the keyboard is on, or is for no row.
 Where there is no menu, nothing opens and nothing is selected.
 
+**A menu that depends.** `.menu { Menu([...]) }` asks for the menu each time it opens, for a [part of your own](custom-parts.md)
+that holds several kinds of things. With an empty menu none opens there, and the part around it is asked.
+
 **From a command.** `.opensMenu(when:)` opens a menu when a value becomes true, as for a key that opens "add an element":
 
 ```swift
@@ -352,7 +366,15 @@ The label stands over a box as wide as the room it is given. The placeholder sho
   the same. The message shows under the field, with a mark and an outline in `color.bad`, once the user stops typing or leaves
   the field. It goes as soon as the text is right.
 
-A click or tab into the field selects its whole text, so typing replaces it. ⌘A selects it all again.
+- `onStep`: for a value written in words, such as `50% - 12px`. The field then works as a [number field](#number-field) does:
+  the up and down arrows step the value, and a click selects all of it. The block gets what stands in the field and the steps (1,
+  10 with shift, 0.1 with option, less than nought for down), and returns the new text, or nil to leave it.
+
+```swift
+TextField("Width", text: width, commit: .whenDone, onStep: { typed, steps in Length(typed)?.moved(by: steps).written })
+```
+
+Tab into the field selects its whole text, so typing replaces it. A click puts the cursor where the pointer is. ⌘A selects all.
 
 Return takes the text, selects it all and presses the window's main button. Escape puts back the text the field had when it
 got the focus, or the text a command or undo gave it since. A second escape goes to the window.
@@ -360,7 +382,8 @@ got the focus, or the text a command or undo gave it since. A second escape goes
 Spoken: "your name, text field", and the text. A problem is read out when it appears.
 
 Full form: `TextField(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit:
-TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, check: ((String) -> String?)? = nil)`.
+TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when: Reading<Bool>? = nil, check: ((String) -> String?)? = nil,
+onStep: ((String, Double) -> String?)? = nil)`.
 
 ### Text area
 

@@ -39,6 +39,20 @@ extension Part {
         Shaped(part: self) { $0.acting.append(OnScreen($0, tell)) }
     }
 
+    /// The same part, whose fields of one line give the keyboard back on return: once the text is taken, it goes to the part
+    /// that had it before it came into one of them. For the fields beside a thing that is worked on with keys, such as an
+    /// inspector beside a timeline: after return, space plays again. A text with a problem keeps the keyboard. Return ends
+    /// there and presses no main button.
+    ///
+    /// ```swift
+    /// Panel("Inspector", id: "inspector") {
+    ///     Form { NumberField("Opacity", number: opacity, unit: "%") }.leavesOnReturn()
+    /// }
+    /// ```
+    ///
+    /// Cost: one byte, and a walk up the tree when the keyboard moves.
+    public func leavesOnReturn() -> any Part { Shaped(part: self) { $0.givesBackOnReturn = true } }
+
     /// The same part, which takes the keyboard when a value becomes true: the first part in it that the keyboard stops
     /// at, as the first field of a form. The value goes back to false by itself, so that it can ask again.
     ///

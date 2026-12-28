@@ -87,9 +87,6 @@ public struct NumberField: BuiltIn {
 }
 
 @MainActor final class NumberFieldNode: EntryNode {
-    /// Data, not look: the part of a step that option gives.
-    private static let fine = 0.1
-
     private let field: NumberField
     override var showsLabel: Bool { field.showsLabel }
     override var spokenGiven: String? { field.spokenName }
@@ -166,7 +163,7 @@ public struct NumberField: BuiltIn {
 
     /// How many steps a key or a drag makes of one, with the keys held now.
     private func pace(_ held: Key.Held) -> Double {
-        field.step * (held.contains(.shift) ? Self.leap : (held.contains(.option) ? Self.fine : 1))
+        field.step * Self.pace(held)
     }
 
     private func set(_ number: Double) {
@@ -197,11 +194,8 @@ public struct NumberField: BuiltIn {
 
     override func key(_ key: Key) -> Bool {
         guard !isOff else { return false }
-        let plain = Key(key.base)
-        guard plain == .up || plain == .down, key.held.isDisjoint(with: [.command, .control]) else {
-            return super.key(key)
-        }
-        set(from + (plain == .up ? 1 : -1) * pace(key.held))
+        guard let steps = Self.steps(of: key) else { return super.key(key) }
+        set(from + steps * field.step)
         return true
     }
 

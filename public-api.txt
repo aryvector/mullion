@@ -291,6 +291,8 @@ Part.body: @MainActor var body: any Part { get }
 Part.height(_:): @MainActor func height(_ wish: Wish) -> any Part
 Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
 Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part
+Part.leavesOnReturn(): @MainActor func leavesOnReturn() -> any Part
+Part.menu(_:): @MainActor func menu(_ menu: @escaping @MainActor @Sendable () -> Menu) -> any Part
 Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
 Part.onChange(of:_:): @MainActor func onChange<T>(of value: Reading<T>, _ act: @escaping @MainActor @Sendable (T) -> Void) -> any Part
 Part.onScreen(_:): @MainActor func onScreen(_ tell: @escaping @MainActor @Sendable (Bool) -> Void) -> any Part
@@ -405,7 +407,7 @@ TextCase: enum TextCase
 TextField.Commit.everyKey: case everyKey
 TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
-TextField.init(_:text:placeholder:align:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextField.init(_:text:placeholder:align:commit:mixed:when:check:onStep:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil, onStep: (@MainActor @Sendable (String, Double) -> String?)? = nil)
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 TextField.spoken(_:): @MainActor func spoken(_ name: String) -> TextField
 TextField.unlabelled(): @MainActor func unlabelled() -> any Part
