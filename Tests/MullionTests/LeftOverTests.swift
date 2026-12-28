@@ -209,6 +209,28 @@ import Testing
         }
     }
 
+    // Found in the editor: a low area scrolls on the window's own layers. Where a part under it came or went, the rows that
+    // it showed anew, or no more, were drawn again only where that part had stood.
+    @Test func aLowScrolledAreaThatGetsAnotherSizeLeavesNothingOld() throws {
+        let below = Value("a line")
+        let surface = try show(
+            Column(gap: .space0) {
+                Scroll(.down) { bars(6) }.height(.fill)
+                Switcher(below) { name in
+                    if name == "nothing" { Column {} } else { Column { Text("a line") }.height(.fixed(48)) }
+                }
+            }, 300, 120)
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let scroll = try #require(surface.root.map(all)?.lazy.compactMap { $0 as? ScrollNode }.first)
+        for name in ["nothing", "a line", "nothing"] {
+            let tall = scroll.frame.height
+            below.value = name
+            surface.layoutSubtreeIfNeeded()
+            #expect(!scroll.isLifted && scroll.offset == 0 && scroll.frame.height != tall)
+            try same(surface, name)
+        }
+    }
+
     // The layer is drawn anew within its own edges then, and what is really left in it is told all the same: a thing beside
     // the line, and the line itself where it moved by a point.
     @Test(arguments: ["a thing beside the line", "the line"]) func whatIsLeftBesideALongSlantedLineIsFound(

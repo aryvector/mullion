@@ -132,6 +132,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: `Tabs(style: .row)` has a gap and a line under the row. What scrolled under it was cut at the buttons.
 - Fixed: a tab that comes to the front builds its own stack anew and no longer the whole workspace. A press in the panel beside it
   goes on, so that a row can be dragged with the press that brought the tab forward.
+- Fixed: a low scrolled area that gets another size, as when a tab beside it comes to the front, leaves nothing old. Letters of
+  its rows could be missing, or stay where the area no longer was.
 - Fixed: the titles of a table move with its columns where the table itself keeps its size. They were left where they stood.
 - Fixed: with the pointer on the name beside a field, the hint says the name too, as it does on the field.
 - Fixed: tabs of a stack that share one `folded` ask for nothing while the first of them is told that it is open.

@@ -566,7 +566,8 @@ enum Pointer: Equatable {
             (left + top + right + bottom).isFinite
             ? CGRect(x: left, y: top, width: right - left, height: bottom - top) : .zero
         if new != frame {
-            if paints, !pass.drawnWhole {
+            // One that clips shows more or less of parts that stay where they are, and they mark nothing.
+            if paints || clips, !pass.drawnWhole {
                 surface?.redraw(frame, of: self)
                 surface?.redraw(new, of: self)
             }
