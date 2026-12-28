@@ -1182,6 +1182,10 @@ import Testing
         #expect(shown(at: 600) == ["history", "stage"])
         #expect(shown(at: 350) == ["stage"] && past.value.isEmpty && isFolded.value)
         #expect(shown(at: 600) == ["history", "stage"] && past.value == "history")
+        // Asked for by what changes nothing else, as the layout menu's row of a panel that shows already.
+        let last = now(surface)
+        surface.desk?.desk.setHidden("form", false)
+        #expect(shown(at: 600) == ["stage", "form"] && !isFolded.value && now(surface) == last)
     }
 
     // SPEC 8: "An area of a workspace with a share of 0 that may fold starts folded away, as in a split."

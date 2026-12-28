@@ -274,12 +274,16 @@ import CoreGraphics
     /// Changes the arrangement that shows, and builds the window's panels from it again.
     func change(focus id: String? = nil, _ work: (inout Arrangement) -> Void) {
         guard let place else { return }
-        if let id { ask(forPanel: id) }
+        let wasOut = id.map(ask(forPanel:)) ?? false
         let old = spaces[place].now
         work(&spaces[place].now)
         // The panel the change is about shows: an area its line folded away opens for it.
         if let id { spaces[place].now.open(id) }
-        guard spaces[place].now != old else { return }
+        guard spaces[place].now != old else {
+            // Its area had folded for want of room, which the arrangement does not know.
+            if wasOut { node?.build(focus: id) }
+            return
+        }
         spaces[place].beforeReset = nil
         keep(brought: id)
         node?.build(focus: id)
