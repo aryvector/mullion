@@ -157,6 +157,54 @@ import Testing
         #expect(surface.leftOut.map { $0.name } == ["the progress bar Copying"])
     }
 
+    // The system draws a slanted line a little differently in a layer than in the whole window: over a wide part this was
+    // told as something left behind.
+    @Test func aLongSlantedLineOverManyLayersIsTheSame() throws {
+        _ = try show(
+            Column {
+                Text("above")
+                box(1200, 90) { painter, size in
+                    for start in stride(from: 0.0, to: 600, by: 171.3) {
+                        painter.line(from: CGPoint(x: start, y: 0), to: CGPoint(x: 2 * start + 20.7, y: size.height))
+                    }
+                    painter.line(from: .zero, to: CGPoint(x: size.width, y: size.height), .accent, width: .lineFocus)
+                }
+            }, 1280, 400)
+    }
+
+    // The layer is drawn anew within its own edges then, and what is really left in it is told all the same: a thing beside
+    // the line, and the line itself where it moved by a point.
+    @Test(arguments: ["a thing beside the line", "the line"]) func whatIsLeftBesideALongSlantedLineIsFound(
+        what: String
+    ) throws {
+        final class Held { var moved = false }
+        let held = Held()
+        let surface = try show(
+            box(1200, 90) { painter, size in
+                let down = held.moved && what == "the line" ? 1.0 : 0
+                painter.line(from: CGPoint(x: 0, y: down), to: CGPoint(x: size.width, y: size.height - 2 + down))
+                let thing = CGRect(x: held.moved && what != "the line" ? 704 : 700, y: 70, width: 6, height: 6)
+                painter.fill(thing, .accent)
+            }, 1280, 400)
+        held.moved = true
+        let found = try #require(surface.stale()).map(\.box)
+        if what == "the line" {
+            #expect(found.reduce(CGRect.null) { $0.union($1) }.width > 1000, "\(found)")
+        } else {
+            #expect(found.count == 1 && found.first?.size == CGSize(width: 10, height: 6), "\(found)")
+        }
+    }
+
+    // A part that draws something else for each layer that asks breaks at the layers' edges: that is found.
+    @Test func aPartThatDrawsByTheAreaAskedIsFound() throws {
+        let surface = Surface(look: look, size: CGSize(width: 600, height: 200))
+        surface.show(
+            Column {
+                box(500, 60) { painter, _ in painter.fill(painter.area.insetBy(dx: 10, dy: 10), .accent) }
+            })
+        #expect(try #require(surface.stale()).isEmpty == false)
+    }
+
     // What the comparison is for: a part that draws from something no value holds is found, with its box and its name.
     @Test func aPartThatDoesNotSayThatItChangedIsFound() throws {
         final class Held { var isOn = false }

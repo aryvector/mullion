@@ -39,10 +39,51 @@
             let space = window?.colorSpace?.cgColorSpace
             guard let held = bitmap(scale, in: space, renderLayers),
                 let anew = bitmap(scale, in: space, { self.paintAnew(in: $0, self.scale, typed: false) }),
-                let (a, b) = held.data.flatMap({ a in anew.data.map { (a, $0) } })
+                var squares = differing(held, anew, without: out)
             else { return nil }
+            if !squares.isEmpty {
+                // The system draws a slanted line a little differently in a layer than in the whole window, up to 36 of 255
+                // at its edge. So the layers with a difference are drawn anew once more, each within its own edges. A part
+                // is still asked for the whole window: one that draws something else for each layer is found.
+                for layer in layers(sheet) + layers(lifted) where squares.values.contains(where: layer.intersects) {
+                    anew.saveGState()
+                    anew.clip(to: layer)
+                    paintAnew(in: anew, scale, typed: false)
+                    anew.restoreGState()
+                }
+                squares = differing(held, anew, without: out) ?? squares
+            }
+            // Squares that touch, in one box.
+            var boxes: [CGRect] = []
+            while let first = squares.keys.min(by: { ($0.row, $0.column) < ($1.row, $1.column) }) {
+                var (left, box) = ([first], squares.removeValue(forKey: first) ?? .zero)
+                while let square = left.popLast() {
+                    for row in -1...1 {
+                        for column in -1...1 {
+                            let next = Cell(column: square.column + column, row: square.row + row)
+                            guard let more = squares.removeValue(forKey: next) else { continue }
+                            box = box.union(more)
+                            left.append(next)
+                        }
+                    }
+                }
+                boxes.append(box)
+            }
+            return boxes.map { (name(at: CGPoint(x: $0.midX, y: $0.midY)), $0) }
+        }
+
+        /// Where the layers that draw lie on the surface.
+        private func layers(_ layer: CALayer) -> [CGRect] {
+            guard !layer.isHidden else { return [] }
+            let own = (layer as? TileLayer)?.paint == nil ? [] : [CGRect(origin: .zero, size: layer.bounds.size)]
+            let all = own + (layer.sublayers ?? []).flatMap(layers)
+            return all.map { $0.offsetBy(dx: layer.frame.minX, dy: layer.frame.minY) }
+        }
+
+        /// The pixels that differ, gathered in squares. Nil where a bitmap has no bytes.
+        private func differing(_ held: CGContext, _ anew: CGContext, without out: [CGRect]) -> [Cell: CGRect]? {
+            guard let a = held.data, let b = anew.data else { return nil }
             let (row, high) = (held.bytesPerRow, held.height)
-            // Pixels that differ, gathered in squares, and squares that touch in one box.
             var squares: [Cell: CGRect] = [:]
             // Written out by byte, and equal runs skipped whole: a debug build walks each pixel slowly.
             for y in 0..<high where memcmp(a + y * row, b + y * row, 4 * held.width) != 0 {
@@ -72,22 +113,7 @@
                     }
                 }
             }
-            var boxes: [CGRect] = []
-            while let first = squares.keys.min(by: { ($0.row, $0.column) < ($1.row, $1.column) }) {
-                var (left, box) = ([first], squares.removeValue(forKey: first) ?? .zero)
-                while let square = left.popLast() {
-                    for row in -1...1 {
-                        for column in -1...1 {
-                            let next = Cell(column: square.column + column, row: square.row + row)
-                            guard let more = squares.removeValue(forKey: next) else { continue }
-                            box = box.union(more)
-                            left.append(next)
-                        }
-                    }
-                }
-                boxes.append(box)
-            }
-            return boxes.map { (name(at: CGPoint(x: $0.midX, y: $0.midY)), $0) }
+            return squares
         }
 
         /// Data, not look: how far apart two pixels may lie and count as one box, in pixels.

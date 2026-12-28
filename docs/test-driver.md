@@ -160,6 +160,7 @@ ok
 - A line `stale` for each box that differs, with the name of what stands there now. The names may be empty.
 - A line `without` for each box that is not compared: a text that is typed in and a hosted view, whose pixels are the
   system's, and a progress bar that has not drawn its last change yet, as it draws a few times a second at most.
+- A slanted line over several of the window's layers is not told: the system rounds its edge a little differently in each.
 - `ok` alone says that the screen is right. Mullion's own tests ask after each step.
 
 It looks at the window chosen with `window`, with what lies over it, such as a menu. It draws what waits to be drawn before it
