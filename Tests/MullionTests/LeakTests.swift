@@ -116,12 +116,17 @@ let underAChecker = (0..<_dyld_image_count()).contains { index in
         try typeIn(10)
         let (heldBefore, countedBefore) = (try app.number("heap"), try counted(Self.typedIn, in: app))
         try typeIn(1000)
-        let (heldAfter, countedAfter) = (try app.number("heap"), try counted(Self.typedIn, in: app))
+        let (heldAfter, kinds) = (try app.number("heap"), try kinds(in: app))
+        let countedAfter = counted(Self.typedIn, in: kinds)
         #expect(countedBefore["FieldEditor"] ?? 0 > 0, "command search was typed in")
         for (name, before) in countedBefore {
             #expect(countedAfter[name] ?? 0 <= before, "\(name): \(before) before, \(countedAfter[name] ?? 0) after")
         }
-        #expect(heldAfter - heldBefore <= 1000 * 230, "\(heldAfter - heldBefore) bytes more")
+        // Read on a busy Mac it can count what macOS has not sent yet, two records of its `InputAnalytics` for each field:
+        // the memory by kind says so, or what else it is.
+        #expect(
+            heldAfter - heldBefore <= 1000 * 230,
+            "\(heldAfter - heldBefore) bytes more; the memory by kind, the most first:\n\(kinds.prefix(6000))")
     }
 
     // SPEC 15: "No leaks", and memory does not grow without bound. A window resized between widths at which its
@@ -165,7 +170,16 @@ let underAChecker = (0..<_dyld_image_count()).contains { index in
 
     /// The objects of these classes, as the system's `heap` counts them in the app.
     private func counted(_ names: [String], in app: DrivenApp) throws -> [String: Int] {
-        let report = try runTool("/usr/bin/heap", ["\(app.processIdentifier)"]).output
+        counted(names, in: try kinds(in: app))
+    }
+
+    /// The memory of the app by kind, as the system's `heap` lists it, the most bytes first.
+    private func kinds(in app: DrivenApp) throws -> String {
+        let report = try runTool("/usr/bin/heap", ["-sortBySize", "\(app.processIdentifier)"]).output
+        return report.range(of: "   COUNT ").map { String(report[$0.lowerBound...]) } ?? report
+    }
+
+    private func counted(_ names: [String], in report: String) -> [String: Int] {
         var counts: [String: Int] = [:]
         for line in report.split(separator: "\n") {
             let words = line.split(separator: " ")
