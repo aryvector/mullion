@@ -66,6 +66,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   tab goes on.
 - Changed: a list, a table and a tree have no focus ring while a filled selected row shows, except with "more contrast".
 - Changed: a button shows its key as "esc" or "return" where it is one of these two alone.
+- Changed: the space key is written "space" wherever a key is shown. Its sign could not be told from a line.
 - Changed: the parts of a panel's `actions` stand `space.4` apart. They stood `space.2` apart.
 - Changed: a folded panel with a note no longer says "folded", and outside `Workspaces` has no line under it.
 - Fixed: a panel that was folded when the app quit was narrower in the next run. Its open width is in the settings file.

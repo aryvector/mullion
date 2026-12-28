@@ -153,6 +153,7 @@ public struct Key: Hashable, Sendable {
         switch self {
         case .escape: look.shown(Words.keyEscapeShort)
         case .return: look.shown(Words.keyReturn)
+        case .space: look.shown(Words.keySpace)
         default: signs
         }
     }
@@ -196,7 +197,8 @@ extension Key.Named {
         case .return: "↩"
         case .keypadEnter: "⌤"
         case .tab: "⇥"
-        case .space: "␣"
+        // The sign "␣" is not told from a line at the size of a key.
+        case .space: Words.keySpace
         case .delete: "⌫"
         case .forwardDelete: "⌦"
         case .escape: "⎋"

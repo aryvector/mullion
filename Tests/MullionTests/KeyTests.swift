@@ -14,6 +14,7 @@ import Testing
         #expect(Key.tab.holding([.control, .shift]).signs == "⌃⇧⇥")
         #expect(Key("p", [.command, .option, .control, .shift]).signs == "⌃⌥⇧⌘P")
         #expect(Key.command(",").signs == "⌘,")
+        #expect(Key.space.signs == "space" && Key.space.holding([.shift]).signs == "⇧space")
         #expect(Key.return.signs == "↩")
         #expect(Key.delete.signs == "⌫")
         #expect(Key.escape.signs == "⎋")

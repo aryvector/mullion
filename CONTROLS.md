@@ -260,7 +260,7 @@ window frame ("Title bar", below). What a user must know:
   first, and shows the word when that is not enough. Its name and its key are still spoken, and stand in the tooltip.
 - **States:** rest, pointer over, pressed, focus, off, running (see main button).
 - **Keys:** space or return presses it. Its own key presses it from anywhere in the window. The key is shown after the name
-  in the system's signs; escape and return alone are shown as "esc" and "return".
+  in the system's signs, the space key as "space"; escape and return alone are shown as "esc" and "return".
 - **Pointer:** it acts when the button is let go inside it. Moving out before letting go cancels. The keyboard stays where it
   was in the same panel, so that space after a press is not the button's. With the keyboard in another panel or in none, the
   press takes it, and the keys of the button's panel work. A button that opens a menu takes the keyboard too, and so does one

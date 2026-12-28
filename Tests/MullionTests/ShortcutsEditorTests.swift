@@ -297,7 +297,7 @@ import Testing
         try record(.command("k"), field: 1, shown)
         #expect(fields(shown)[1].items.count == 1)
         try record(Key.space.holding(.command), shown)
-        #expect(fields(shown)[0].problem == "macOS keeps ⌘␣ for itself. Choose another key.")
+        #expect(fields(shown)[0].problem == "macOS keeps ⌘space for itself. Choose another key.")
         #expect(shown.book.keys(of: "clip.join") == [.command("k")])
     }
 

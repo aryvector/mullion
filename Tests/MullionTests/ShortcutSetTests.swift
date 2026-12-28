@@ -293,7 +293,7 @@ import Testing
         #expect(book.keys(of: "clip.split") == [Key("b")] && book.keys(of: "clip.join").isEmpty)
         #expect(
             book.problems { $0 } == [
-                "macOS keeps ⌘␣ for itself, so Split clip does not have it. Choose another key for it.",
+                "macOS keeps ⌘space for itself, so Split clip does not have it. Choose another key for it.",
                 "macOS keeps ⌘⇥ for itself, so Join clips does not have it. Choose another key for it.",
             ])
     }
