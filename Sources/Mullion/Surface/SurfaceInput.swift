@@ -568,6 +568,8 @@ extension Surface {
     /// Gives the focus to this part, or to none.
     /// A press gives the focus and scrolls nothing: what it means is what lies under the pointer.
     func focus(_ node: Node?, byPress: Bool = false) {
+        // What a press does may build the part it was on anew, as a tab does with its bar: the press counts for the new one.
+        focusCameByPress = byPress || (focusCameByPress && answering > 0 && !movesByKey)
         guard node !== focused else { return }
         focusesByPress = byPress
         defer { focusesByPress = false }

@@ -69,6 +69,9 @@ import CoreGraphics
         upAt.map { arrowBox.contains($0) && downAt.map(arrowBox.contains) == true } ?? true
     }
 
+    // After a press of the pointer space and return go on to the panel's commands: who clicks a tab goes on working in it.
+    override func key(_ key: Key) -> Bool { surface?.focusCameByPress != true && super.key(key) }
+
     /// The room of the arrow at the bar's start: nothing lies over it.
     final var arrowRoom: Double { hasArrow ? max(frame.height, request.wanted.height) : 0 }
 

@@ -194,6 +194,8 @@ import AppKit
     var movesByKey = false
     /// True while a press gives a part the focus: nothing scrolls before the press has its meaning.
     var focusesByPress = false
+    /// True while the keyboard is where a press put it, until a key or the app moves it.
+    var focusCameByPress = false
     /// The part that a value of the app's asked the keyboard for, until the layout that places it.
     weak var asksForKeyboard: Node?
     /// The part whose menu a value of the app's asked for (`Part.opensMenu`).

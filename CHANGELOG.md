@@ -29,6 +29,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: eight icons for the tools of an editor: `select`, `split`, `roll`, `slip`, `slide`, `ripple`, `rateStretch` and `zoomIn`.
 - New: `App.menuBar` with `BarMenu`: an app with many groups of commands arranges them in a few menus, the everyday commands as
   lines and the others in submenus. Without it each group has a menu of its own, as before.
+- Fixed: after a click on a panel's title, its arrow or a tab, space and return are the commands' of that panel. They folded the
+  panel. Reached with the tab key the title keeps them.
 - New: `ToolStrip(hasNamesItem:)`: a second strip over the same `selected` and `showsNames` leaves out "hide names".
 - Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
 - New: the shortcuts editor counts the commands, those with a key and those the user changed, lists only the changed ones

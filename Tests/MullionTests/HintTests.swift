@@ -331,6 +331,8 @@ import Testing
         surface.pointerDown(at: place)
         surface.pointerUp(at: place)
         #expect(panel.isFolded && hint.shown.line == Words.unfoldHint)
+        // Space is the title's once the keyboard came to it by a key, and not after a click.
+        #expect(!surface.keyPressed(.space) && surface.keyPressed(.tab) && surface.focused === panel.head)
         surface.keyPressed(.space)
         #expect(!panel.isFolded)
         #expect(hint.shown == Told(name: Words.fold("tasks"), key: nil, line: Words.foldHint))

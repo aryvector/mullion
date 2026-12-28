@@ -1280,9 +1280,38 @@ import Testing
         #expect(middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY)) == arrow)
         click(surface, at: arrow)
         #expect(!stage.isFolded && now(surface).folded.isEmpty && stage.frame.height == tall)
-        #expect(surface.focused === bar && surface.keyPressed(.space) && stage.isFolded)
+        #expect(surface.focused === bar && !surface.keyPressed(.space) && !stage.isFolded)
+        surface.focus(bar)
+        #expect(surface.keyPressed(.space) && stage.isFolded)
         click(surface, at: try grip("motion", surface))
         #expect(try !panel("motion", surface).isFolded && now(surface).folded.isEmpty)
+    }
+
+    // CONTROLS, "Panel": a click on a title, a tab or the arrow gives the keyboard to the panel: space and return are its
+    // commands' and not the bar's, until the keyboard comes to the bar by a key.
+    @Test(arguments: ["stage", "motion", "kinds"]) func spaceAfterAClickOnABarIsThePanels(id: String) throws {
+        var played: [String] = []
+        let book = CommandBook {
+            ["stage", "motion", "kinds"].map { name in
+                Command("play.\(name)", name: "Play", key: .space, panel: name) { played.append(name) }
+            }
+        }
+        let surface = show(window(), book: book)
+        surface.layoutSubtreeIfNeeded()
+        click(surface, at: try grip(id, surface))
+        let bar = try panel(id, surface).bar
+        #expect(surface.focused === bar && surface.keyPressed(.space))
+        #expect(try played == [id] && !panel(id, surface).isFolded)
+        // The arrow folds by the pointer, and the next space still plays.
+        let arrow = middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY))
+        click(surface, at: arrow)
+        #expect(bar.isFolded && surface.keyPressed(.space) && played == [id, id] && bar.isFolded)
+        click(surface, at: arrow)
+        // Reached by tab, the bar has its keys, also where a click had put the keyboard on it before.
+        #expect(surface.keyPressed(.tab) && surface.focused !== bar)
+        #expect(surface.keyPressed(Key.tab.holding(.shift)) && surface.focused === bar)
+        #expect(surface.keyPressed(.space) && bar.isFolded && surface.keyPressed(.return) && !bar.isFolded)
+        #expect(played == [id, id])
     }
 
     // CONTROLS, "Tabs": "The names that have no room are in a menu after the others. The one in front always shows." The
