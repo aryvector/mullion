@@ -347,10 +347,24 @@ import Testing
         let children = try #require(surface.accessibilityChildren() as? [NSAccessibilityElement])
         let help = children.map { $0.accessibilityHelp() ?? "" }.filter { !$0.isEmpty }
         #expect(help == ["how fast it plays", "how much shows through"])
-        let field = try find(NumberFieldNode.self, in: surface)
+        let field: Node = try find(NumberFieldNode.self, in: surface)
+        let slider: Node = try find(SliderNode.self, in: surface)
         surface.focus(field)
         #expect(surface.toldNow == Told(name: "Speed", key: nil, line: "how fast it plays"))
         #expect(surface.editor?.accessibilityHelp() == "how fast it plays", "also while it is typed in")
+        // With the pointer on the drawn name it is the same line, with the control's name.
+        surface.focus(nil)
+        for (node, told) in [(field, "Speed", "how fast it plays"), (slider, "Opacity", "how much shows through")]
+            .map({ ($0.0, Told(name: $0.1, key: nil, line: $0.2)) })
+        {
+            let around = sequence(first: node, next: \.parent)
+            // The name is the first text of the line.
+            var name = try #require(around.first { ($0 as? LineNode)?.isLabelled == true })
+            while let first = name.children.first { name = first }
+            #expect(name is TextNode)
+            surface.pointerMoved(to: CGPoint(x: name.frame.minX + 2, y: name.frame.midY))
+            #expect(surface.toldNow == told)
+        }
     }
 
     // "It shows … the name of the control under the pointer or with focus, and then what it will do." A key

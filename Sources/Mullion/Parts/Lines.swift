@@ -178,6 +178,12 @@ public struct Rule: BuiltIn {
     var isLabelled = false
     override var control: Node { isLabelled ? children.last ?? self : self }
 
+    // The name beside a control says what the control says, with the control's name.
+    override func told(at point: CGPoint?) -> Told? {
+        guard let own = super.told(at: point) else { return nil }
+        return isLabelled ? control.told(at: nil) ?? own : own
+    }
+
     // A double click on the name beside a field is the field's.
     private var named: EntryNode? { isLabelled ? (control as? EntryNode).flatMap { $0.reset == nil ? nil : $0 } : nil }
     override var takesPointer: Bool { named != nil }
