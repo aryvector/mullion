@@ -1182,6 +1182,13 @@ import Testing
         #expect(shown(at: 600) == ["history", "stage"])
         #expect(shown(at: 350) == ["stage"] && past.value.isEmpty && isFolded.value)
         #expect(shown(at: 600) == ["history", "stage"] && past.value == "history")
+        // The panels are built again while it has no room still: it says so again, and can be asked for.
+        past.value = "source"
+        #expect(shown(at: 600) == ["source", "stage"] && isFolded.value)
+        isFolded.value = false
+        #expect(shown(at: 600) == ["stage", "form"])
+        past.value = "history"
+        #expect(shown(at: 600) == ["history", "stage"])
         // Asked for by what changes nothing else, as the layout menu's row of a panel that shows already.
         let last = now(surface)
         surface.desk?.desk.setHidden("form", false)

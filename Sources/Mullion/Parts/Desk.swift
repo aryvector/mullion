@@ -403,10 +403,11 @@ import CoreGraphics
     /// The areas of these panels have no room now. A panel says it is folded meanwhile, so the app that sets its `folded`
     /// to false, or names it in the `front` of its tabs, asks for it. The arrangement keeps it open.
     func cramp(_ out: Set<String>) {
-        guard out != cramped, let space else { return }
-        let new = out.subtracting(cramped)
+        guard let space else { return }
+        // Also where they are the same as before: a building told them that they are open.
+        for id in out where space.now.isSeen(id) { tell(space.panels[id], folded: true) }
+        guard out != cramped else { return }
         cramped = out
-        for id in new where space.now.isSeen(id) { tell(space.panels[id], folded: true) }
         nameFronts()
     }
 
