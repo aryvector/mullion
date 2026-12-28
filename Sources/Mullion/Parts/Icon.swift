@@ -94,6 +94,10 @@ public struct Icon: BuiltIn {
         case rateStretch
         /// Look closer. `zoom` is the one of a window.
         case zoomIn
+        /// Cut off the start: the edge comes to a place.
+        case trimStart
+        /// Cut off the end.
+        case trimEnd
     }
 
     let name: Name

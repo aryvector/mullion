@@ -421,6 +421,34 @@ import Testing
         #expect(!tip.frame.intersects(strip.frame), "\(tip.frame)")
     }
 
+    // CONTROLS, "Tool strip": "hide names" is its words alone, which start where the names of the tools do. Hidden, a
+    // plus stands for them.
+    @Test func hideNamesIsWordsThatStartWhereTheNamesDo() throws {
+        /// How far into its item the first thing is drawn that the item "hide names" shows.
+        func start(_ ids: [String], named: Bool, _ along: Axis = .down) throws -> Double {
+            let surface = show(three { _ in }) {
+                ToolStrip(ids, selected: Value(""), showsNames: Value(named), along)
+            }
+            let strip = try strip(in: surface)
+            let box = try namesItem(strip).box.offsetBy(dx: strip.frame.minX, dy: strip.frame.minY)
+            let image = try #require(surface.picture())
+            let picture = try #require(Picture(image))
+            let scale = Painter.pictureScale
+            let rows = Int((box.minY + 4) * scale)..<Int((box.maxY - 4) * scale)
+            let columns = Int((box.minX + 3) * scale)..<Int((box.maxX - 3) * scale)
+            let ground = picture.pixel(columns.lowerBound, rows.lowerBound)
+            let first = columns.first { x in rows.contains { picture.pixel(x, $0) != ground } }
+            return Double(try #require(first)) / scale - box.minX
+        }
+        let theme = look.theme
+        let (pad, icon) = (theme[.space6], theme[.sizeIcon] + theme[.space3])
+        // A letter begins a little after its place.
+        #expect((pad + icon..<pad + icon + 3).contains(try start(Self.ids, named: true)))
+        #expect((pad..<pad + 3).contains(try start(["tool.slip"], named: true)))
+        #expect((pad..<pad + 3).contains(try start(Self.ids, named: true, .across)))
+        #expect(try start(Self.ids, named: false) < pad + icon)
+    }
+
     // CONTROLS, "Rule": "A one-line divider, `line.thin` in `color.line`, across or down." The line between the
     // tools and "hide names", which is no tool, is that divider, whichever way the strip runs.
     @Test func theDividerOfAStripIsOneThinLineAcrossAndDown() throws {

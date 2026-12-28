@@ -212,13 +212,18 @@ public struct ToolStrip: BuiltIn {
     /// True for a tool that shows its name: all of them while names show, and one that has no picture always.
     private func isNamed(_ tool: Tool) -> Bool { strip.showsNames.value || tool.icon == nil }
 
+    /// The words "hide names" start where the names of the tools under each other do: after their pictures.
+    private func namesIndent(_ theme: Theme) -> Double {
+        strip.axis == .down && tools.contains { $0.icon != nil } ? theme[.sizeIcon] + theme[.space3] : 0
+    }
+
     /// The width of an item with the names shown or hidden.
     private func wide(_ slot: Slot, _ theme: Theme, named: Bool) -> Double {
         let (pad, side, gap) = (theme[.space6], theme[.sizeIcon], theme[.space3])
         let bare = max(side + 2 * theme[.space2], theme[.sizeTarget])
         switch slot {
         case .names:
-            return named ? 2 * pad + side + gap + width(namesShown, theme) : bare
+            return named ? 2 * pad + namesIndent(theme) + width(namesShown, theme) : bare
         case .tool(let place):
             let tool = tools[place]
             guard named || tool.icon == nil else { return bare }
@@ -288,12 +293,13 @@ public struct ToolStrip: BuiltIn {
             case .names:
                 if over { painter.fill(box, isPressed ? .track : .tint) }
                 let named = strip.showsNames.value
-                // A dash takes the names away and a plus brings them back, in the same spot.
+                // The words take the names away and a plus brings them back, in the same spot.
                 let down = strip.axis == .down
-                draw(named ? .dash : .add, in: box, named: named || !down, over ? .ink : .muted, painter)
                 if named {
-                    let x = box.minX + theme[.space6] + theme[.sizeIcon] + theme[.space3]
+                    let x = box.minX + theme[.space6] + namesIndent(theme)
                     painter.text(namesShown, at: CGPoint(x: x, y: box.midY - line / 2), over ? .ink : .muted)
+                } else {
+                    draw(.add, in: box, named: !down, over ? .ink : .muted, painter)
                 }
                 // A line between the tools and what is no tool: a rule (CONTROLS, "Rule").
                 let edge = CGRect(x: box.minX, y: box.minY, width: down ? box.width : 0, height: down ? 0 : box.height)

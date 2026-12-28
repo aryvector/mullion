@@ -42,7 +42,7 @@ import Testing
             "add", "remove", "layout", "noteMark", "warningMark", "problemMark", "play", "stepBack", "stepForward",
             "stop",
             "record", "lock", "hide", "mute", "folder", "file", "loop", "select", "split", "roll", "slip", "slide",
-            "ripple", "rateStretch", "zoomIn",
+            "ripple", "rateStretch", "zoomIn", "trimStart", "trimEnd",
         ]
         #expect(Icon.Name.allCases.map { "\($0)" } == named)
     }

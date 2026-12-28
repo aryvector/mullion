@@ -454,7 +454,7 @@ extension DemoKeyboard {
         #expect(page.contains { $0.role == "AXStaticText" && $0.name.hasPrefix("A paragraph is set") })
         // Every icon of the set, each with a name here, and four pictures.
         let images = page.filter { $0.role == "AXImage" }
-        #expect(images.count == 35 + 4)
+        #expect(images.count == 37 + 4)
         #expect(images.allSatisfy { !$0.name.isEmpty && $0.box != nil })
         #expect(images.last?.name == "missing file")
         #expect(images.last?.value == "could not be shown")

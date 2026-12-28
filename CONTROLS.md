@@ -221,8 +221,9 @@ window frame ("Title bar", below). What a user must know:
 - **How the set is made:** stroke paths written in Swift on a 14-point grid. No SF Symbols, no picture files, no
   SVG reading.
 - **The set:** fold arrow (open and closed), tick, dash, close, minimise, zoom, search, clear, more, add, remove, layout, note mark,
-  warning mark, problem mark, play, step back, step forward, stop, record, lock, hide, mute, folder, file, loop. An app that needs more draws them
-  with the painter in the same way.
+  warning mark, problem mark, play, step back, step forward, stop, record, lock, hide, mute, folder, file, loop; for the tools of an editor select, split,
+  roll, slip, slide, ripple, rate stretch, zoom in, trim start and trim end. An app that needs more draws them with the painter in
+  the same way.
 - **Spoken:** nothing when it sits beside its name. A name of its own when it stands alone.
 </details>
 
@@ -305,7 +306,8 @@ window frame ("Title bar", below). What a user must know:
 - **Properties:** a list of command ids; `selected` *value*; `names` *value* (shown or hidden); `along`: down or across;
   whether it has the item "hide names", for a second strip over the same values.
 - **Look:** each tool is its icon, its name and its key. The active tool is filled with `color.solid`.
-- **Hide names** is the last item of the strip. With names hidden, the same spot shows them again. Hidden names
+- **Hide names** is the last item of the strip: its words alone, which start where the names of the tools do. With names
+  hidden, the same spot has a plus and shows them again. Hidden names
   stay in each tool's tooltip and in what is spoken.
 - **Keys:** arrow keys move between tools; space or return selects; each tool's own key selects it from anywhere.
 - **Spoken:** "tools, group", then "split, 2 of 3, not selected, C".

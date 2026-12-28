@@ -119,6 +119,10 @@ extension Icon.Name {
                 .ring(6, 6, 3.5), .line([(8.6, 8.6), (11.5, 11.5)]), .line([(4.75, 6), (7.25, 6)]),
                 .line([(6, 4.75), (6, 7.25)]),
             ]
+        // An arrow that goes to an edge.
+        case .trimStart:
+            [.line([(11, 3), (11, 11)]), .line([(2.5, 7), (8.5, 7)]), .line([(6, 4.5), (8.5, 7), (6, 9.5)])]
+        case .trimEnd: Icon.Name.trimStart.strokes.map { $0.turned(in: IconShapes.grid) }
         }
     }
 }

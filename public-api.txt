@@ -186,6 +186,8 @@ Icon.Name.stepBack: case stepBack
 Icon.Name.stepForward: case stepForward
 Icon.Name.stop: case stop
 Icon.Name.tick: case tick
+Icon.Name.trimEnd: case trimEnd
+Icon.Name.trimStart: case trimStart
 Icon.Name.warningMark: case warningMark
 Icon.Name.zoom: case zoom
 Icon.Name.zoomIn: case zoomIn
