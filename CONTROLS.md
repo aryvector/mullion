@@ -667,7 +667,7 @@ True of all three:
 - **Title bar:** `size.head` tall. The fold arrow comes first and never moves.
 - **States:** open, folded (only its title bar; the arrow points along the reading direction), floating, hidden.
 - **Keys:** with focus on the title, space folds and unfolds. "Next panel" and "previous panel" are commands. After a click on
-  the title or the arrow, space and return are the commands' of the panel, until a key brings the keyboard to the title.
+  the title or the arrow, every key is for the commands of the panel, until a key brings the keyboard to the title.
 - **Spoken:** "kinds, 3, group, expanded". The fold arrow: "fold kinds, button".
 - **Cost:** a folded or hidden panel costs no layout, no drawing and no watching.
 </details>
@@ -682,8 +682,8 @@ True of all three:
   the place of the last. The count or the note is cut to the room that is left.
 - **Inside a panel** (`style: .row`) they are a boxed row, as a choice is, without an arrow: the panel around them folds. The
   row stands `space.6` from the edges, so that panel has no `padding` of its own.
-- **Keys:** left and right change the front tab; space folds the stack and opens it, but not after a click, as for a panel's
-  title. **Pointer:** click to bring to front; drag a tab out to unstack.
+- **Keys:** left and right change the front tab; space folds the stack and opens it. After a click they are for the
+  commands of the panel, as with a panel's title. **Pointer:** click to bring to front; drag a tab out to unstack.
 - **Spoken:** "stage, tab, 1 of 2, selected".
 - **As built:** a stack folds as one, and a tab that is brought to its front opens it.
 - **As built:** a panel dropped onto a stack comes to its front. The drop is a new act, not an

@@ -69,8 +69,11 @@ import CoreGraphics
         upAt.map { arrowBox.contains($0) && downAt.map(arrowBox.contains) == true } ?? true
     }
 
-    // After a press of the pointer space and return go on to the panel's commands: who clicks a tab goes on working in it.
-    override func key(_ key: Key) -> Bool { surface?.focusCameByPress != true && super.key(key) }
+    // After a press of the pointer every key goes on to the panel's commands: who clicks a tab goes on working in it.
+    final override func key(_ key: Key) -> Bool { surface?.focusCameByPress != true && barKey(key) }
+
+    /// A key while the keyboard came to the bar by a key.
+    func barKey(_ key: Key) -> Bool { super.key(key) }
 
     /// The room of the arrow at the bar's start: nothing lies over it.
     final var arrowRoom: Double { hasArrow ? max(frame.height, request.wanted.height) : 0 }
@@ -279,13 +282,13 @@ import CoreGraphics
     }
 
     // "Keys: left and right change the front tab."
-    override func key(_ key: Key) -> Bool {
+    override func barKey(_ key: Key) -> Bool {
         switch key {
         // Without an arrow there is nothing for them to fold.
         case .space where !hasArrow, .return where !hasArrow: return false
         case .left: bring(frontPlace - 1, desk)
         case .right: bring(frontPlace + 1, desk)
-        default: return super.key(key)
+        default: return super.barKey(key)
         }
         return true
     }

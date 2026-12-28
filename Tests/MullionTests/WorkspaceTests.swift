@@ -566,8 +566,11 @@ import Testing
         #expect(try find(TextNode.self, in: panel("motion", surface).body) != nil)
         // The panel behind does no work.
         #expect(watched.watcherCount == 0)
-        // The keyboard is on the bar of tabs, and left brings the first to the front again.
+        // The keyboard is on the bar of tabs. After the click left is no key of the bar, and reached by a key it brings the
+        // first to the front again.
         #expect(try surface.focused === panel("motion", surface).bar)
+        #expect(try !surface.keyPressed(.left) && surface.focused === panel("motion", surface).bar)
+        try surface.focus(panel("motion", surface).bar)
         #expect(surface.keyPressed(.left))
         #expect(try surface.focused === panel("stage", surface).bar && watched.watcherCount == 1)
         #expect(surface.keyPressed(.right) && surface.desk?.panels.contains { $0.panel.id == "motion" } == true)
@@ -1287,13 +1290,17 @@ import Testing
         #expect(try !panel("motion", surface).isFolded && now(surface).folded.isEmpty)
     }
 
-    // CONTROLS, "Panel": a click on a title, a tab or the arrow gives the keyboard to the panel: space and return are its
-    // commands' and not the bar's, until the keyboard comes to the bar by a key.
-    @Test(arguments: ["stage", "motion", "kinds"]) func spaceAfterAClickOnABarIsThePanels(id: String) throws {
+    // CONTROLS, "Panel": a click on a title, a tab or the arrow gives the keyboard to the panel: the keys are its commands'
+    // and not the bar's, until the keyboard comes to the bar by a key.
+    @Test(arguments: ["stage", "motion", "kinds"]) func keysAfterAClickOnABarAreThePanels(id: String) throws {
         var played: [String] = []
         let book = CommandBook {
-            ["stage", "motion", "kinds"].map { name in
-                Command("play.\(name)", name: "Play", key: .space, panel: name) { played.append(name) }
+            ["stage", "motion", "kinds"].flatMap { name in
+                [
+                    Command("play.\(name)", name: "Play", key: .space, panel: name) { played.append(name) },
+                    Command("next.\(name)", name: "Next", key: .right, panel: name) { played.append("next \(name)") },
+                    Command("back.\(name)", name: "Back", key: .left, panel: name) { played.append("back \(name)") },
+                ]
             }
         }
         let surface = show(window(), book: book)
@@ -1302,6 +1309,9 @@ import Testing
         let bar = try panel(id, surface).bar
         #expect(surface.focused === bar && surface.keyPressed(.space))
         #expect(try played == [id] && !panel(id, surface).isFolded)
+        #expect(surface.keyPressed(.right) && surface.keyPressed(.left) && surface.focused === bar)
+        #expect(played == [id, "next \(id)", "back \(id)"])
+        played = [id]
         // The arrow folds by the pointer, and the next space still plays.
         let arrow = middle(bar.arrowBox.offsetBy(dx: bar.frame.minX, dy: bar.frame.minY))
         click(surface, at: arrow)
