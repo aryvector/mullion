@@ -69,6 +69,18 @@ import Testing
         return (surface, try #require(find(root)))
     }
 
+    // Other words give the columns other widths, and the table keeps its own.
+    @Test func theTitlesMoveWithTheColumnsWhereTheTableKeepsItsBox() throws {
+        let (surface, table) = try show(ListValue(Self.clips))
+        surface.drawNow()
+        let (frame, before) = (table.head.frame, table.columns.width(of: 1))
+        table.columns.words = [0: { _ in [String(repeating: "n", count: 60)] }, 1: { _ in ["clip"] }]
+        table.resized()
+        surface.drawNow()
+        #expect(table.head.frame == frame && table.columns.width(of: 1) < before)
+        #expect(try #require(surface.stale()).isEmpty)
+    }
+
     private func names(_ surface: Surface, _ table: TableNode) -> [String] {
         surface.layoutSubtreeIfNeeded()
         return table.rows.items.map { String($0.name.prefix { $0 != "," }) }

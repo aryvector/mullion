@@ -16,7 +16,7 @@ import CoreGraphics
     }
 
     /// One column that shows: where it starts, counted from the table's left edge, and how wide it is.
-    struct Box {
+    struct Box: Equatable {
         let column: Int
         let start: Double
         let width: Double

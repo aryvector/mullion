@@ -102,7 +102,10 @@ import Foundation
     }
 
     override func arrange(_ pass: LayoutPass) {
+        let before = columns.boxes
         columns.settle(width: frame.width, left: frame.minX, pass)
+        // The titles move with the columns, also where the heading row keeps its box.
+        if columns.boxes != before { head.changed() }
         let tall = min(head.request.wanted.height, frame.height)
         head.place(in: CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: tall), pass)
         rows.place(
