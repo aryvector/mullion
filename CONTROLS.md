@@ -733,7 +733,8 @@ True of all three:
 
 - Names in a row at the end of the title bar, with a line before each, from the top of the bar to its foot and up to the
   window's edge. The current one is filled with `color.solid` and bold.
-- **Keys:** a command per workspace, and "next workspace". On a trackpad, a sideways swipe on the title bar.
+- **Keys:** a command per workspace, and "next workspace". On a trackpad, a sideways swipe on the title bar, which the app can
+  let the user turn off (`swipes`).
 - A page has no tab. While one shows no tab is marked, and the right key goes to the first.
 - **Spoken:** "design, tab, 2 of 3, selected".
 </details>

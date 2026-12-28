@@ -39,8 +39,13 @@ public struct Workspaces: BuiltIn {
     /// - Parameters:
     ///   - current: the name of the workspace that shows.
     ///   - opens: while it reads false the user can go to no workspace but a page.
-    public init(current: Value<String>? = nil, when opens: Reading<Bool>? = nil, @Parts _ spaces: () -> [any Part]) {
+    ///   - swipes: while it reads false a swipe on the title bar brings no other workspace: for a setting of the app's.
+    public init(
+        current: Value<String>? = nil, when opens: Reading<Bool>? = nil, swipes: Reading<Bool>? = nil,
+        @Parts _ spaces: () -> [any Part]
+    ) {
         desk = Desk(spaces(), current: current, when: opens)
+        desk.swipes = swipes
     }
 
     /// A workspace, or panels stacked as tabs, that stand alone in a window: its one workspace.

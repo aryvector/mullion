@@ -537,5 +537,5 @@ Wish: struct Wish
 Workspace.init(_:key:_:): @MainActor init(_ name: String, key: Key? = nil, @Parts _ parts: () -> [any Part])
 Workspace.init(page:key:_:): @MainActor init(page name: String, key: Key? = nil, @Parts _ parts: () -> [any Part])
 Workspace: @MainActor struct Workspace
-Workspaces.init(current:when:_:): @MainActor init(current: Value<String>? = nil, when opens: Reading<Bool>? = nil, @Parts _ spaces: () -> [any Part])
+Workspaces.init(current:when:swipes:_:): @MainActor init(current: Value<String>? = nil, when opens: Reading<Bool>? = nil, swipes: Reading<Bool>? = nil, @Parts _ spaces: () -> [any Part])
 Workspaces: @MainActor struct Workspaces

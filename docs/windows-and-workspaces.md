@@ -156,7 +156,8 @@ window that opens meanwhile does not go back to the workspace that showed last. 
 
 The workspace tabs stand at the end of the title bar, the current one bold and filled with `color.solid`. The user switches
 with a click, with left and right while the tabs have the keyboard, with the command of each workspace, with "next workspace"
-(`view.nextWorkspace`), or with a sideways swipe on the title bar with the trackpad.
+(`view.nextWorkspace`), or with a sideways swipe on the title bar with the trackpad. Give `Workspaces` a `swipes:` reading for a
+setting that turns the swipe off.
 
 A screen reader says "review, tab, 2 of 2, selected".
 

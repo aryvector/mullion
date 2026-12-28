@@ -66,6 +66,8 @@ import CoreGraphics
     private var following: Watch?
     /// While it reads false the user changes neither the workspace nor its panels.
     let opens: Reading<Bool>?
+    /// False while the title bar's swipe is turned off.
+    var swipes: Reading<Bool>?
     weak var node: DeskNode?
     /// The layout button of the window's title bar.
     weak var button: LayoutButtonNode?

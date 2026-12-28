@@ -1309,13 +1309,13 @@ struct Worked: CustomPart {
     // CONTROLS, "Workspace tabs": "On a trackpad, a sideways swipe on the title bar." SPEC 8: "A sideways swipe on
     // the title bar brings the next workspace".
     @Test func aSwipeOnTheTitleBarBringsTheNextWorkspace() throws {
-        let current = Value("edit")
+        let (current, swipes) = (Value("edit"), Value(true))
         let surface = Surface(look: look, size: CGSize(width: 800, height: 500))
         surface.commands = CommandBook { [] }
         surface.adopt(
             Chrome.node(
                 for: Window("app") {
-                    Workspaces(current: current) {
+                    Workspaces(current: current, swipes: swipes) {
                         Workspace("edit") { Panel("stage") { Text("the stage") } }
                         Workspace("design") { Panel("canvas") { Text("drawing") } }
                         Workspace("sound") { Panel("mixer") { Text("levels") } }
@@ -1333,6 +1333,10 @@ struct Worked: CustomPart {
         #expect(current.value == "sound")
         // On the content a swipe is the content's.
         #expect(!surface.gesture(.swipe(.left), at: CGPoint(x: 300, y: 300)))
+        #expect(current.value == "sound")
+        // The user can turn it off.
+        swipes.value = false
+        #expect(!surface.gesture(.swipe(.left), at: bar))
         #expect(current.value == "sound")
     }
 

@@ -242,7 +242,9 @@ public struct Rule: BuiltIn {
     // CONTROLS, "Workspace tabs": "On a trackpad, a sideways swipe on the title bar." A swipe to the left
     // brings the next workspace in, as it brings the next page in elsewhere on a Mac.
     override func gesture(_ gesture: Gesture, at point: CGPoint) -> Bool {
-        guard movesWindow, case .swipe(let way) = gesture, [.left, .right].contains(way), let desk = surface?.desk?.desk
+        guard movesWindow, case .swipe(let way) = gesture, [.left, .right].contains(way),
+            let desk = surface?.desk?.desk,
+            desk.swipes?.value != false
         else { return false }
         return desk.showNext(back: way == .right)
     }
