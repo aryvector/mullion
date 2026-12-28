@@ -171,10 +171,13 @@ extension Message.Kind {
 
     private func size(_ part: Node?) -> CGSize { part?.request.wanted ?? .zero }
 
-    /// The words as a message this wide breaks them, and the room under them for the next step and the button that
-    /// dismisses. These stand at the end of the words where that costs them no line. Where the two have no room beside
-    /// each other either, the button stays at the end.
-    private func laid(_ width: Double, _ theme: Theme) -> (lines: ProblemLines, under: Double, closes: Bool) {
+    /// The words as a message broke them, and the room under them for the next step and the button that dismisses.
+    private typealias Laid = (lines: ProblemLines, under: Double, closes: Bool)
+
+    /// How a message this wide is laid out: with the next step and the button that dismisses at the end of the words, or
+    /// under them where that is less tall or the words have no room beside them. Where the two have no room beside each
+    /// other either, the button stays at the end.
+    private func laid(_ width: Double, _ theme: Theme) -> Laid {
         let (step, closer) = (size(step), size(closer))
         func words(besides tail: Double) -> ProblemLines {
             var words = lines
@@ -183,12 +186,21 @@ extension Message.Kind {
         }
         let whole = words(besides: 0)
         let ends = step.width + closer.width + (step.width > 0 && closer.width > 0 ? theme[.space3] : 0)
-        let beside = words(besides: ends)
-        guard beside.rows.count > whole.rows.count else { return (beside, 0, false) }
-        if lines.start(theme) + ends + theme[.space4] <= width {
-            return (whole, max(step.height, closer.height), closer.width > 0)
-        }
-        return (words(besides: closer.width), step.height, false)
+        let beside: Laid = (words(besides: ends), 0, false)
+        guard beside.lines.rows.count > whole.rows.count else { return beside }
+        let below: Laid =
+            lines.start(theme) + ends + theme[.space4] <= width
+            ? (whole, max(step.height, closer.height), closer.width > 0)
+            : (words(besides: closer.width), step.height, false)
+        // Beside them no word is cut in two that is whole across the message.
+        func parted(_ lines: ProblemLines) -> [Substring] { lines.rows.flatMap { $0.split(separator: " ") } }
+        let hasRoom = parted(beside.lines) == parted(whole)
+        return hasRoom && tall(beside, theme) <= tall(below, theme) ? beside : below
+    }
+
+    private func tall(_ laid: Laid, _ theme: Theme) -> Double {
+        let ends = max(laid.under > 0 ? 0 : size(step).height, laid.closes ? 0 : size(closer).height)
+        return max(laid.lines.height(theme), ends + 2 * theme[.space2]) + laid.under
     }
 
     override func ask(_ pass: LayoutPass) -> Request {
@@ -202,11 +214,7 @@ extension Message.Kind {
             ControlNode.targetsWide * theme[.sizeTarget] + (closer.width > 0 ? closer.width + theme[.space4] : 0),
             step.width > 0 ? lines.start(theme) + step.width + theme[.space4] : 0)
         // Measured on a copy: the lines that are drawn are those of the width the part is given.
-        let measured = laid(pass.placed(offered.isFinite ? max(offered, least) : least), theme)
-        let tall = max(
-            measured.lines.height(theme) + measured.under,
-            max(measured.under > 0 ? 0 : step.height, measured.closes ? 0 : closer.height) + 2 * theme[.space2]
-                + measured.under)
+        let tall = tall(laid(pass.placed(offered.isFinite ? max(offered, least) : least), theme), theme)
         return Request(least: CGSize(width: least, height: tall), wanted: CGSize(width: least, height: tall))
     }
 

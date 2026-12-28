@@ -760,8 +760,8 @@ There is no toast (`SPEC.md` section 14).
 - **Properties:** `kind`: `.note`, `.warning`, `.problem`; the text; one next step (a link or a button); whether it
   can be dismissed.
 - **Look:** an outline in `color.line`, `color.warn` or `color.bad`; a mark and the kind as a word in bold; the
-  text; the next step at its end. Where the text would need one more line beside it, the next step stands under the text, and
-  the button that dismisses with it.
+  text; the next step at its end. Where the text needs more lines beside it, the lower of the two ways is taken: at the end,
+  or under the text with the button that dismisses. A next step that has no room beside the text is always under it.
 - **It stays** until its cause is gone or the user dismisses it. It never disappears on a timer.
 - **Spoken:** "problem: export stopped, the disk is full. Free up space, link." Announced when it appears.
 </details>

@@ -88,7 +88,7 @@ import os
             "the mark's middle is at \(middle), the button's at \(dismiss.frame.midY)")
     }
 
-    // "The next step at its end. Where the text would need one more line beside it, it stands under the text."
+    // "The next step at its end. Where the text needs more lines beside it, the lower of the two ways is taken."
     @Test(arguments: [false, true]) func theNextStepGoesUnderTheTextWhereBothDoNotFit(dismissible: Bool) throws {
         let said = "1 file is missing from Movies, 3 clips wait for it."
         func shown(_ width: Double) throws -> (message: MessageNode, link: LinkNode, close: ButtonNode?) {
@@ -104,7 +104,12 @@ import os
         let line = look.theme.lineHeight()
         let wide = try shown(900)
         #expect(wide.link.frame.midX > 700 && abs(wide.link.frame.midY - wide.message.frame.midY) <= 0.5)
-        for width in [220.0, 260, 320] {
+        // At 320 a third line beside the link alone is lower than two lines with the link under them.
+        if !dismissible {
+            let (message, link, _) = try shown(320)
+            #expect(Double(message.frame.height) == 3 * line + 2 * look.theme[.space3] && link.frame.minX > 160)
+        }
+        for width in dismissible ? [220.0, 260, 320] : [220, 260] {
             let (message, link, close) = try shown(width)
             #expect(link.frame.width == link.request.wanted.width, "the link is whole at \(width)")
             #expect(message.frame.contains(link.frame) && link.frame.minX < 80)
@@ -113,6 +118,43 @@ import os
                 #expect(close.frame.maxX > width - 20 && !close.frame.intersects(link.frame))
             }
         }
+    }
+
+    // "Where the text needs more lines beside it, the lower of the two ways is taken: at the end, or under the text."
+    @Test func theNextStepStaysAtTheEndWhereOneMoreLineIsLowerThanARowOfButtons() throws {
+        func shown(_ width: Double) throws -> (message: MessageNode, buttons: [ButtonNode]) {
+            let surface = Surface(look: look, size: CGSize(width: width, height: 400))
+            surface.adopt(
+                Column {
+                    Message(.note, "Keep the crop as it is now?") {
+                        Button(icon: .add, name: "Keep") {}
+                        Button(icon: .close, name: "Leave") {}
+                    }
+                }.build())
+            surface.layoutSubtreeIfNeeded()
+            func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+            let message = try #require(find(MessageNode.self, in: surface.root))
+            return (message, all(message).compactMap { $0 as? ButtonNode })
+        }
+        let (line, theme) = (look.theme.lineHeight(), look.theme)
+        var ways: Set<String> = []
+        for width in stride(from: 150.0, through: 500, by: 10) {
+            let (message, buttons) = try shown(width)
+            let isUnder = buttons.allSatisfy { $0.frame.minX < width / 2 }
+            ways.insert(isUnder ? "under" : "beside")
+            // Whichever way it is, a row of the buttons under one line less is no lower.
+            let height = Double(message.frame.height)
+            let lines = ((height - 2 * theme[.space3] - (isUnder ? theme[.sizeTarget] : 0)) / line).rounded()
+            if !isUnder, lines > 1 {
+                #expect(height <= (lines - 1) * line + 2 * theme[.space3] + theme[.sizeTarget], "at \(width)")
+            }
+            #expect(buttons.allSatisfy { message.frame.contains($0.frame) }, "at \(width)")
+        }
+        #expect(ways == ["under", "beside"])
+        // 237 points, as in a viewer: two lines with the buttons at their end.
+        let (message, buttons) = try shown(237)
+        #expect(Double(message.frame.height) == 2 * line + 2 * theme[.space3])
+        #expect(buttons.allSatisfy { $0.frame.minX > 150 })
     }
 
     // "Given a value, it follows it: while the value is empty the message is not there and takes no room", nor a gap.
