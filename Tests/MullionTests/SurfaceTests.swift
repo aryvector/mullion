@@ -308,6 +308,37 @@ import Testing
         return window
     }
 
+    // The window asks what its content needs at the smallest width it may have, and then at its own: the second is what
+    // the layout found, so the tree is not measured for it.
+    @Test func whatTheLayoutFoundForItsOwnWidthIsNotMeasuredAgain() {
+        final class Wrapping: Node {
+            var (asked, area) = (0, 40_000.0)
+            override func ask(_ pass: LayoutPass) -> Request {
+                asked += 1
+                pass.turnsOnRoom = true
+                let size = CGSize(width: 100, height: area / pass.room)
+                return Request(least: size, wanted: size)
+            }
+        }
+        let (surface, root) = (Surface(look: look, size: CGSize(width: 200, height: 300)), Wrapping())
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        #expect(root.asked == 1 && surface.request(room: 200).least.height == 200 && root.asked == 1)
+        #expect(surface.request(room: 100).least.height == 400 && root.asked == 2)
+        #expect(surface.request(room: 200).least.height == 200 && root.asked == 2)
+        // What it kept for the other width is not what is shown.
+        surface.layoutSubtreeIfNeeded()
+        #expect(root.asked == 3)
+        // The content is another: nothing that was found holds.
+        root.area = 20_000
+        surface.layoutIsStale()
+        #expect(surface.request(room: 200).least.height == 100 && root.asked == 4)
+        #expect(surface.request(room: 100).least.height == 200 && surface.request(room: 200).least.height == 100)
+        #expect(root.asked == 6)
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.request(room: 200).least.height == 100 && root.asked == 7)
+    }
+
     // SPEC 15: "One redraw per frame at most, and only of the areas that changed." The ground an area left
     // is such an area. A scrolled area that is pulled back, as its content got shorter, in the same layout
     // that moved it: the place it left shows the ground, not the pixels of before.

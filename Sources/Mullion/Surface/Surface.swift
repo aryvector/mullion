@@ -17,8 +17,10 @@ import AppKit
     /// opened or closed, so that the window can hold its smallest size to what its content needs.
     var requestChanged: ((Request) -> Void)?
     private var lastRequest: Request?
-    /// What the tree asked for at the last layout that measured it, and whether a part of it turned on the width.
-    private var laidFor: (request: Request, turnsOnRoom: Bool)?
+    /// What the tree asked for at the last layout that measured it, in which width, and whether a part turned on that.
+    private var laidFor: (request: Request, room: Double, turnsOnRoom: Bool)?
+    /// True while the layout is stale only because `request(room:)` asked for another width: what the last one found holds.
+    private var wasOnlyAsked = false
     /// Whether command search was open at the last layout.
     private var wasSearching = false
     /// The theme the tree was last laid out in.
@@ -285,14 +287,18 @@ import AppKit
         let pass = LayoutPass(theme: look.theme, scale: scale, mirrored: mirrored, view: bounds)
         pass.room = room
         let request: Request
-        if !isStale, let laidFor, !laidFor.turnsOnRoom {
-            // Nothing in it is another size in another width.
+        if !isStale || wasOnlyAsked, let laidFor, !laidFor.turnsOnRoom || laidFor.room == room {
+            // It is this width, or nothing is another size in another one.
             request = laidFor.request
         } else {
             request = root.measure(pass)
             // The parts keep what they worked out for this width, as the lines of a text that wraps: those on show are
             // laid out again for theirs.
-            if laidOut != .zero { layoutIsStale() }
+            if laidOut != .zero {
+                let holds = !isStale || wasOnlyAsked
+                layoutIsStale()
+                wasOnlyAsked = holds
+            }
         }
         guard holds else { return request }
         _ = (overlay as? CommandSearchNode)?.measure(pass)
@@ -303,7 +309,7 @@ import AppKit
 
     /// "The tree needs other boxes": it is laid out once, before the next frame is drawn.
     func layoutIsStale() {
-        isStale = true
+        (isStale, wasOnlyAsked) = (true, false)
         needsLayout = true
     }
 
@@ -405,7 +411,7 @@ import AppKit
 
     private func layOut() {
         let measures = isStale || laidOut != bounds.size
-        (isStale, placesStale) = (false, false)
+        (isStale, wasOnlyAsked, placesStale) = (false, false, false)
         // The parts were asked what they show: what is said of them is asked again with it.
         if measures { toldStale = true }
         laidOut = bounds.size
@@ -419,7 +425,7 @@ import AppKit
             pass.measures = measures
             if measures {
                 request = root.measure(pass)
-                laidFor = (request, pass.turnsOnRoom)
+                laidFor = (request, bounds.width, pass.turnsOnRoom)
             }
             root.place(in: bounds, pass)
             placeOverlay(pass)
