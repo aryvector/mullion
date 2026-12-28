@@ -41,7 +41,7 @@ public enum ThemeChoice: Equatable, Sendable {
 @MainActor package final class Look {
     package private(set) var tokens: TokenSet
     /// The faces made so far, shared by everything this look dresses.
-    let fonts = FontBook()
+    let fonts: FontBook
     /// A text of the app as it is spoken: looked up in the app's table, in the case it was written in.
     func written(_ text: String) -> String { words.localizedString(forKey: text, value: text, table: nil) }
 
@@ -70,7 +70,7 @@ public enum ThemeChoice: Equatable, Sendable {
     /// Where the app's strings table is (spec section 10).
     package var words = Bundle.main
     package private(set) var choice = ThemeChoice.followSystem()
-    package private(set) var theme: Theme
+    package private(set) var theme: Theme { didSet { fonts.isMedium = theme.scheme == .dark } }
     /// The app's own "more contrast" setting. The system's setting counts as well.
     package private(set) var ownContrast = false
     /// True while the system's "reduce motion" is on: nothing moves by itself (spec section 13). A change is told like a
@@ -141,6 +141,7 @@ public enum ThemeChoice: Equatable, Sendable {
         } else {
             return nil
         }
+        fonts = FontBook(isMedium: theme.scheme == .dark)
     }
 
     private static func resolve(_ choice: ThemeChoice, _ tokens: TokenSet, dark: Bool, contrast: Bool) -> Theme? {

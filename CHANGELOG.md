@@ -36,6 +36,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   comes back to its old place is drawn.
 - Fixed: the focus ring of a part beside a scrolled area, such as the line between two areas, is whole.
 - New: the test driver's `stale` compares the screen with the window drawn anew, and `shot` shows what is on the screen.
+- Changed: plain text in JetBrains Mono is drawn in the medium weight in dark themes, so it reads as strong there as in light ones.
 - Changed: "hide names" of a tool strip is its words alone, without a dash before them.
 - New: `resets(_:)` on `NumberField` and `TextField`: a double click on the field's name puts back its default.
 - New: `ToolStrip(hasNamesItem:)`: a second strip over the same `selected` and `showsNames` leaves out "hide names".

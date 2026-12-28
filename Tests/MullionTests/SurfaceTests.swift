@@ -162,20 +162,23 @@ import Testing
     @Test func textIsDrawnInTheBundledFace() throws {
         #expect(FontBook.bundled.count == 4)
         let font = look.fonts.line("m", family: look.theme[.fontMono], size: look.theme[.textBody], bold: false).font
-        #expect((CTFontCopyPostScriptName(font) as String) == "JetBrainsMono-Regular")
+        #expect((CTFontCopyPostScriptName(font) as String) == "JetBrainsMono-Medium")
         let bold = look.fonts.line("m", family: look.theme[.fontMono], size: look.theme[.textBody], bold: true).font
         #expect((CTFontCopyPostScriptName(bold) as String) == "JetBrainsMono-Bold")
         // A theme may write the name in small letters. No file is bold and slanted: the slanted one is taken.
         for (bold, italic) in [(false, false), (true, false), (false, true), (true, true)] {
             let face = look.fonts.face(family: "jetbrains mono", size: 11, bold: bold, italic: italic, evenDigits: true)
             #expect(CTFontCopyAttribute(face, kCTFontURLAttribute) == nil)
-            let name = italic ? "Italic" : bold ? "Bold" : "Regular"
+            let name = italic ? "Italic" : bold ? "Bold" : "Medium"
             #expect((CTFontCopyPostScriptName(face) as String) == "JetBrainsMono-\(name)")
             // Whichever file the folder gives first: medium is neither bold nor slanted, as regular.
             for faces in [FontBook.bundled, FontBook.bundled.reversed()] {
-                let one = FontBook.nearest(in: faces, "JetBrains Mono", bold: bold, italic: italic)
-                let found = one.flatMap { CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) } as? String
-                #expect(found == "JetBrainsMono-\(name)")
+                for (medium, plain) in [(false, "Regular"), (true, "Medium")] {
+                    let one = FontBook.nearest(
+                        in: faces, "JetBrains Mono", bold: bold, italic: italic, medium: medium)
+                    let found = one.flatMap { CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) } as? String
+                    #expect(found == "JetBrainsMono-\(name == "Medium" ? plain : name)")
+                }
             }
         }
 
@@ -189,6 +192,28 @@ import Testing
         #expect(!inked.isEmpty, "no pixel of the text is in the ink colour")
         // Text stands the right way up: its inked pixels are in the line box at the top, not mirrored below.
         #expect(inked.allSatisfy { $0 / picture.width < Int(surface.look.theme[.textBody] * 2 * Painter.pictureScale) })
+    }
+
+    // SPEC 10: "a theme with the scheme `dark` sets plain JetBrains Mono in its medium weight, and one with the scheme
+    // `light` in its regular one. Every letter is as wide in both." A paragraph, and a family of the app's own, have the weight they have. Nothing moves with a change of theme.
+    @Test(arguments: [
+        ("dark", "Medium"), ("dark-contrast", "Medium"), ("light", "Regular"), ("light-contrast", "Regular"),
+    ])
+    func plainTextHasTheWeightOfItsTheme(theme: String, weight: String) throws {
+        let other = theme.hasPrefix("dark") ? "light" : "dark"
+        #expect(look.choose(.pinned(other)))
+        func name(_ font: CTFont) -> String { CTFontCopyPostScriptName(font) as String }
+        func plain(_ family: String, bold: Bool = false) -> (line: CTLine, font: CTFont) {
+            look.fonts.line("00:12 The gate", family: family, size: 11, bold: bold)
+        }
+        let before = CTLineGetTypographicBounds(plain("JetBrains Mono").line, nil, nil, nil)
+        #expect(look.choose(.pinned(theme)))
+        #expect(name(plain("JetBrains Mono").font) == "JetBrainsMono-\(weight)")
+        #expect(CTLineGetTypographicBounds(plain("JetBrains Mono").line, nil, nil, nil) == before)
+        #expect(name(plain("JetBrains Mono", bold: true).font) == "JetBrainsMono-Bold")
+        #expect(name(plain("Georgia").font) == "Georgia" && name(plain("Menlo").font) == "Menlo-Regular")
+        #expect(name(look.theme.font()) == "JetBrainsMono-\(weight)")
+        #expect(name(look.theme.font(.textProse, face: .prose)) == "Georgia")
     }
 
     // SPEC 15: text is laid out once and kept; a shelf has a limit and gives up its oldest.

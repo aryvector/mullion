@@ -250,6 +250,8 @@ told which colours fail.
 - Text the user typed is never changed or translated.
 - Controls and data use JetBrains Mono, which comes with Mullion. Longer text to read uses Georgia, which comes with macOS. A
   theme can name other fonts that are on the Mac.
+- Light letters on a dark ground look thinner than dark letters on a light one. So a theme with the scheme `dark` sets plain
+  JetBrains Mono in its medium weight, and one with the scheme `light` in its regular one. Every letter is as wide in both.
 - Text that does not fit is cut with "…". The tooltip and the screen reader give all of it.
 - Users can choose one of four text sizes, and the controls grow with the text.
 

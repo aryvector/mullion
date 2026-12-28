@@ -161,7 +161,8 @@ extension Theme {
     @MainActor public func font(
         _ size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false
     ) -> NSFont {
-        FontBook().face(family: self[face.family], size: self[size], bold: bold, evenDigits: face.isData) as NSFont
+        FontBook(isMedium: scheme == .dark).face(
+            family: self[face.family], size: self[size], bold: bold, evenDigits: face.isData) as NSFont
     }
 
     /// How wide the painter will draw a text, for a part of the app's own that is as wide as its words

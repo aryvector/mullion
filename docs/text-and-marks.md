@@ -42,6 +42,9 @@ written, and escape lets go. The user cannot select a part of it.
 
 The digits of the mono face have one width, so a counter does not jitter as it changes.
 
+In a dark theme plain JetBrains Mono is drawn in its medium weight, in a light theme in its regular one, because light letters on
+a dark ground look thinner. Every letter is as wide in both, so nothing moves with the theme.
+
 ## Heading
 
 ```swift

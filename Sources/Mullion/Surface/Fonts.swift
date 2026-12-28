@@ -23,6 +23,8 @@ import Foundation
         var italic = false
         /// Digits of one width, where the face can: for data, not for a paragraph (spec section 10).
         var evenDigits: Bool
+        /// Plain letters in the medium weight, where the family that ships inside Mullion has one.
+        var medium = false
     }
 
     private struct Line: Hashable {
@@ -48,6 +50,13 @@ import Foundation
             }
         }
     }
+
+    /// True for light letters on a dark ground: plain text is set in the medium weight. The system draws them thinner than
+    /// dark letters on a light ground. Measured at 11 points against the design's pictures: light letters have 85 % of
+    /// their ink in regular and 93 % in medium, dark ones 102 % and 111 %. Every letter of the two is as wide.
+    var isMedium: Bool
+
+    init(isMedium: Bool = false) { self.isMedium = isMedium }
 
     private var faces = Shelf<Face, CTFont>(most: FontBook.mostFaces)
     private var lines = Shelf<Line, CTLine>(most: FontBook.mostLines)
@@ -80,7 +89,9 @@ import Foundation
         _ text: String, family: String, size: Double, bold: Bool, italic: Bool = false, evenDigits: Bool = true,
         kept: Bool = true
     ) -> (line: CTLine, font: CTFont) {
-        let face = Face(family: family, size: size, bold: bold, italic: italic, evenDigits: evenDigits)
+        let face = Face(
+            family: family, size: size, bold: bold, italic: italic, evenDigits: evenDigits,
+            medium: isMedium && !bold && !italic)
         let font = font(face)
         let key = Line(text: text, face: face)
         if let line = lines.kept[key] { return (line, font) }
@@ -91,7 +102,10 @@ import Foundation
 
     /// The face alone, for a text that is laid out elsewhere: on the thread that draws a block.
     func face(family: String, size: Double, bold: Bool, italic: Bool = false, evenDigits: Bool) -> CTFont {
-        font(Face(family: family, size: size, bold: bold, italic: italic, evenDigits: evenDigits))
+        font(
+            Face(
+                family: family, size: size, bold: bold, italic: italic, evenDigits: evenDigits,
+                medium: isMedium && !bold && !italic))
     }
 
     /// How wide that text is drawn, in whole points.
@@ -161,21 +175,24 @@ import Foundation
         let family = Self.found[face.family] ?? Self.find(face.family)
         if Self.found[face.family] == nil, Self.found.count >= Self.mostFamilies { Self.found = [:] }
         Self.found[face.family] = family
-        let font = CTFontCreateCopyWithAttributes(
-            family[(face.bold ? 1 : 0) + (face.italic ? 2 : 0) + (face.evenDigits ? 4 : 0)], face.size, nil, nil)
+        let place =
+            face.medium
+            ? (face.evenDigits ? 9 : 8) : (face.bold ? 1 : 0) + (face.italic ? 2 : 0) + (face.evenDigits ? 4 : 0)
+        let font = CTFontCreateCopyWithAttributes(family[place], face.size, nil, nil)
         faces.keep(font, for: face)
         return font
     }
 
     /// Each family that was asked for: its faces, plain and bold, upright and slanted, without and with digits of
-    /// one width. One list for all books, since each block has a book of its own.
+    /// one width, and then the medium one without and with them. One list for all books, since each block has a book of
+    /// its own.
     private static var found: [String: [CTFont]] = [:]
 
     /// The one of these faces nearest to what is asked for, nil in another family. None is bold and slanted: the slanted one
-    /// stands in, since the slant is a sign of its own. Of two that fit, regular and medium, it is the lighter,
-    /// whichever file was read first.
+    /// stands in, since the slant is a sign of its own. Of two that fit, regular and medium, it is the lighter
+    /// unless `medium`, whichever file was read first.
     static func nearest(
-        in faces: [CTFontDescriptor], _ family: String, bold: Bool, italic: Bool
+        in faces: [CTFontDescriptor], _ family: String, bold: Bool, italic: Bool, medium: Bool = false
     ) -> CTFontDescriptor? {
         faces.filter {
             let own = CTFontDescriptorCopyAttribute($0, kCTFontFamilyNameAttribute) as? String
@@ -184,7 +201,8 @@ import Foundation
             let traits = CTFontDescriptorCopyAttribute(face, kCTFontTraitsAttribute) as? [CFString: Any]
             let has = CTFontSymbolicTraits(rawValue: traits?[kCTFontSymbolicTrait] as? UInt32 ?? 0)
             let off = (has.contains(.traitItalic) == italic ? 0 : 2) + (has.contains(.traitBold) == bold ? 0 : 1)
-            return (face, off, traits?[kCTFontWeightTrait] as? Double ?? 0)
+            let weight = traits?[kCTFontWeightTrait] as? Double ?? 0
+            return (face, off, medium ? -weight : weight)
         }.min { ($0.1, $0.2) < ($1.1, $1.2) }?.0
     }
 
@@ -194,23 +212,30 @@ import Foundation
         // Digits of one width, so a number does not jitter as it changes (spec section 10). Measured: the
         // system's Georgia has no such feature, and a paragraph reads better with the digits of its face.
         let oneWidth: [CFString: Any] = [kCTFontOpenTypeFeatureTag: "tnum", kCTFontOpenTypeFeatureValue: 1]
-        return [false, true].flatMap { evenDigits in
+        func face(_ found: CTFontDescriptor, _ evenDigits: Bool) -> CTFont {
+            let digits = [kCTFontFeatureSettingsAttribute: evenDigits ? [oneWidth] : []] as CFDictionary
+            // Only a face that is on the Mac: the system may otherwise fetch one by the name a theme gives.
+            return CTFontCreateWithFontDescriptorAndOptions(
+                CTFontDescriptorCreateCopyWithAttributes(found, digits), 0, nil,
+                [.preventAutoDownload, .preventAutoActivation])
+        }
+        let faces = [false, true].flatMap { evenDigits in
             [0, CTFontSymbolicTraits.traitItalic.rawValue].flatMap { slant in
                 [0, CTFontSymbolicTraits.traitBold.rawValue].map { weight in
-                    let digits = [kCTFontFeatureSettingsAttribute: evenDigits ? [oneWidth] : []] as CFDictionary
-                    let found =
+                    face(
                         nearest(in: bundled, family, bold: weight != 0, italic: slant != 0)
-                        ?? CTFontDescriptorCreateWithAttributes(
-                            [
-                                kCTFontFamilyNameAttribute: family,
-                                kCTFontTraitsAttribute: [kCTFontSymbolicTrait: weight | slant],
-                            ] as CFDictionary)
-                    // Only a face that is on the Mac: the system may otherwise fetch one by the name a theme gives.
-                    return CTFontCreateWithFontDescriptorAndOptions(
-                        CTFontDescriptorCreateCopyWithAttributes(found, digits), 0, nil,
-                        [.preventAutoDownload, .preventAutoActivation])
+                            ?? CTFontDescriptorCreateWithAttributes(
+                                [
+                                    kCTFontFamilyNameAttribute: family,
+                                    kCTFontTraitsAttribute: [kCTFontSymbolicTrait: weight | slant],
+                                ] as CFDictionary), evenDigits)
                 }
             }
         }
+        // A family of the app's own is drawn in the weight it has.
+        guard let medium = nearest(in: bundled, family, bold: false, italic: false, medium: true) else {
+            return faces + [faces[0], faces[4]]
+        }
+        return faces + [face(medium, false), face(medium, true)]
     }
 }
