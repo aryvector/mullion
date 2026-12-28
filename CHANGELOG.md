@@ -26,6 +26,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Button(command:running:stop:)`: a command's button that becomes "stop" while the command's work runs.
 - New: `Switch(command:)`: a switch with the name, the state, the key and the hint of a command that toggles.
 - New: `spoken(_:)` on `TextField` and `NumberField`: a screen reader hears this name in place of a short label.
+- New: eight icons for the tools of an editor: `select`, `split`, `roll`, `slip`, `slide`, `ripple`, `rateStretch` and `zoomIn`.
+- New: `ToolStrip(hasNamesItem:)`: a second strip over the same `selected` and `showsNames` leaves out "hide names".
 - Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
 - New: the shortcuts editor counts the commands, those with a key and those the user changed, lists only the changed ones
   with "Show changed", and copies the set in use with "Duplicate".

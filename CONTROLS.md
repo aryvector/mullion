@@ -171,7 +171,7 @@ window frame ("Title bar", below). What a user must know:
   A menu beside its part, as a colour field's, lies over a piece of the ring; the rest of the ring stays.
 - **Gaps and padding** are steps of the space scale; another number stops a debug build.
 - **Icons.** Zoom is two corners that point apart, record a ring with a small ring in it, hide an eye with a
-  pupil under a slash.
+  pupil under a slash. Slip is an arrow both ways inside a box, slide one that leaves it, rate stretch one between two lines.
 
 ## Text and marks
 
@@ -302,7 +302,8 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Tool strip</b></summary>
 
 - **Use it for** a set of tools of which one is active: select, split, slip.
-- **Properties:** a list of command ids; `selected` *value*; `names` *value* (shown or hidden); `along`: down or across.
+- **Properties:** a list of command ids; `selected` *value*; `names` *value* (shown or hidden); `along`: down or across;
+  whether it has the item "hide names", for a second strip over the same values.
 - **Look:** each tool is its icon, its name and its key. The active tool is filled with `color.solid`.
 - **Hide names** is the last item of the strip. With names hidden, the same spot shows them again. Hidden names
   stay in each tool's tooltip and in what is spoken.

@@ -41,7 +41,8 @@ import Testing
             "foldArrow", "foldArrowClosed", "tick", "dash", "close", "minimise", "zoom", "search", "clear", "more",
             "add", "remove", "layout", "noteMark", "warningMark", "problemMark", "play", "stepBack", "stepForward",
             "stop",
-            "record", "lock", "hide", "mute", "folder", "file", "loop",
+            "record", "lock", "hide", "mute", "folder", "file", "loop", "select", "split", "roll", "slip", "slide",
+            "ripple", "rateStretch", "zoomIn",
         ]
         #expect(Icon.Name.allCases.map { "\($0)" } == named)
     }

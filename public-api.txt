@@ -168,15 +168,23 @@ Icon.Name.mute: case mute
 Icon.Name.noteMark: case noteMark
 Icon.Name.play: case play
 Icon.Name.problemMark: case problemMark
+Icon.Name.rateStretch: case rateStretch
 Icon.Name.record: case record
 Icon.Name.remove: case remove
+Icon.Name.ripple: case ripple
+Icon.Name.roll: case roll
 Icon.Name.search: case search
+Icon.Name.select: case select
+Icon.Name.slide: case slide
+Icon.Name.slip: case slip
+Icon.Name.split: case split
 Icon.Name.stepBack: case stepBack
 Icon.Name.stepForward: case stepForward
 Icon.Name.stop: case stop
 Icon.Name.tick: case tick
 Icon.Name.warningMark: case warningMark
 Icon.Name.zoom: case zoom
+Icon.Name.zoomIn: case zoomIn
 Icon.Name: enum Name
 Icon.init(_:rank:name:): @MainActor init(_ icon: Icon.Name, rank: Rank = .ink, name: String? = nil)
 Icon: @MainActor struct Icon
@@ -508,7 +516,7 @@ TokenSet.notes: var notes: [TokenProblem] { get }
 TokenSet.theme(_:moreContrast:): func theme(_ name: String, moreContrast: Bool = false) -> Theme?
 TokenSet.themeNames: var themeNames: [String] { get }
 TokenSet: struct TokenSet
-ToolStrip.init(_:selected:showsNames:_:): @MainActor init(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, _ axis: Axis = .down)
+ToolStrip.init(_:selected:showsNames:hasNamesItem:_:): @MainActor init(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, hasNamesItem: Bool = true, _ axis: Axis = .down)
 ToolStrip: @MainActor struct ToolStrip
 Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<Set<T>>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable ([T], Int, T?) -> Void)? = nil, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<T?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable ([T], Int, T?) -> Void)? = nil, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })

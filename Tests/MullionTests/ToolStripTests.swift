@@ -131,6 +131,36 @@ import Testing
         #expect(surface.counts.layouts == layouts + 1)
     }
 
+    // Tools in two groups are two strips over the same values, and the item that hides the names is there once.
+    @Test func aSecondStripLeavesOutTheItemThatHidesTheNames() throws {
+        let (tool, names) = (Value("tool.select"), Value(true))
+        let surface = show(three { _ in }) {
+            ToolStrip(["tool.select", "tool.split"], selected: tool, showsNames: names, hasNamesItem: false)
+        }
+        let strip = try strip(in: surface)
+        #expect(strip.items.map(\.name) == ["select", "split"])
+        surface.keyPressed(.tab)
+        surface.keyPressed(.down)
+        surface.keyPressed(.down)
+        #expect(surface.keyPressed(.space) && tool.value == "tool.split" && names.value, "it ends on its last tool")
+        let wide = strip.frame.width
+        names.value = false
+        surface.layoutSubtreeIfNeeded()
+        #expect(strip.frame.width < wide)
+        // Across, no item has to stay in its spot: it is as long as its pictures.
+        let across = try self.strip(
+            in: show(three { _ in }) {
+                ToolStrip(Array(Self.ids.prefix(2)), selected: tool, showsNames: names, hasNamesItem: false, .across)
+            })
+        #expect(across.items.last?.box.maxX == across.frame.width)
+        // One without a tool takes no room and no key.
+        let empty = show(three { _ in }) {
+            ToolStrip(["none"], selected: tool, showsNames: names, hasNamesItem: false)
+        }
+        empty.keyPressed(.tab)
+        #expect(try !empty.keyPressed(.space) || self.strip(in: empty).items.isEmpty)
+    }
+
     @Test func aClickSelectsAToolAndRunsItsCommandOnce() throws {
         var ran: [String] = []
         let tool = Value("tool.select")

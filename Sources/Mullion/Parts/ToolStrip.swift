@@ -15,6 +15,15 @@ import CoreGraphics
 /// across keeps the length it has with the names shown, so that the item stays where it is: the tools get
 /// narrower and stand from the start. Hidden names are still spoken. A tool without a picture keeps its name.
 ///
+/// Tools in two groups are two strips with the same `selected` and `showsNames`, of which one has that item:
+///
+/// ```swift
+/// ToolStrip(["tool.select", "tool.split"], selected: tool, showsNames: toolNames)
+/// Panel("More tools", folded: folded) {
+///     ToolStrip(["tool.roll", "tool.slip"], selected: tool, showsNames: toolNames, hasNamesItem: false)
+/// }
+/// ```
+///
 /// The arrow keys move between the tools; tab enters and leaves the strip as one stop. A screen reader says
 /// "tools", then each tool with its place, whether it is selected, and its key.
 ///
@@ -24,6 +33,7 @@ public struct ToolStrip: BuiltIn {
     let tools: [String]
     let selected: Value<String>
     let showsNames: Value<Bool>
+    let hasNamesItem: Bool
     let axis: Axis
 
     /// A strip of the tools with these command ids.
@@ -31,10 +41,15 @@ public struct ToolStrip: BuiltIn {
     ///   - selected: the id of the active tool. The strip reads and writes it.
     ///   - showsNames: true while the names and keys show. The strip's own item flips it; keep it with the app's
     ///     settings to have the choice last.
-    public init(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, _ axis: Axis = .down) {
+    ///   - hasNamesItem: false leaves out the item that hides the names, where another strip has it.
+    public init(
+        _ tools: [String], selected: Value<String>, showsNames: Value<Bool>, hasNamesItem: Bool = true,
+        _ axis: Axis = .down
+    ) {
         self.tools = tools
         self.selected = selected
         self.showsNames = showsNames
+        self.hasNamesItem = hasNamesItem
         self.axis = axis
     }
 
@@ -69,7 +84,7 @@ public struct ToolStrip: BuiltIn {
     private var following: [Watch] = []
     private var tools: [Tool] = []
     /// The places in reading order, and the click area of each, counted from the node's corner.
-    private var slots: [Slot] = [.names]
+    private var slots: [Slot] = []
     private var boxes: [CGRect] = []
     private var namesShown = ""
     /// The place the keyboard is on, and the one the pointer is over.
@@ -107,8 +122,8 @@ public struct ToolStrip: BuiltIn {
         }
         following = tools.compactMap { tool in tool.enabled?.watch { [weak self] in self?.changed() } }
         let places = tools.indices.map(Slot.tool)
-        slots = places + [.names]
-        at = min(at, slots.count - 1)
+        slots = strip.hasNamesItem ? places + [.names] : places
+        at = max(0, min(at, slots.count - 1))
         valueChanged()
     }
 
@@ -140,7 +155,7 @@ public struct ToolStrip: BuiltIn {
         switch key {
         case .left, .up: step(-1)
         case .right, .down: step(1)
-        case .space, .return: select(slots[at])
+        case .space, .return: if slots.indices.contains(at) { select(slots[at]) }
         default: return false
         }
         changed()
@@ -230,7 +245,7 @@ public struct ToolStrip: BuiltIn {
         case .across:
             // The strip keeps the length it has with the names shown, so that "hide names", its last item,
             // stays in its spot. The tools stand from the start; the room they leave lies before that item.
-            let full = slots.map { wide($0, theme, named: true) }
+            let full = strip.hasNamesItem ? slots.map { wide($0, theme, named: true) } : widths
             size = CGSize(width: full.reduce(0, +), height: tall)
             var x = 0.0
             boxes = slots.indices.map { place in

@@ -91,11 +91,15 @@ Icon(.search, name: "Search")
 `.warning` for the mark of something that is wrong. In a selected row it has the row's colour. An icon beside its name needs no `name` and is not spoken. An icon that stands alone needs one, which a screen reader
 says. Never let an icon be the only way to tell what something does.
 
-`Icon.Name` has 27 cases. It is `CaseIterable`, so `Icon.Name.allCases` lists them:
+`Icon.Name` has 35 cases. It is `CaseIterable`, so `Icon.Name.allCases` lists them:
 
 `add`, `clear`, `close`, `dash`, `file`, `foldArrow`, `foldArrowClosed`, `folder`, `hide`, `layout`,
-`lock`, `loop`, `minimise`, `more`, `mute`, `noteMark`, `play`, `problemMark`, `record`, `remove`, `search`,
-`stepBack`, `stepForward`, `stop`, `tick`, `warningMark`, `zoom`.
+`lock`, `loop`, `minimise`, `more`, `mute`, `noteMark`, `play`, `problemMark`, `rateStretch`, `record`, `remove`,
+`ripple`, `roll`, `search`, `select`, `slide`, `slip`, `split`, `stepBack`, `stepForward`, `stop`, `tick`, `warningMark`,
+`zoom`, `zoomIn`.
+
+`select`, `split`, `roll`, `slip`, `slide`, `ripple`, `rateStretch` and `zoomIn` are for the tools of an editor. `zoom` is the
+one of a window.
 
 You cannot add to the set. If you need another icon, draw it with the painter in
 [a part of your own](custom-parts.md). To match Mullion's, draw one stroke of `line.icon` on a 14-point grid, at

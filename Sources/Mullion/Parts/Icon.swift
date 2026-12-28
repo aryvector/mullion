@@ -78,6 +78,22 @@ public struct Icon: BuiltIn {
         case file
         /// Loop: play again from the start.
         case loop
+        /// The pointer: a tool that selects.
+        case select
+        /// Split in two.
+        case split
+        /// Move the edge between two pieces.
+        case roll
+        /// Move what a piece shows, inside it.
+        case slip
+        /// Move a piece between its neighbours.
+        case slide
+        /// Move an edge, and all that follows it.
+        case ripple
+        /// Stretch or press together what lies between two ends, as a speed does.
+        case rateStretch
+        /// Look closer. `zoom` is the one of a window.
+        case zoomIn
     }
 
     let name: Name

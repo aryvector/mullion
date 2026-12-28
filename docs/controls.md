@@ -195,7 +195,7 @@ Each tool is the id of a [command](commands.md). The strip shows the command's `
 with `color.solid`. Give the commands an `icon:`, and usually an `on:`, so that menus tick the tool in use:
 
 ```swift
-Command("tool.split", name: "Split", key: Key("c"), on: tool.map { $0 == "tool.split" }, icon: .remove) {
+Command("tool.split", name: "Split", key: Key("c"), on: tool.map { $0 == "tool.split" }, icon: .split) {
     said.value = "split"
 }
 ```
@@ -209,12 +209,16 @@ The last item hides the names, and shows them again in the same spot. `showsName
 the app keeps if the choice should last. Hidden names stay in the tooltips and in what is spoken. A strip that runs across
 keeps the length it has with its names shown.
 
+Tools in two groups, such as the common ones and "more tools" in a folded panel, are two strips with the same `selected` and
+`showsNames`. Give the second one `hasNamesItem: false`, so that the item is there once.
+
 With `.width(.fill)` the rows of a strip that runs down are as wide as the strip, and the icons stay at the start. In a
 `Panel(padding: .space0)` the rows then go from edge to edge, and the strip leaves its own outline to the panel.
 
 Spoken: "tools, group", then "split, 2 of 3, not selected, C".
 
-Full form: `ToolStrip(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, _ axis: Axis = .down)`.
+Full form: `ToolStrip(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, hasNamesItem: Bool = true,
+_ axis: Axis = .down)`.
 
 ### Link
 
