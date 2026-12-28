@@ -10,9 +10,10 @@ import CoreGraphics
 /// ```
 ///
 /// An outline, a mark and the kind as a word in bold, then the text, and one next step at its end: a link
-/// or a button. Where the text would need one more line beside it, the next step stands under the text. Given a value, it follows it: while the value is empty the message is not there and takes
-/// no room. It stays until its cause is gone or the user dismisses it, and never goes by itself after a
-/// time. A screen reader is told when it appears.
+/// or a button. Where the text would need one more line beside it, the next step stands under the text. Given a
+/// value, it follows it: while the value is empty the message is not there and takes no room. It stays until its
+/// cause is gone or the user dismisses it, and never goes by itself after a time. A screen reader is told when it
+/// appears.
 ///
 /// Cost: one node and the next step. Nothing while it is not shown.
 public struct Message: BuiltIn {

@@ -11,9 +11,9 @@ import CoreGraphics
 /// ```
 ///
 /// Its title bar is `size.head` tall. From its start: the fold arrow, the title in bold, the count or the
-/// note, the parts of `leading`, free room, the panel's own actions. The arrow is in the same spot whether the panel is folded or
-/// open, and space on the title does what the arrow does. The parts between the first braces are a column
-/// under the title bar.
+/// note, the parts of `leading`, free room, the panel's own actions. The arrow is in the same spot whether the panel
+/// is folded or open, and space on the title does what the arrow does. The parts between the first braces are a
+/// column under the title bar.
 ///
 /// ```swift
 /// Panel("timeline", note: length) {
@@ -255,8 +255,8 @@ public struct Panel: BuiltIn {
     }
 }
 
-/// The title bar of a panel: the fold arrow, the title, the count or the note. What leads its parts stands after them. It takes the keyboard, and
-/// space folds the panel and opens it.
+/// The title bar of a panel: the fold arrow, the title, the count or the note. What leads its parts stands after
+/// them. It takes the keyboard, and space folds the panel and opens it.
 @MainActor final class PanelHeadNode: PanelBarNode {
     let panel: Panel
     private var title = (written: "", shown: "")
