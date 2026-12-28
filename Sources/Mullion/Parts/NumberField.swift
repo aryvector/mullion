@@ -18,6 +18,7 @@ public struct NumberField: BuiltIn {
     /// False where `labelled()` draws the label beside the field.
     var showsLabel = true
     private(set) var spokenName: String?
+    private(set) var reset: (@MainActor () -> Void)?
     let number: Value<Double>
     let unit: String
     let unitSpoken: String
@@ -83,6 +84,21 @@ public struct NumberField: BuiltIn {
         return new
     }
 
+    /// The field with a double click on its name that runs this block, as to put back the default. It is for the name that the
+    /// field draws, over it or beside it with `labelled()`, and is written before `labelled()`. What was typed and not yet
+    /// taken goes. The name does not say so: say it in the field's hint, and give a menu or a button for the keyboard.
+    ///
+    /// ```swift
+    /// NumberField("Scale", number: scale, unit: "%").resets { scale.value = 100 }.labelled()
+    /// ```
+    ///
+    /// Cost: a few bytes.
+    public func resets(_ reset: @escaping @MainActor () -> Void) -> NumberField {
+        var new = self
+        new.reset = reset
+        return new
+    }
+
     func node() -> Node { NumberFieldNode(self) }
 }
 
@@ -90,6 +106,7 @@ public struct NumberField: BuiltIn {
     private let field: NumberField
     override var showsLabel: Bool { field.showsLabel }
     override var spokenGiven: String? { field.spokenName }
+    override var reset: (@MainActor () -> Void)? { field.reset }
     override var align: Align { field.align }
     /// A press that may become a drag: the number and the place it started from, whether it moved, and what it
     /// changed, which escape puts back.

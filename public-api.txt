@@ -282,6 +282,7 @@ Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escapin
 Mover: @MainActor struct Mover
 NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:reads:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil, reads: (@MainActor @Sendable (String) -> Double?)? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+NumberField.resets(_:): @MainActor func resets(_ reset: @escaping @MainActor @Sendable () -> Void) -> NumberField
 NumberField.spoken(_:): @MainActor func spoken(_ name: String) -> NumberField
 NumberField.unlabelled(): @MainActor func unlabelled() -> any Part
 NumberField: @MainActor struct NumberField
@@ -427,6 +428,7 @@ TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
 TextField.init(_:text:placeholder:align:commit:mixed:when:check:onStep:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil, onStep: (@MainActor @Sendable (String, Double) -> String?)? = nil)
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+TextField.resets(_:): @MainActor func resets(_ reset: @escaping @MainActor @Sendable () -> Void) -> TextField
 TextField.spoken(_:): @MainActor func spoken(_ name: String) -> TextField
 TextField.unlabelled(): @MainActor func unlabelled() -> any Part
 TextField: @MainActor struct TextField

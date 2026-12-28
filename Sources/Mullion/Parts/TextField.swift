@@ -36,6 +36,7 @@ public struct TextField: BuiltIn {
     /// False where `labelled()` draws the label beside the field.
     var showsLabel = true
     private(set) var spokenName: String?
+    private(set) var reset: (@MainActor () -> Void)?
     let text: Value<String>
     let placeholder: String
     let align: Align
@@ -86,6 +87,21 @@ public struct TextField: BuiltIn {
         return new
     }
 
+    /// The field with a double click on its name that runs this block, as to put back the default. It is for the name that the
+    /// field draws, over it or beside it with `labelled()`, and is written before `labelled()`. What was typed and not yet
+    /// taken goes. The name does not say so: say it in the field's hint, and give a menu or a button for the keyboard.
+    ///
+    /// ```swift
+    /// TextField("Width", text: width).resets { width.value = "1920" }.labelled()
+    /// ```
+    ///
+    /// Cost: a few bytes.
+    public func resets(_ reset: @escaping @MainActor () -> Void) -> TextField {
+        var new = self
+        new.reset = reset
+        return new
+    }
+
     func node() -> Node { TextFieldNode(self) }
 }
 
@@ -95,6 +111,7 @@ public struct TextField: BuiltIn {
     private let field: TextField
     override var showsLabel: Bool { field.showsLabel }
     override var spokenGiven: String? { field.spokenName }
+    override var reset: (@MainActor () -> Void)? { field.reset }
     override var align: Align { field.align }
 
     init(_ field: TextField) {

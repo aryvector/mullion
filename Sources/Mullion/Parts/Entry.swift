@@ -104,6 +104,8 @@ import CoreGraphics
 
     /// False for a field whose label is spoken and not drawn.
     var showsLabel: Bool { true }
+    /// What a double click on its name does (`resets`).
+    var reset: (@MainActor () -> Void)? { nil }
     /// Where the text stands in its box.
     var align: Align { .start }
 
@@ -239,6 +241,11 @@ import CoreGraphics
         changed()
     }
 
+    override func pointerDown(at point: CGPoint, clicks: Int) {
+        super.pointerDown(at: point, clicks: clicks)
+        if clicks == 2, showsLabel, point.y < top { putBack() }
+    }
+
     override func pointerUp(at point: CGPoint, inside: Bool) {
         super.pointerUp(at: point, inside: inside)
         if inside, !isOff, let end = shownEnd, endArea.contains(point) { end.press() }
@@ -299,6 +306,9 @@ import CoreGraphics
         // Things that still differ agree with no text but the empty one the field starts with.
         editor.settled = untyped
     }
+
+    /// A double click on the name.
+    final func putBack() { if !isOff, let reset { step(reset) } }
 
     /// Sets the value by a step, not by typing: the field shows it, in the text view all of it selected, what was
     /// typed or kept before is forgotten, and the value is checked as it stands.

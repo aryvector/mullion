@@ -40,6 +40,51 @@ import Testing
         editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
     }
 
+    // CONTROLS, "Number field": a double click on its name puts the number back, where the app says to what. So does the
+    // name of a text field, over the field and beside it.
+    @Test(arguments: [true, false], [true, false]) func aDoubleClickOnTheNamePutsBack(isNumber: Bool, above: Bool)
+        throws
+    {
+        let (number, text, isOn) = (Value(5.0), Value("5"), Value(true))
+        var asked = 0
+        let (surface, nodes) = show {
+            if isNumber {
+                NumberField("Scale", number: number, when: isOn).resets { (number.value, asked) = (100, asked + 1) }
+                    .labelled(above: above)
+            } else {
+                TextField("Scale", text: text, commit: .whenDone, when: isOn)
+                    .resets { (text.value, asked) = ("100", asked + 1) }.labelled(above: above)
+            }
+        }
+        let field = try #require(nodes.compactMap { $0 as? EntryNode }.first)
+        let name = above ? field : try #require(nodes.first)
+        let point = CGPoint(x: name.frame.minX + 4, y: above ? name.frame.minY + 4 : name.frame.midY)
+        func click(_ times: Int, at point: CGPoint) {
+            for clicks in 1...times {
+                surface.pointerDown(at: point, clicks: clicks)
+                surface.pointerUp(at: point)
+            }
+            surface.layoutSubtreeIfNeeded()
+        }
+        click(1, at: point)
+        #expect(asked == 0)
+        // What was typed and not taken gives way to it.
+        surface.focus(field)
+        try #require(surface.editor).selectAll(nil)
+        try type("7", into: surface)
+        click(2, at: point)
+        #expect(asked == 1 && (isNumber ? number.value == 100 : text.value == "100"))
+        #expect(surface.editor.map { $0.text == "100" } ?? true)
+        surface.focus(nil)
+        #expect(isNumber ? number.value == 100 : text.value == "100")
+        // The field itself is no name, and one that is off stays as it is.
+        click(2, at: CGPoint(x: field.frame.maxX - 6, y: field.frame.maxY - 6))
+        surface.focus(nil)
+        isOn.value = false
+        click(2, at: point)
+        #expect(asked == 1)
+    }
+
     // "Simple sums work: `30+12`, `1920/2`."
     @Test func aSumIsWorkedOut() {
         #expect(Sum.value(of: "30+12") == 42)

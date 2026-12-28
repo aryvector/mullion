@@ -178,6 +178,15 @@ public struct Rule: BuiltIn {
     var isLabelled = false
     override var control: Node { isLabelled ? children.last ?? self : self }
 
+    // A double click on the name beside a field is the field's.
+    private var named: EntryNode? { isLabelled ? (control as? EntryNode).flatMap { $0.reset == nil ? nil : $0 } : nil }
+    override var takesPointer: Bool { named != nil }
+    override func pointerDown(at point: CGPoint, clicks: Int) {
+        // A press beside every control lets the keyboard go, and what was typed is taken.
+        surface?.focus(nil)
+        if clicks == 2, children.first?.frame.contains(onSurface(point)) == true { named?.putBack() }
+    }
+
     /// True for a form: the texts its rows start with are all as wide as the widest.
     var linesUpNames = false
     /// How wide a form's names are, where the app says it.
