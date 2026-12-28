@@ -32,6 +32,8 @@ struct Strip: CustomPart {
 
     func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool {
         switch input {
+        // One that took these could not be left by the keyboard.
+        case .key(.tab), .key(Key.tab.holding(.shift)): return false
         case .key(let key): log.inputs.append("key \(key == .left ? "left" : "other")")
         case .press(let point, let clicks, let held):
             log.inputs.append("press \(Int(point.x)) \(Int(point.y)) \(clicks)")

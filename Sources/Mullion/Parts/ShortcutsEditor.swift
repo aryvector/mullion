@@ -86,6 +86,8 @@ public struct ShortcutsEditor: BuiltIn {
             Row(align: .end) {
                 search
                 Shaped(part: Row {}) { [weak self] in self?.setPlace = $0 }
+                Button(Words.duplicateSet, when: hasRoom) { [weak self] in self?.duplicate() }
+                    .hint(Words.duplicateSetHint)
             }
             Row(align: .start) {
                 Shaped(part: Row(align: .start) {}) { [weak self] in self?.keysPlace = $0 }
@@ -101,8 +103,6 @@ public struct ShortcutsEditor: BuiltIn {
                         Spacer()
                         Button(Words.resetAll, when: isOwn) { [weak self] in self?.reset(all: true) }
                             .hint(Words.resetAllHint)
-                        Button(Words.duplicateSet, when: hasRoom) { [weak self] in self?.duplicate() }
-                            .hint(Words.duplicateSetHint)
                         Button(Words.exportSet) { [weak self] in self?.export() }.hint(Words.exportSetHint)
                         Button(Words.importSet) { [weak self] in self?.take() }.hint(Words.importSetHint)
                     }

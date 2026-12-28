@@ -438,7 +438,7 @@ import Testing
         let shown = try show()
         func places() throws -> [Double] {
             shown.surface.layoutSubtreeIfNeeded()
-            return try ["Reset this key", "Reset all", "Duplicate", "Export…", "Import…"].map {
+            return try ["Reset this key", "Reset all", "Export…", "Import…"].map {
                 let button = try button($0, shown)
                 return button.frame.minY + button.ringBox.minY
             }
@@ -447,7 +447,7 @@ import Testing
         try select("Trim clip", shown)
         let field = try #require(fields(shown).first)
         let box = field.frame.minY + field.ringBox.minY
-        for (name, place) in zip(["Reset this key", "Reset all", "Duplicate", "Export…", "Import…"], try places()) {
+        for (name, place) in zip(["Reset this key", "Reset all", "Export…", "Import…"], try places()) {
             #expect(abs(place - box) < 0.01, "\(name)")
         }
         #expect(try places() == before)
@@ -461,7 +461,9 @@ import Testing
             shown.surface.layoutSubtreeIfNeeded()
             let search = try #require(all(SearchFieldNode.self, in: shown.editor).first)
             let select = try #require(all(SelectNode.self, in: shown.editor).first)
-            return abs(search.frame.minY + search.ringBox.minY - select.frame.minY - select.ringBox.minY)
+            let copy = try button("Duplicate", shown)
+            let tops = [search, select, copy].map { $0.frame.minY + $0.ringBox.minY }
+            return (tops.max() ?? 0) - (tops.min() ?? 0)
         }
         #expect(try apart() < 0.01)
         try select("Trim clip", shown)

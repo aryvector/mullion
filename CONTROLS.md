@@ -868,7 +868,7 @@ There is no toast (`SPEC.md` section 14).
 - A clash is shown on both rows with the other command's name. "Reset this key" per row, "reset all" for the set.
 - Sets are text files of id and key; they can be exported and imported.
 - A line over the table counts the commands, those with a key and, in a set of the user's own, those the user
-  changed. "Show changed" lists only these. "Duplicate" makes a copy of the set in use and uses it.
+  changed. "Show changed" lists only these. "Duplicate", beside the select, makes a copy of the set in use and uses it.
 - As built: a command counts as changed when its keys are others than in the set the user's own was copied from, also
   when it lost a key to another command. With nothing changed, "show changed" is off.
 - As built: in the search field, return goes to the key field of the selected row or the first
