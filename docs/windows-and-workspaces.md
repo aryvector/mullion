@@ -43,6 +43,7 @@ actions: () -> parts = { [] })`
 | `count`, `note` | A number or a short text after the title, in the muted colour. With both, only the count shows. |
 | `folded` | A value of yours that folds the panel and follows it. |
 | `hidden` | True for a panel that starts hidden in its workspace. The layout menu lists it without a tick, and it comes back by that or by the `front` of its `Tabs`, in the area and at the share you gave it. |
+| `shown` | A value of yours that is false while the panel is hidden in its workspace, whoever hid it. Set it to hide the panel, or to bring it to the front. |
 | `smallest` | The size in points an open panel is never under. |
 | `padding` | The room round its parts. Use `.space0` where a list, a table or `Tabs` goes from edge to edge. |
 | `help` | The id of a command that the panel's menu lists as its help. |

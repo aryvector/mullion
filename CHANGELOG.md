@@ -19,6 +19,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Tabs(style: .row)` for tabs inside a panel: a boxed row without an arrow and without a second padding.
 - New: `Panel(hidden:)` for a panel of a workspace that starts hidden, until the layout menu or the `front` of its tabs brings it.
 - Fixed: a stack of tabs is never so narrow that the tab in front shows no letter of its name.
+- New: `Panel(shown:)` is false while a panel of a workspace is hidden, and an app hides the panel or brings it back with it.
 - New: `Panel(leading:)` puts parts after the title and its count or note. `actions` stay at the end of the bar.
 - New: `SearchField(short:)` for a title bar: an icon that opens to the field when it gets the keyboard.
 - New: `unlabelled()` on `TextField`, `NumberField`, `Select` and `ColorField`: the label is spoken and not drawn, for a row that

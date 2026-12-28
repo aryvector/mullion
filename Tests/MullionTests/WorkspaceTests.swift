@@ -750,6 +750,49 @@ import Testing
         #expect(find(DeskNode.self, in: alone.root)?.panels.map(\.panel.id) == ["one"])
     }
 
+    // An app hides a panel and brings it back with its `shown`, which is told as well when the user does either.
+    @Test func anAppHidesAPanelAndBringsItBack() throws {
+        let (front, steps) = (Value("", undo: false), Value(false, undo: false))
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split {
+                            Panel("stage") { Text("the stage") }
+                            Tabs(front: front) {
+                                Panel("media") { Text("clips") }
+                                Panel("first steps", shown: steps) { Text("one") }
+                            }
+                        }
+                    }
+                    Workspace("sound") { Panel("mixer") { Text("faders") } }
+                }
+            })
+        let desk = try #require(surface.desk?.desk)
+        func seen() -> [String]? { surface.desk?.panels.map(\.panel.id) }
+        #expect(seen() == ["stage", "media"] && now(surface).hidden == ["first steps"], "false from the start: hidden")
+        steps.value = true
+        #expect(seen() == ["stage", "first steps"] && front.value == "first steps")
+        steps.value = false
+        #expect(seen() == ["stage", "media"] && front.value == "media" && now(surface).hidden == ["first steps"])
+        #expect(shape(surface) == "[stage | media+first steps]", "it keeps its place")
+        // The user does either.
+        desk.setHidden("first steps", false)
+        #expect(steps.value)
+        desk.setHidden("first steps", true)
+        #expect(!steps.value)
+        front.value = "first steps"
+        #expect(steps.value && seen() == ["stage", "first steps"])
+        desk.resetOrUndo()
+        #expect(!steps.value && seen() == ["stage", "media"])
+        // From another workspace: it is there when its own shows.
+        desk.show("sound")
+        steps.value = true
+        #expect(seen() == ["mixer"])
+        desk.show("edit")
+        #expect(seen() == ["stage", "first steps"])
+    }
+
     // "A shown panel has a tick, a folded one a dash and the word 'folded', a hidden one no mark." "The
     // button stays lit while the menu is open, and the menu closes from the same button." "Spoken: 'layout,
     // menu button', then 'history, hidden', 'mixer, folded', 'media, shown'."

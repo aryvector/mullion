@@ -82,7 +82,8 @@ import CoreGraphics
     private(set) var asked: String?
     /// The panels of the workspace that shows whose area folded for want of room.
     private var cramped: Set<String> = []
-    private var foldWatches: [Watch] = []
+    /// What follows the `folded` and the `shown` of the panels.
+    private var panelWatches: [Watch] = []
     /// The panel whose `folded` is being told, and not asked.
     private var telling: String?
     /// Opens a window that is open while its value says so: for a panel that floats.
@@ -117,10 +118,15 @@ import CoreGraphics
         for index in fronts.indices {
             fronts[index].watch = fronts[index].value.watch { [weak self] in self?.bringNamed(index) }
         }
-        foldWatches = spaces.flatMap(\.panels.values).compactMap { panel in
-            panel.folded?.watch { [weak self] in self?.foldWasSet(panel) }
+        for (place, space) in spaces.enumerated() {
+            for panel in space.panels.values {
+                let folds = panel.folded?.watch { [weak self] in self?.foldWasSet(panel) }
+                let shows = panel.shown?.watch { [weak self] in self?.shownWasSet(panel, in: place) }
+                panelWatches += [folds, shows].compactMap { $0 }
+            }
         }
         nameFronts()
+        tellShown()
     }
 
     // The tabs of a part that is let go of stand in their stack again when they come back.
@@ -147,8 +153,8 @@ import CoreGraphics
             for panel in new {
                 panels[panel.id] = panel
             }
-            start.hidden.formUnion(new.filter(\.hidden).map(\.id))
-            let first = new.first { $0.id == front?.value } ?? new.first { !$0.hidden } ?? new.first
+            start.hidden.formUnion(new.filter { $0.hidden || $0.shown?.value == false }.map(\.id))
+            let first = new.first { $0.id == front?.value } ?? new.first { !start.hidden.contains($0.id) } ?? new.first
             if let front, !new.isEmpty { fronts.append((new.map(\.id), front)) }
             // A stack starts as the panel in front says.
             if first?.folded?.value == true { start.folded.formUnion(new.map(\.id)) }
@@ -317,18 +323,48 @@ import CoreGraphics
         guard front.named != id else { return }
         fronts[index].named = id
         let wasOut = place == self.place && ask(forPanel: id)
-        guard wasOut || !spaces[place].now.isSeen(id) else { return }
+        if wasOut || !spaces[place].now.isSeen(id) { bring(id, in: place) }
+    }
+
+    /// The app brings a panel to the front of its stack. The keyboard stays where it is.
+    private func bring(_ id: String, in place: Int) {
         spaces[place].now.hidden.remove(id)
         // One that floats shows again in its own window.
         if !spaces[place].now.floating.contains(id) {
             spaces[place].now.bringToFront(id)
             spaces[place].now.open(id)
         }
+        appChanged(place)
+    }
+
+    private func appChanged(_ place: Int) {
         spaces[place].beforeReset = nil
         keep()
         guard place == self.place else { return }
         node?.build()
         settleFloats()
+    }
+
+    /// The app set the `shown` of a panel, or was told here what the arrangement holds already.
+    private func shownWasSet(_ panel: Panel, in place: Int) {
+        guard let shown = panel.shown?.value, spaces[place].now.hidden.contains(panel.id) == shown else { return }
+        if shown {
+            if place == self.place { ask(forPanel: panel.id) }
+            bring(panel.id, in: place)
+        } else {
+            spaces[place].now.hidden.insert(panel.id)
+            appChanged(place)
+        }
+    }
+
+    private func tellShown() {
+        for (place, space) in spaces.enumerated() {
+            for (id, panel) in space.panels {
+                // As it is by now: the value of the one before may have changed the arrangement.
+                let isShown = !spaces[place].now.hidden.contains(id)
+                if let shown = panel.shown, shown.value != isShown { shown.value = isShown }
+            }
+        }
     }
 
     /// Each value names a panel that shows, and none while none of its panels does: then any name brings one back. Where
@@ -489,6 +525,7 @@ import CoreGraphics
             }
         }
         nameFronts()
+        tellShown()
         // While the workspaces wait, only a page comes back: a workspace would show without what it is for.
         if let name = kept.current, offers(name) { current.value = name }
         // A workspace the file has no arrangement for says nothing of what another window keeps.
@@ -499,6 +536,7 @@ import CoreGraphics
     /// but those that `changed`: another window may have changed them since this one was opened.
     private func keep(_ changed: [String: [Saved]] = [:], brought: String? = nil) {
         nameFronts(brought)
+        tellShown()
         guard let store else { return }
         let filed = store.read().spaces
         var kept: [String: Kept] = [:]
