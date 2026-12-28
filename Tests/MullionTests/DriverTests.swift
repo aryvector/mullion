@@ -66,6 +66,25 @@ import Testing
         #expect(change("down") == 2 && change("up") == 2 && change("keys") == 1)
     }
 
+    // docs/test-driver.md, "What was left on the screen": `ok` alone where the screen is right, and what it left out.
+    @Test func staleSaysThatTheScreenIsRightAndWhatItLeftOut() throws {
+        let app = try DrivenApp(["--page", "fields"])
+        try app.ok("wait")
+        #expect(try app.send("stale") == ["ok"])
+        try app.ok("key tab")
+        let answer = try app.send("stale")
+        #expect(answer.count == 2 && answer.last == "ok")
+        #expect(answer.first?.hasPrefix("without the text typed in ") == true, "\(answer)")
+    }
+
+    // The y of a window goes down, and a name with a quote stays on its line.
+    @MainActor @Test func aStaleBoxIsWrittenFromTheTopWithItsName() {
+        let lines = Driver.lines(
+            stale: [("a \"b\"", CGRect(x: 312, y: 96, width: 220, height: 40))],
+            without: [("the view map", CGRect(x: 0.5, y: 10, width: 20, height: 20))])
+        #expect(lines == ["stale 312,96 220x40 \"a \\\"b\\\"\"", "without the view map 1,10 20x20"])
+    }
+
     // SPEC 23, `tree`: "its box … in points of the window's content". A box is written by its edges, each to
     // the nearest point, so two boxes that meet at half a point are written side by side, and neither runs
     // past the one that holds them.
@@ -182,7 +201,7 @@ import Testing
         }
         // The row of the gestures holds three forms, and has a test of its own below.
         let built = forms.filter { !$0.hasPrefix("gesture") }
-        #expect(built.count == 14, "the table has other rows than this test knows: \(built)")
+        #expect(built.count == 15, "the table has other rows than this test knows: \(built)")
         let app = try DrivenApp()
         for form in built {
             let word = form.replacingOccurrences(of: "[double] ", with: "").prefix { $0 != " " }

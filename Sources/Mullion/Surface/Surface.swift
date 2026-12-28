@@ -73,7 +73,7 @@ import AppKit
     }
 
     /// One layer of the grid, by its column and row.
-    private struct Cell: Hashable {
+    struct Cell: Hashable {
         var column: Int
         var row: Int
     }
@@ -803,8 +803,8 @@ import AppKit
         var toned = plain
         toned.tone = tone
         for node in nodes { paint(node, toned, area) }
-        // The ring of a part of the area moves with the area.
-        if let focused, nodes.contains(where: { focused.isInside($0) }) { paintRing(plain) }
+        // Also the ring of a part beside the area, which reaches over its edge.
+        if !focusIsInOverlay { paintRing(plain) }
         count(\.draws)
         #if DEBUG
             frameMayBeWhole()
@@ -816,30 +816,11 @@ import AppKit
         var isDrawn: Bool { pending.isEmpty && !isStale && stripsWaiting == 0 }
         /// How many scrolled areas have a layer that shows and has not drawn yet.
         var stripsWaiting = 0
-
-        /// The whole surface as a picture in sRGB at `Painter.pictureScale`, whatever screen the Mac has, drawn
-        /// with the same calls that draw it on screen. Nil when it has no size or the system makes no bitmap.
-        func picture() -> CGImage? {
-            layoutSubtreeIfNeeded()
-            let scale = Painter.pictureScale
-            let (width, height) = (Int(bounds.width * scale), Int(bounds.height * scale))
-            guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB),
-                let context = CGContext(
-                    data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            else { return nil }
-            context.translateBy(x: 0, y: bounds.height * scale)
-            context.scaleBy(x: scale, y: -scale)
-            let painter = Painter(context, theme: look.theme, scale: scale, fonts: look.fonts)
-            painter.fill(bounds, .bg)
-            paintAll(painter)
-            return context.makeImage()
-        }
     #endif
 
     /// Everything the surface shows, drawn in one go with the calls that draw it on screen: for a picture and
     /// for a block.
-    func paintAll(_ painter: Painter) {
+    func paintAll(_ painter: Painter, typed: Bool = true) {
         isPictured = true
         defer { isPictured = false }
         if let root { paint(root, behind(painter), bounds) }
@@ -848,7 +829,7 @@ import AppKit
         if let overlay { paint(overlay, painter, bounds) }
         if focusIsInOverlay { paintRing(painter) }
         if let tip { paint(tip, painter, bounds) }
-        paintEditor(painter)
+        if typed { paintEditor(painter) }
     }
 }
 

@@ -289,7 +289,7 @@
             "click": clickUse, "move": "move <x> <y>",
             "drag": "drag <x1> <y1> <x2> <y2> [keys]", "scroll": "scroll <dx> <dy> [keys]",
             "key": "key <keys>", "text": "text \"<characters>\"",
-            "shot": "shot <path>", "tree": "tree", "wait": "wait", "stats": "stats",
+            "shot": "shot <path>", "stale": "stale", "tree": "tree", "wait": "wait", "stats": "stats",
             "files": "files <x> <y> \"<path>\" [\"<path>\" ...]",
             "quit": "quit", "window": "window <title>", "size": "size <width> <height>",
             "gesture":
@@ -372,6 +372,7 @@
                 guard let typed = Self.unquoted(after) else { return wrong() }
                 text(typed)
             case ("shot", _, 1...): shot(Self.unquoted(after) ?? String(after))
+            case ("stale", _, 0): stale()
             case ("tree", _, 0): tree()
             case ("wait", _, 0): wait()
             case ("stats", _, 0): stats()

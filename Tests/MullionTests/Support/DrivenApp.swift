@@ -171,7 +171,27 @@ final class DrivenApp {
         guard answer.last?.hasPrefix("ok") == true else {
             throw DriveProblem(text: "\"\(command)\" was answered with: \(answer.last ?? "nothing")")
         }
+        try look(after: command)
         return answer
+    }
+
+    /// False for an app whose work is measured: the look below draws the window once more.
+    var looksAtScreen = !Budget.on
+
+    private static let steps: Set = [
+        "click", "double", "move", "drag", "scroll", "key", "text", "files", "gesture", "size", "wait",
+    ]
+
+    /// After each step the screen shows what the window would draw anew, and nothing that was there before (SPEC 15).
+    private func look(after command: String) throws {
+        guard looksAtScreen, let word = command.split(separator: " ").first, Self.steps.contains(String(word)) else {
+            return
+        }
+        // The step may have closed the window, or ended the app.
+        guard process.isRunning, let answer = try? send("stale") else { return }
+        for line in answer where line.hasPrefix("stale ") {
+            Issue.record("after \"\(command)\" the screen is not what the window draws: \(line)")
+        }
     }
 
     /// True once `holds` does, asked again and again for a few seconds at most: for what the app does after a

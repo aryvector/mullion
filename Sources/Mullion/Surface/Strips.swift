@@ -123,6 +123,11 @@ import AppKit
             fit(tiles[index] ?? makeTile(index), in: frame, scale)
         }
         guard scrolled else { return }
+        // The ring of a part beside the area stays where it is while the strips move under it.
+        if let ring = surface?.ringDrawn, ring.intersects(view), let scroll, surface?.focused?.isInside(scroll) != true
+        {
+            return redrawAll()
+        }
         for index in staleBeyond { tiles[index].map { mark($0) } }
         staleBeyond = []
     }

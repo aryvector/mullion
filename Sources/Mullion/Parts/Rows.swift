@@ -216,11 +216,12 @@ import Foundation
     }
 
     override func arrange(_ pass: LayoutPass) {
-        if count > 0 { settle(pass) } else { blank.place(in: frame, pass) }
+        if count > 0 { settle(pass, marks: pass.measures) } else { blank.place(in: frame, pass) }
     }
 
-    /// Gives nodes to the rows that show now and to no other, and each its box.
-    private func settle(_ pass: LayoutPass) {
+    /// Gives nodes to the rows that show now and to no other, and each its box. Where rows went is drawn again if `marks`:
+    /// not after a scroll, which moves or draws again all that shows.
+    private func settle(_ pass: LayoutPass, marks: Bool) {
         let count = count
         guard pitch > 0 else { return }
         offset = min(max(offset, 0), max(Double(count) * pitch - frame.height, 0))
@@ -252,7 +253,7 @@ import Foundation
                 built += 1
             #endif
         }
-        if differs { hold(wanted.compactMap { rows[$0] } + [bar]) }
+        if differs { hold(wanted.compactMap { rows[$0] } + [bar], marks: marks) }
         let (selected, focused) = (picked.rows, surface?.focused === self)
         // The rows are measured while the window is placed: what is measured after them, a dialog over the window,
         // has the room it had before.
@@ -282,7 +283,7 @@ import Foundation
         let pass = LayoutPass(
             theme: surface.look.theme, scale: surface.scale, mirrored: surface.mirrored,
             view: surface.view(of: self).intersection(frame))
-        settle(pass)
+        settle(pass, marks: false)
         changed()
         surface.partsMoved()
     }

@@ -5,13 +5,13 @@
 
     // What the driver reports back: a picture, the accessibility tree, and the counts for tests.
     extension Driver {
-        /// The window drawn offscreen into the driver's own bitmap: sRGB, at scale 2, whatever the screen is.
+        /// What the window's layers hold, in the driver's own bitmap: sRGB, at scale 2, whatever the screen is.
         func shot(_ path: String) {
             guard path.hasSuffix(".png") else {
                 return answer("error a shot is a PNG file: give a path that ends in .png")
             }
             guard let surface else { return answer("error there is no window") }
-            guard let image = surface.picture() else { return answer("error the picture could not be made") }
+            guard let image = surface.screenshot() else { return answer("error the picture could not be made") }
             let url = URL(fileURLWithPath: path) as CFURL
             guard let file = CGImageDestinationCreateWithURL(url, UTType.png.identifier as CFString, 1, nil) else {
                 return answer("error the picture could not be written to \(Self.shown(path, upTo: .max))")
@@ -21,6 +21,22 @@
                 CGImageDestinationFinalize(file)
                     ? "ok \(image.width)x\(image.height)"
                     : "error the picture could not be written to \(Self.shown(path, upTo: .max))")
+        }
+
+        /// Where the screen shows something else than the window drawn anew, a line for each box, and what was left out.
+        func stale() {
+            guard let surface else { return answer("error there is no window") }
+            guard let boxes = surface.stale() else { return answer("error the picture could not be made") }
+            answer((Self.lines(stale: boxes, without: surface.leftOut) + ["ok"]).joined(separator: "\n"))
+        }
+
+        static func lines(stale: [(name: String, box: CGRect)], without: [(name: String, box: CGRect)]) -> [String] {
+            // `written` reads boxes of the screen, whose y goes up.
+            func written(_ box: CGRect) -> String {
+                Self.written(CGRect(x: box.minX, y: -box.maxY, width: box.width, height: box.height), in: .zero)
+            }
+            return stale.map { "stale \(written($0.box)) \"\(escaped($0.name))\"" }
+                + without.map { "without \(escaped($0.name)) \(written($0.box))" }
         }
 
         /// The accessibility tree as the system's own objects give it: one element a line, indented by depth,

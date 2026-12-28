@@ -424,7 +424,8 @@ with `error` and its right form.
 | `gesture magnify <amount> <x> <y>`, `gesture smart <x> <y>`, `gesture swipe <left, right, up or down>` | Makes a trackpad gesture. |
 | `files <x> <y> "<path>" ["<path>" ...]` | Drags files in from another app and lets them go there. |
 | `text "<characters>"` | Types into the part with the focus. |
-| `shot <path>` | Saves a picture of the window as a PNG file. |
+| `shot <path>` | Saves a picture of the window, as it is on the screen, as a PNG file. |
+| `stale` | Lists where the screen shows something else than the window drawn anew. |
 | `tree` | Lists what a screen reader is given: roles, names, values and places. |
 | `wait` | Answers when everything that changed is drawn. |
 | `stats` | Gives counters, memory and processor time. |

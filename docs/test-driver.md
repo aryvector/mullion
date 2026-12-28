@@ -92,6 +92,7 @@ that is not 0.
 | `gesture swipe <left, right, up or down>` | A swipe where the driver's pointer is, and on the title bar before the pointer was moved. |
 | `files <x> <y> "<path>" ["<path>" ...]` | Files dragged in from another app, as the Finder, and let go at that place. An error where nothing takes them. |
 | `shot <path>` | Draws the window to a PNG file ([below](#pictures)). |
+| `stale` | Compares the screen with the window drawn anew ([below](#what-was-left-on-the-screen)). |
 | `tree` | Writes the accessibility tree as text ([below](#the-tree)). |
 | `wait` | Draws what has changed. Answers once every value change has been drawn and every picture that was being read is shown or has failed. |
 | `stats` | The counters of the build on one line, as `name=value` pairs: frames and layers drawn, layouts, parts measured and placed, events by kind, the window's size and place, memory footprint, processor time and, as the last pair, the theme worn. |
@@ -137,13 +138,32 @@ A field that gets the focus has its whole text selected, so `text` replaces it. 
 
 ### Pictures
 
-`shot` draws the window offscreen, title bar too, in sRGB at scale 2. The answer gives the size in pixels: `ok 720x364`.
+`shot` gives the window as it is on the screen, title bar too, in sRGB at scale 2. The answer gives the size in pixels: `ok 720x364`.
 
 - The path ends in `.png` and may stand in quotes. One that does not start with `/` counts from the folder the app was started
   in. The folder must exist, or the answer is an error.
 - The system's three window buttons are not in the picture. The three buttons of a drawn frame are.
 - A hosted view is drawn in at its box from its own layer, under what Mullion draws over it. A view that draws with the graphics
   card was not tried and may come out empty.
+
+### What was left on the screen
+
+Mullion draws only what changed. A part that changes and does not say so, or a custom part that draws from something no `Value`
+holds, leaves its old picture on the screen. `stale` draws the window anew beside the screen and compares the two:
+
+```
+stale 312,96 220x40 "Your brand"
+without the text typed in 40,120 200x22
+ok
+```
+
+- A line `stale` for each box that differs, with the name of what stands there now. The names may be empty.
+- A line `without` for each box that is not compared: a text that is typed in and a hosted view, whose pixels are the
+  system's, and a progress bar that has not drawn its last change yet, as it draws a few times a second at most.
+- `ok` alone says that the screen is right. Mullion's own tests ask after each step.
+
+It looks at the window chosen with `window`, with what lies over it, such as a menu. It draws what waits to be drawn before it
+looks, so no `wait` is needed; a value that changes later needs one.
 
 ### System menus
 
@@ -154,8 +174,8 @@ not open in a driven window.
 
 ## Answers and errors
 
-The app answers a command when it has handled every event the command made, then takes the next. `tree` writes its lines before
-`ok`; `shot` and `stats` put their result after `ok` on the same line.
+The app answers a command when it has handled every event the command made, then takes the next. `tree` and `stale` write
+their lines before `ok`; `shot` and `stats` put their result after `ok` on the same line.
 
 | Answer | Why |
 |---|---|

@@ -53,7 +53,7 @@ public struct Progress: BuiltIn {
     private var watching: [Watch] = []
     /// The wait before it is next drawn. While it lasts, a change is noted and not drawn.
     private var beat: Beat?
-    private var isBehind = false
+    private(set) var isBehind = false
     /// The bar, counted from the node's corner.
     private(set) var bar = CGRect.zero
     /// The place of the block that shows an unknown amount, counted from 0.

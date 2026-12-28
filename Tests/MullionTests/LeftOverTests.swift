@@ -1,0 +1,182 @@
+import AppKit
+import Testing
+
+@testable import Mullion
+
+/// SPEC 15: "Only watchers redraw", and all that changed is drawn: of parts that went nothing stays on the screen. What the
+/// window's own layers hold is compared with the same window drawn anew.
+@MainActor @Suite struct LeftOvers {
+    let look: Look
+
+    init() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        look.choose(.pinned("dark"))
+        self.look = look
+    }
+
+    private func same(_ surface: Surface, _ label: String) throws {
+        let boxes = try #require(surface.stale())
+        #expect(boxes.isEmpty, "\(label): \(boxes)")
+    }
+
+    private func show(_ part: any Part, _ width: Double = 300, _ height: Double = 300) throws -> Surface {
+        let surface = Surface(look: look, size: CGSize(width: width, height: height))
+        surface.commands = CommandBook { [] }
+        surface.show(part)
+        try same(surface, "at first")
+        return surface
+    }
+
+    /// Bars in two colours in turn, each 30 points tall.
+    private func bars(_ count: Int, _ wide: Double = 200, gap: Token<Double> = .space3) -> any Part {
+        let all: () -> [any Part] = {
+            (0..<count).map { place in
+                box(wide, 30) { painter, size in
+                    painter.fill(CGRect(origin: .zero, size: size), place % 2 == 0 ? .accent : .card)
+                }
+            }
+        }
+        return Column(gap: gap, all)
+    }
+
+    // A page that covers less than the page before leaves nothing of it, on the grid and on the strips of a scrolled
+    // area. Going from a long page to a short one changes from one to the other.
+    @Test(arguments: [
+        "alone", "in a scrolled area", "between parts", "in a panel", "in a row", "in a column that is centred",
+    ])
+    func aPageThatGoesLeavesNothingBehind(place: String) throws {
+        let page = Value("long")
+        let pages = Switcher(page) { name in
+            switch name {
+            case "long": bars(12)
+            case "text":
+                Heading("The look")
+                Text("A line of words that stands where bars stood.", lines: .wrap)
+                Button("Press") {}
+                Switch("On", on: Value(true))
+            case "short": Text("short")
+            case "wide": bars(3, 280)
+            case "deep": Column(gap: .space3) { Column { Column { bars(9, 120) } } }
+            default: Column {}
+            }
+        }
+        let shown: any Part =
+            switch place {
+            case "in a scrolled area": Scroll { pages }
+            case "between parts":
+                Column {
+                    Text("before")
+                    pages
+                    Text("after")
+                }
+            case "in a panel": Panel("Look") { Scroll { pages } }
+            case "in a row":
+                Row {
+                    pages
+                    Text("beside")
+                }
+            case "in a column that is centred": Column(align: .center) { pages }
+            default: Column { pages }
+            }
+        let surface = try show(shown)
+        let names = ["long", "text", "short", "wide", "deep", "none"]
+        for from in names {
+            for to in names where to != from {
+                page.value = from
+                surface.drawNow()
+                if let scroll = find(ScrollNode.self, in: surface.root), from == "long" { scroll.move(to: 70) }
+                try same(surface, from)
+                page.value = to
+                try same(surface, "\(from) to \(to)")
+            }
+        }
+    }
+
+    // The same for the rows of a collection whose box stays as it is.
+    @Test(arguments: [false, true]) func rowsThatGoLeaveNothingBehind(scrolled: Bool) throws {
+        let names = ListValue((0..<30).map { "Name \($0)" })
+        let list = List(names, selected: Value<Int?>(1), named: "Names") { Text($0) }.height(.fixed(200))
+        let surface = try show(scrolled ? Scroll { list } : Column { list })
+        let rows = try #require(find(RowsNode.self, in: surface.root))
+        for count in [3, 1, 0, 5, 0, 30, 2, 12] {
+            names.set((0..<count).map { "Other \($0)" })
+            try same(surface, "\(count) rows")
+            rows.move(to: 40)
+            try same(surface, "\(count) rows, scrolled")
+        }
+        names.remove(at: 11)
+        names.remove(at: 0)
+        try same(surface, "two are taken out")
+    }
+
+    // A box that cuts what is in it shows less of it, or more, as its edge moves: what is in it may stay where it is.
+    @Test func aBoxThatCutsShowsNoMoreThanItsRoom() throws {
+        let wide = Value(true)
+        let surface = try show(
+            Column {
+                Switcher(wide) { wide in if !wide { Text("above") } }
+                Scroll { bars(4, gap: .space0) }
+                Switcher(wide) { wide in if !wide { bars(6, gap: .space0) } }
+            }, 300, 200)
+        for step in 0..<4 {
+            wide.value.toggle()
+            try same(surface, "step \(step)")
+        }
+        for size in [(300.0, 120.0), (90, 120), (300, 200), (150, 300)] {
+            surface.setFrameSize(CGSize(width: size.0, height: size.1))
+            try same(surface, "\(size)")
+        }
+    }
+
+    // The ring of a part beside a scrolled area reaches over the edge of the area, and stays there while the area scrolls.
+    @Test func theRingOfAPartBesideAScrolledAreaIsWhole() throws {
+        let surface = try show(
+            Row(gap: .space0) {
+                Button("Go") {}
+                Scroll { bars(30, gap: .space0) }
+            }, 300, 200)
+        surface.focus(find(ButtonNode.self, in: surface.root))
+        let scroll = try #require(find(ScrollNode.self, in: surface.root))
+        #expect(try #require(surface.ringDrawn).intersects(scroll.frame))
+        try same(surface, "with the focus")
+        for place in [40.0, 55, 0] {
+            scroll.move(to: place)
+            try same(surface, "scrolled to \(place)")
+        }
+        surface.focus(nil)
+        try same(surface, "without the focus")
+    }
+
+    // A progress bar draws a few times a second at most: what it has not drawn yet is left out by its name.
+    @Test func aProgressBarBetweenTwoBeatsIsLeftOut() throws {
+        let done = Value<Double?>(0.2)
+        let surface = try show(Column { Progress(done: done, note: Value("Copying")) })
+        done.value = 0.5
+        done.value = 0.9
+        try same(surface, "between two beats")
+        #expect(surface.leftOut.map { $0.name } == ["the progress bar Copying"])
+    }
+
+    // What the comparison is for: a part that draws from something no value holds is found, with its box and its name.
+    @Test func aPartThatDoesNotSayThatItChangedIsFound() throws {
+        final class Held { var isOn = false }
+        let held = Held()
+        let surface = try show(
+            Column {
+                Text("above")
+                box(100, 20) { painter, size in
+                    painter.fill(CGRect(origin: .zero, size: size), held.isOn ? .accent : .card)
+                }.items { _, size in [Item(.text, name: "lamp", box: CGRect(origin: .zero, size: size))] }
+            })
+        held.isOn = true
+        let before = surface.counts.draws
+        let found = try #require(surface.stale())
+        #expect(
+            found.first?.name == "lamp" && found.count == 1 && found.first?.box.size == CGSize(width: 100, height: 20))
+        #expect(surface.counts.draws == before)
+        let shot = try #require(surface.screenshot().flatMap(Picture.init))
+        let anew = try #require(surface.picture().flatMap(Picture.init))
+        let (x, y) = (Int(found[0].box.midX * 2), Int(found[0].box.midY * 2))
+        #expect(shot.pixel(x, y) != anew.pixel(x, y))
+    }
+}

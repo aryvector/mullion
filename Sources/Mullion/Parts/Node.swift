@@ -434,16 +434,31 @@ enum Pointer: Equatable {
     }
 
     /// The same without a new layout of the tree: for a part that gives its children their boxes itself, as
-    /// a collection does with the rows that come into view.
-    final func hold(_ new: [Node]) {
+    /// a collection does with the rows that come into view. Where those that go stood is drawn again, unless not `marks`:
+    /// the caller has it drawn, or it has moved out of view.
+    final func hold(_ new: [Node], marks: Bool = true) {
         for old in children where !new.contains(where: { $0 === old }) {
+            if marks, let surface, let box = old.drawnBox { surface.redraw(box, of: self) }
             old.parent = nil
             old.surface = nil
         }
         children = new
         for child in new {
+            // One that comes back to the box it had is not moved there, and would mark nothing.
+            if marks, child.parent !== self, let surface, let box = child.drawnBox { surface.redraw(box, of: self) }
             child.parent = self
             child.surface = surface
+        }
+    }
+
+    /// The box that it and everything in it was drawn in, nil before the first layout. A part that does not cut what is in
+    /// it may hold parts that stand out of its box.
+    private var drawnBox: CGRect? {
+        let own = frame.isEmpty ? nil : frame
+        guard !clips else { return own }
+        return children.reduce(own) { box, child in
+            guard let more = child.drawnBox else { return box }
+            return box?.union(more) ?? more
         }
     }
 

@@ -32,6 +32,10 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   lines and the others in submenus. Without it each group has a menu of its own, as before.
 - Fixed: after a click on a panel's title, its arrow or a tab, space, return, left and right are for the commands of that panel.
   They folded the panel or changed the tab. Reached with the tab key the title and the tabs keep them.
+- Fixed: parts that go, as in a `Switcher` or a list that gets shorter, leave nothing of themselves on the screen, and one that
+  comes back to its old place is drawn.
+- Fixed: the focus ring of a part beside a scrolled area, such as the line between two areas, is whole.
+- New: the test driver's `stale` compares the screen with the window drawn anew, and `shot` shows what is on the screen.
 - Changed: "hide names" of a tool strip is its words alone, without a dash before them.
 - New: `resets(_:)` on `NumberField` and `TextField`: a double click on the field's name puts back its default.
 - New: `ToolStrip(hasNamesItem:)`: a second strip over the same `selected` and `showsNames` leaves out "hide names".
