@@ -43,12 +43,26 @@
             else { return nil }
             if !squares.isEmpty {
                 // The system draws a slanted line a little differently in a layer than in the whole window, up to 36 of 255
-                // at its edge. So the layers with a difference are drawn anew once more, each within its own edges. A part
-                // is still asked for the whole window: one that draws something else for each layer is found.
-                for layer in layers(sheet) + layers(lifted) where squares.values.contains(where: layer.intersects) {
+                // at its edge, and again in a strip of the layer. So the layers with a difference are drawn anew once more
+                // as they were drawn: each in a bitmap of its own, all of it and then what was drawn again. A part is still
+                // asked for the whole window: one that draws something else for each layer is found.
+                for (box, drawn) in layers(sheet) + layers(lifted) where squares.values.contains(where: box.intersects)
+                {
+                    let own = bitmap(scale, of: box, in: space) { context in
+                        for part in drawn {
+                            context.saveGState()
+                            context.clip(to: part)
+                            paintAnew(in: context, scale, typed: false)
+                            context.restoreGState()
+                        }
+                    }
+                    guard let image = own?.makeImage() else { continue }
                     anew.saveGState()
-                    anew.clip(to: layer)
-                    paintAnew(in: anew, scale, typed: false)
+                    anew.translateBy(x: box.minX, y: box.maxY)
+                    anew.scaleBy(x: 1, y: -1)
+                    anew.setBlendMode(.copy)
+                    anew.interpolationQuality = .none
+                    anew.draw(image, in: CGRect(origin: .zero, size: box.size))
                     anew.restoreGState()
                 }
                 squares = differing(held, anew, without: out) ?? squares
@@ -72,12 +86,15 @@
             return boxes.map { (name(at: CGPoint(x: $0.midX, y: $0.midY)), $0) }
         }
 
-        /// Where the layers that draw lie on the surface.
-        private func layers(_ layer: CALayer) -> [CGRect] {
+        /// Where the layers that draw lie on the surface, each with the boxes it was drawn in, the last one last.
+        private func layers(_ layer: CALayer) -> [(box: CGRect, drawn: [CGRect])] {
             guard !layer.isHidden else { return [] }
-            let own = (layer as? TileLayer)?.paint == nil ? [] : [CGRect(origin: .zero, size: layer.bounds.size)]
-            let all = own + (layer.sublayers ?? []).flatMap(layers)
-            return all.map { $0.offsetBy(dx: layer.frame.minX, dy: layer.frame.minY) }
+            let tile = layer as? TileLayer
+            let own = tile?.paint == nil ? [] : [(box: layer.bounds, drawn: tile?.drawn ?? [])]
+            let (x, y) = (layer.frame.minX - layer.bounds.minX, layer.frame.minY - layer.bounds.minY)
+            return (own + (layer.sublayers ?? []).flatMap(layers)).map { one in
+                (one.box.offsetBy(dx: x, dy: y), one.drawn.map { $0.offsetBy(dx: x, dy: y) })
+            }
         }
 
         /// The pixels that differ, gathered in squares. Nil where a bitmap has no bytes.
@@ -153,16 +170,20 @@
             paintAll(painter, typed: typed)
         }
 
-        /// A bitmap as large as the surface, drawn in points from its top left corner, in sRGB unless told otherwise.
-        private func bitmap(_ scale: Double, in space: CGColorSpace? = nil, _ draw: (CGContext) -> Void) -> CGContext? {
-            let (width, height) = (Int(bounds.width * scale), Int(bounds.height * scale))
+        /// A bitmap of the surface or of a box of it, drawn in the points of the surface, in sRGB unless told otherwise.
+        private func bitmap(
+            _ scale: Double, of box: CGRect? = nil, in space: CGColorSpace? = nil, _ draw: (CGContext) -> Void
+        ) -> CGContext? {
+            let box = box ?? bounds
+            let (width, height) = (Int(box.width * scale), Int(box.height * scale))
             guard width > 0, height > 0, let space = space ?? CGColorSpace(name: CGColorSpace.sRGB),
                 let context = CGContext(
                     data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { return nil }
-            context.translateBy(x: 0, y: bounds.height * scale)
+            context.translateBy(x: 0, y: box.height * scale)
             context.scaleBy(x: scale, y: -scale)
+            context.translateBy(x: -box.minX, y: -box.minY)
             draw(context)
             return context
         }

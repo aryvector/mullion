@@ -20,7 +20,21 @@ final class TileLayer: CALayer {
         }
     }
 
-    override func draw(in context: CGContext) { paint?(context) }
+    #if DEBUG
+        /// The boxes this layer was drawn in since it was last drawn whole, for the comparison with a window drawn anew.
+        private(set) var drawn: [CGRect] = []
+    #endif
+
+    override func draw(in context: CGContext) {
+        #if DEBUG
+            let box = context.boundingBoxOfClipPath
+            drawn.removeAll { box.contains($0) }
+            drawn.append(box)
+            // shortcut: 50 boxes and the first, which is the whole; past that a slanted line may be told, more if one is.
+            if drawn.count > 51 { drawn.remove(at: 1) }
+        #endif
+        paint?(context)
+    }
 
     // A tile shows its new state at once. Motion is asked for by name, never added by the system.
     override func action(forKey event: String) -> (any CAAction)? { nil }

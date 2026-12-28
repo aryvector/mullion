@@ -172,6 +172,21 @@ import Testing
             }, 1280, 400)
     }
 
+    // The same where only a strip of the lines was drawn again, as next to a part that changed: the system cuts them there.
+    @Test func aStripOfASlantedLineDrawnAgainIsTheSame() throws {
+        let surface = try show(
+            box(1200, 90) { painter, size in
+                for start in stride(from: 0.0, to: 600, by: 71.3) {
+                    painter.line(from: CGPoint(x: start, y: 0), to: CGPoint(x: 2 * start + 20.7, y: size.height))
+                }
+            }, 1280, 400)
+        let part = try #require(surface.root)
+        for strip in [CGRect(x: 0, y: 40, width: 700, height: 3), CGRect(x: 300, y: 20, width: 41, height: 50)] {
+            surface.redraw(strip.offsetBy(dx: part.frame.minX, dy: part.frame.minY), of: part)
+            try same(surface, "\(strip)")
+        }
+    }
+
     // The layer is drawn anew within its own edges then, and what is really left in it is told all the same: a thing beside
     // the line, and the line itself where it moved by a point.
     @Test(arguments: ["a thing beside the line", "the line"]) func whatIsLeftBesideALongSlantedLineIsFound(
