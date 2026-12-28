@@ -105,9 +105,12 @@ import AppKit
     package func open(_ window: Window) { show(window) }
 
     @discardableResult private func show(_ window: Window) -> WindowHost {
+        // One over the whole screen gives the keyboard back to the window it came from.
+        weak let before = window.kind == .screen ? NSApplication.shared.windows.first(where: \.hasKeyboard) : nil
         // The parts of a window look for the commands when they are built: the surface has them before.
         let host = WindowHost(
-            window, look: look, undo: undo, driven: driven, kept: window.keptName.flatMap(settings.window)
+            window, look: look, undo: undo, driven: driven, kept: window.keptName.flatMap(settings.window),
+            screen: mainScreen
         ) { [self] surface in
             surface.runsUnseen = runsUnseen
             surface.colorPicker = picker
@@ -121,13 +124,43 @@ import AppKit
         host.closed = { [weak self] host in
             self?.keep()
             self?.hosts.removeAll { $0 === host }
+            self?.clearScreen()
+            if host.window.hasKeyboard, before?.isVisible == true { before?.makeKey() }
             // Closed by the user: the value that opened it says so.
             window.shown?.value = false
             self?.quitIfLast()
         }
         hosts.append(host)
+        clearScreen()
         host.show(driven: driven)
         return host
+    }
+
+    /// The screen the app's main window is on.
+    private var mainScreen: NSScreen? {
+        (NSApplication.shared.mainWindow ?? hosts.first { !($0.window is NSPanel) }?.window)?.screen
+    }
+
+    /// While a window covers the whole screen the menu bar and the Dock are away, and the tool windows that were open
+    /// float over nothing. A driven app stays out of sight and changes nothing of the screen.
+    private func clearScreen() {
+        guard !driven else { return }
+        let covers = hosts.contains(where: \.fillsScreen)
+        for host in hosts where host.window is NSPanel { host.window.level = covers ? .normal : .floating }
+        // Over a window in full screen both are away already, and what the system set for it stays.
+        let application = NSApplication.shared
+        guard !application.presentationOptions.contains(.fullScreen) else { return }
+        application.presentationOptions = covers ? [.hideDock, .hideMenuBar] : []
+    }
+
+    /// The window over the whole screen comes back with the app, and with the keyboard.
+    package func applicationDidBecomeActive(_ notification: Notification) {
+        hosts.last(where: \.fillsScreen)?.show(driven: driven)
+    }
+
+    /// A screen that was unplugged or has another size now: what covered it covers the one the app is on.
+    package func applicationDidChangeScreenParameters(_ notification: Notification) {
+        for host in hosts where host.fillsScreen { host.cover(mainScreen) }
     }
 
     /// Takes the app's further windows: each is open while its value reads true, and one without a value

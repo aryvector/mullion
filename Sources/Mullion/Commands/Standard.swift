@@ -80,13 +80,16 @@ import AppKit
                 zoom, name: Words.zoom, work: .system(#selector(NSWindow.performZoom(_:))),
                 offHintIn: {
                     if $0.window?.isCompact == true { return Words.zoomOffSmall }
+                    if $0.window?.fillsScreen == true { return Words.fullScreenOffCovered }
                     return $0.movesItsWindow || $0.window?.hasDrawnFrame != false ? "" : Words.zoomOff
                 }),
             Command(
                 fullScreen, name: Words.fullScreen, keys: [Key("f", [.command, .control])],
                 work: .system(#selector(NSWindow.toggleFullScreen(_:))),
                 offHintIn: {
-                    !$0.movesItsWindow ? Words.fullScreenOff : $0.window is NSPanel ? Words.fullScreenOffInTool : ""
+                    if $0.window?.fillsScreen == true { return Words.fullScreenOffCovered }
+                    return !$0.movesItsWindow
+                        ? Words.fullScreenOff : $0.window is NSPanel ? Words.fullScreenOffInTool : ""
                 }),
             Command(
                 close, name: Words.closeWindow, keys: [.command("w")],

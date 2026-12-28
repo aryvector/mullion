@@ -204,6 +204,27 @@ All windows share the app's theme and commands. Each has its own focus and its o
 The first window (`App.window`) is open at the start and cannot be opened or closed from code. When it is closed and
 `quitsWithLastWindow` is false, a click on the app's Dock icon opens it again.
 
+### A window over the whole screen
+
+```swift
+let watching = Value(false, undo: false)
+
+var windows: [Window] {
+    [Window("viewer", kind: .screen, shown: watching) { Viewer().width(.fill).height(.fill) }]
+}
+```
+
+A window of the kind `.screen` covers the whole screen that the app's main window is on, the menu bar and the Dock too. It is
+for one thing to look at, such as a video. It shows its parts from edge to edge, and no title bar, status line or frame.
+
+- It opens and closes in one frame, without a slide to another Space.
+- It has the keyboard while it is open, and then gives it back to the window it came from. The app's commands and their keys work
+  in it.
+- Escape closes it where no part in it takes the key, also when a command of the app has escape. ⌘W closes it too. `shown` then
+  reads false.
+- It leaves with the app when another app comes to the front, and comes back with it. Its place is not kept.
+- On a screen with a camera in its top edge, the strip beside the camera stays black and your parts start below it.
+
 ## The status line and the hint
 
 You set the status line with `status:` on the window ([Starting](starting.md#the-status-line)). Its usual first part is the
@@ -281,7 +302,7 @@ Message(.warning, "Two clips have no sound.", dismissible: true)
 |---|---|
 | `kind` | A `Message.Kind`: `.note`, `.warning` or `.problem`. It sets the outline (`color.line`, `color.warn` or `color.bad`), a mark, and the kind as a word in bold, so nothing rests on colour alone. |
 | `dismissible` | True gives it a button that takes it away until it says something else. |
-| `next` | The one next step: a link or a button. It stands at the end, or under the text where the text would need one more line beside it. |
+| `next` | The one next step: a link or a button. It stands at the end, or under the text where that makes the message lower. |
 
 A message stays until its cause is gone or the user dismisses it. A screen reader is told when it appears: "problem: the
 export stopped, the disk is full. Free up space, link."

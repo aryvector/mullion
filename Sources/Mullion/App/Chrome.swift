@@ -17,7 +17,16 @@ import AppKit
 
     /// The frame of a window and its bar, which holds the system's frame until it is told otherwise.
     /// - Parameter buttons: the three buttons that end the bar of a drawn frame.
-    static func made(for window: Window, buttons: [Node] = []) -> (frame: Node, bar: Bar) {
+    static func made(for window: Window, buttons: [Node] = []) -> (frame: Node, bar: Bar?) {
+        if window.kind == .screen {
+            // A problem of the settings file is said in the window it came from.
+            let content = LineNode(.down, gap: .space4, align: .start)
+            content.wish = Pair(width: .fill, height: .fill)
+            content.adopt(window.content.build())
+            let frame = LineNode(.down, gap: .space0, align: .start)
+            frame.adopt([CameraStrip(), content])
+            return (frame, nil)
+        }
         // A press on the bar's free room moves the window; a part in the bar takes its own press first.
         let bar = LineNode(bar: .sizeBar, edge: .bottom)
         bar.movesWindow = true
@@ -175,4 +184,20 @@ import AppKit
         let width = max(far - pass.theme[.space4], 0)
         return Request(least: .zero, wanted: CGSize(width: width, height: 0))
     }
+}
+
+/// The strip beside the camera of the screen a window covers, where nothing of the window's could be seen whole: black, as
+/// the system leaves it in full screen. No room on a screen without one.
+@MainActor final class CameraStrip: Node {
+    override func ownWish() -> Pair<Wish.Kind> { Pair(width: .stretch, height: .hug) }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        let window = surface?.window
+        let height = NSScreen.screens.first { $0.frame == window?.frame }?.safeAreaInsets.top ?? 0
+        return Request(least: CGSize(width: 0, height: height), wanted: CGSize(width: 0, height: height))
+    }
+
+    override var paints: Bool { true }
+
+    override func draw(_ painter: Painter) { painter.fill(CGRect(origin: .zero, size: frame.size), color: .black) }
 }

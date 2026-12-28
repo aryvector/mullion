@@ -20,7 +20,10 @@ import AppKit
     private var grown = (height: 0.0, across: 0.0, up: 0.0)
     /// True while the host changes the window's frame itself, or zooms it.
     private var isHolding = false
-    /// The frame the window was given before it went to full screen, whose frame is the system's; none outside it.
+    /// True for a window over the whole screen (`Window.Kind.screen`).
+    var fillsScreen: Bool { described.kind == .screen }
+    /// The frame the window was given before it went to full screen, whose frame is the system's; none outside it. A
+    /// window over the whole screen has the screen's, for as long as it is open.
     private var windowed: CGRect?
     /// The size a pull on a side alone leads to, how much of its height is command search's, and the window's top
     /// before it.
@@ -40,9 +43,10 @@ import AppKit
     ///     on its edge, and a double-click there widens the window, so that every later shot has another size.
     ///     The edges of a drawn frame are Mullion's, and it resizes and zooms such a window in a driven app too.
     ///   - kept: the place and size it had when it was last open.
+    ///   - screen: the screen that a window over the whole screen covers.
     ///   - prepare: gives the surface what the app's parts look for when they are built: the commands.
     init(
-        _ described: Window, look: Look, undo: Undo, driven: Bool, kept: CGRect?,
+        _ described: Window, look: Look, undo: Undo, driven: Bool, kept: CGRect?, screen: NSScreen? = nil,
         prepare: (Surface) -> Void = { _ in }
     ) {
         self.described = described
@@ -60,8 +64,10 @@ import AppKit
         surface.pasteboard = driven ? nil : .general
         // The content reaches under the system's title bar, which shows nothing but its buttons: the bar is
         // drawn by Mullion (spec section 4).
-        var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-        if !driven { style.insert(.resizable) }
+        let fills = described.kind == .screen
+        var style: NSWindow.StyleMask =
+            fills ? [.closable] : [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        if !driven, !fills { style.insert(.resizable) }
         if described.kind == .tool {
             let panel = FramePanel(contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
             panel.isFloatingPanel = true
@@ -97,7 +103,8 @@ import AppKit
         window.isRestorable = false
         // "A window must have ... FullScreenPrimary included in the collectionBehavior" to go to full screen
         // (NSWindow.h, `toggleFullScreen:`): a person's main window has it in either frame (spec section 4). A tool
-        // window is shown with the window in full screen, over which it floats. A driven window stays out of sight
+        // window is shown with the window in full screen, over which it floats, and so is one over the whole screen, which
+        // so needs no Space of its own and no slide to it. A driven window stays out of sight
         // (spec section 23): it takes no Space of the screen.
         window.collectionBehavior.insert(
             driven ? .fullScreenNone : described.kind == .main ? .fullScreenPrimary : .fullScreenAuxiliary)
@@ -116,6 +123,14 @@ import AppKit
         // view that takes keys, and that is the text view of the first text area.
         window.initialFirstResponder = surface
         window.makeFirstResponder(surface)
+
+        if fills {
+            // It is there and gone in one frame. The system hides it with the app, and a driven app is never in front.
+            window.animationBehavior = .none
+            window.hidesOnDeactivate = !driven
+            cover(screen)
+            return
+        }
 
         // A window with a width wraps its text at that width; one without is as wide as its text.
         (compact, ownFrame) = (described.compact?.value, kept)
@@ -151,6 +166,13 @@ import AppKit
         }
         surface.requestChanged = { [weak self] in self?.took($0) }
         following = described.compact?.watch { [weak self] in self?.follow() }
+    }
+
+    /// Lays the window over the whole of a screen, whatever its content needs.
+    func cover(_ screen: NSScreen?) {
+        guard let frame = (screen ?? NSScreen.main)?.frame else { return }
+        windowed = frame
+        window.setFrame(frame, display: false)
     }
 
     // MARK: Small
@@ -378,7 +400,7 @@ import AppKit
 
     /// Gives the window this size, or the smallest it may have where that is more.
     func resize(to size: CGSize) {
-        guard compact == nil else { return }
+        guard compact == nil, !fillsScreen else { return }
         fit(size)
         grown = (0, 0, 0)
     }
@@ -458,6 +480,7 @@ import AppKit
     /// system's title bar, so that its corners are square. Both keep the window's place and size: the content
     /// reaches under the system's bar in the one as it fills the window in the other.
     private func wear(_ frame: WindowFrame) {
+        guard !fillsScreen else { return }
         let drawn = frame == .drawn
         // shortcut: a theme worn in full screen takes its frame when the window leaves it; changing the frame of
         // a window in full screen was not tried.

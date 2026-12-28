@@ -120,14 +120,14 @@ public struct Panel: BuiltIn {
         self.tabs = tabs
         head = PanelHeadNode(panel)
         bar = desk.flatMap { tabs.count > 1 || $0.inRow ? TabBarNode(tabs, front: panel.id, desk: $0) : nil } ?? head
-        func row(_ parts: [any Part], gap: Token<Double>) -> LineNode? {
+        func row(_ parts: [any Part]) -> LineNode? {
             guard !parts.isEmpty else { return nil }
-            let row = LineNode(.across, gap: gap, align: .center)
+            let row = LineNode(.across, gap: .space4, align: .center)
             row.adopt(parts.build())
             return row
         }
-        leading = row(panel.leading, gap: .space4)
-        actions = row(panel.actions, gap: .space2)
+        leading = row(panel.leading)
+        actions = row(panel.actions)
         super.init()
         (head.owner, bar.owner, bar.desk) = (self, self, desk)
         if !folds || !(panel.folded?.value ?? folded) { body = made() }

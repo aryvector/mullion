@@ -27,6 +27,7 @@ extension Surface {
     /// its press.
     func frameEdges(at point: CGPoint) -> FrameEdges {
         guard let window, window.hasDrawnFrame, !window.styleMask.contains(.fullScreen), !window.isCompact,
+            !window.fillsScreen,
             control(at: point) == nil
         else { return [] }
         let (edge, corner, size) = (look.theme[.space2], look.theme[.space6], bounds.size)

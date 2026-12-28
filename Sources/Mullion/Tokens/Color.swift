@@ -27,6 +27,9 @@ public struct Color: Sendable, Hashable {
         self.alpha = alpha
     }
 
+    /// The colour of a screen's own frame, where a window goes on into it.
+    static let black = Color(red: 0, green: 0, blue: 0)
+
     /// This colour laid over an opaque one, as a see-through wash shows on a surface.
     public func over(_ surface: Color) -> Color {
         Color(

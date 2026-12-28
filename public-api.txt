@@ -506,6 +506,7 @@ Value: @MainActor final class Value<T> where T : Equatable
 Window.Compact.init(width:largestHeight:): init(width: Double, largestHeight: Double = .infinity)
 Window.Compact: struct Compact
 Window.Kind.main: case main
+Window.Kind.screen: case screen
 Window.Kind.tool: case tool
 Window.Kind: enum Kind
 Window.Remember.byTitle: static let byTitle: Window.Remember

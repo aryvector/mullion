@@ -29,6 +29,18 @@
         /// A small window that floats over the others and takes the keyboard only when a part of it needs it. It
         /// does not go to full screen, and floats over a main window that is there.
         case tool
+        /// The whole screen the app's main window is on, menu bar and Dock too, for one thing to look at: a video, a
+        /// picture. It shows its parts from edge to edge and nothing else, so its `bar`, its `status`, its sizes and
+        /// `remember` say nothing. A strip beside the camera of a screen that has one stays black.
+        ///
+        /// It takes the keyboard as it opens and gives it back to the window it came from. The app's commands and their
+        /// keys work in it. Escape closes it where no part in it takes the key: before a command of the app that has it.
+        /// It leaves with the app when another app comes to the front, and comes back with it.
+        ///
+        /// ```swift
+        /// Window("viewer", kind: .screen, shown: watching) { Viewer() }
+        /// ```
+        case screen
     }
 
     /// Whether a window's place and size are kept between runs, and under which name.
@@ -100,7 +112,7 @@
     ///   - width, height: the starting size in points. One that is left out fits the content.
     ///   - smallestWidth, smallestHeight: the window cannot be made smaller. It never gets smaller than its
     ///     content needs.
-    ///   - kind: `.main`, or `.tool` for a small floating window.
+    ///   - kind: `.main`, `.tool` for a small floating window, or `.screen` for one over the whole screen.
     ///   - remember: whether its place and size are kept between runs. They are, under its title.
     ///   - onClose: runs before the window closes. Answer false to keep it open, for example to ask about
     ///     unsaved work.
@@ -140,5 +152,5 @@
     }
 
     /// The name its place is kept under, or nil when it is not kept.
-    var keptName: String? { remember.isOn ? remember.name ?? title : nil }
+    var keptName: String? { remember.isOn && kind != .screen ? remember.name ?? title : nil }
 }

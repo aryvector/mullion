@@ -72,7 +72,7 @@ public struct SearchField: BuiltIn {
     }
 
     /// Data, not look: how many `size.target` wide a short field is while it is open.
-    private static let openWide = 8.0
+    private static let openWide = 6.25
 
     /// True for a short field that is its icon alone.
     private var isShut: Bool { field.short && !hasFocus && kept == nil && field.text.value.isEmpty }

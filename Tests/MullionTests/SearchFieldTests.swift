@@ -74,12 +74,15 @@ import Testing
         surface.pointerDown(at: middle)
         surface.pointerUp(at: middle)
         surface.layoutSubtreeIfNeeded()
-        #expect(surface.focused === field && field.frame.width == 8 * look.theme[.sizeTarget])
+        // 150 points in the bundled themes, with the gap of a bar after it.
+        #expect(surface.focused === field && Double(field.frame.width) == 6.25 * look.theme[.sizeTarget])
+        let next = try #require(nodes.compactMap { $0 as? ButtonNode }.first { panel.head.frame.contains($0.frame) })
+        #expect(Double(next.frame.minX - field.frame.maxX) == look.theme[.space4])
         #expect(panel.request.least.width == least && panel.head.frame.contains(field.frame))
         // In a narrow panel it takes the room there is, and the button beside it keeps its own.
         surface.setFrameSize(CGSize(width: least + 40, height: 200))
         surface.layoutSubtreeIfNeeded()
-        #expect(field.frame.width > side && field.frame.width < 8 * look.theme[.sizeTarget])
+        #expect(field.frame.width > side && Double(field.frame.width) < 6.25 * look.theme[.sizeTarget])
         #expect(nodes.compactMap { $0 as? ButtonNode }.allSatisfy { $0.frame.width == $0.request.wanted.width })
         surface.setFrameSize(CGSize(width: 500, height: 200))
         surface.layoutSubtreeIfNeeded()

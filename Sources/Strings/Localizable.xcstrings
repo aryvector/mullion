@@ -2561,6 +2561,16 @@
         }
       }
     },
+    "This window covers the whole screen already." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This window covers the whole screen already."
+          }
+        }
+      }
+    },
     "This window has no panels." : {
       "localizations" : {
         "en" : {

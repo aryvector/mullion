@@ -83,12 +83,15 @@ extension NSWindow {
     /// True while the window is small, as the app asked (`Window.Compact`): its size is its content's.
     var isCompact: Bool { (delegate as? WindowHost)?.compact != nil }
 
+    /// True for a window over the whole screen, which has no frame at all.
+    var fillsScreen: Bool { (delegate as? WindowHost)?.fillsScreen == true }
+
     /// Whether a window of a drawn frame can be closed, minimised or zoomed now, as the system's buttons say of
     /// its own. Mullion zooms it, also where the system says it cannot be zoomed. Nil for every other
     /// question, and for a window of the system's frame.
     fileprivate func drawnAllows(_ item: any NSValidatedUserInterfaceItem) -> Bool? {
-        // A small window is as large as its content.
-        if item.action == #selector(performZoom(_:)), isCompact { return false }
+        // A small window is as large as its content, and one over the whole screen as large as that.
+        if item.action == #selector(performZoom(_:)), isCompact || fillsScreen { return false }
         guard hasDrawnFrame else { return nil }
         switch item.action {
         case #selector(performClose(_:)): return styleMask.contains(.closable)
@@ -109,7 +112,7 @@ extension NSWindow {
     /// Whether Mullion zooms the window: one of a drawn frame, whose edges are Mullion's too. The system goes back
     /// to the size a person last gave by an edge of its own, and does nothing for a window worked by the test
     /// driver and for a tool window without the title bar (measured in the test process on macOS 27).
-    fileprivate var zoomsAsDrawn: Bool { hasDrawnFrame && !styleMask.contains(.fullScreen) }
+    fileprivate var zoomsAsDrawn: Bool { hasDrawnFrame && !styleMask.contains(.fullScreen) && !fillsScreen }
 
     /// Zooms a window that does not fill the room of its screen to it, and one that does back to the frame it had, or
     /// to its first size where it had none, as the system zooms a window of its own frame. A person's window moves

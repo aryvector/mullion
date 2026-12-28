@@ -7,6 +7,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Input.menu(at:)` tells a custom part of a right click before its menu opens. A `switch` over `Input` needs a `default`.
 - New: `Window(compact:)` makes a window small for as long as the app says so, such as on a start page: as wide as asked for,
   and as high as its content, which it follows. Then it goes back to the place and size it had, and only those are remembered.
+- New: `Window(kind: .screen)` covers the whole screen, menu bar and Dock too, with nothing but its parts, such as a video.
+  Escape closes it, and the keyboard goes back to the window it came from. A `switch` over `Window.Kind` needs the new case.
 - New: `App.ran(_:)` tells the app the id of each of its commands that ran.
 - New: `Panel(padding:)` sets the room round a panel's parts. With `.space0` the rows of a list go from edge to edge.
 - New: `Rank.warning` for an icon or a text, `Text(bold:)`, `Heading(prefix:)` and `Link(rank:)`. A `switch` over `Rank` needs
@@ -25,7 +27,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   it fills where the line of the two was given a width.
 - Changed: the names of a form are muted, and so is the name that `labelled(above: true)` draws.
 - Changed: the texts of an `EmptyState` wrap. They were cut. Its dashes are shorter.
-- Changed: the next step of a `Message` stands under the text where the text would need one more line beside it.
+- Changed: the next step of a `Message` stands under the text where that makes the message lower.
 - Changed: a menu that `opensMenu(when:)` opened closes for a letter or a digit that starts none of its names, and the part with
   the keyboard gets it.
 - Changed: the tabs of a panel that have no room are in a menu after the others. They were cut to a few letters.
@@ -35,6 +37,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   tab goes on.
 - Changed: a list, a table and a tree have no focus ring while a filled selected row shows, except with "more contrast".
 - Changed: a button shows its key as "esc" or "return" where it is one of these two alone.
+- Changed: the parts of a panel's `actions` stand `space.4` apart. They stood `space.2` apart.
 - Changed: a folded panel with a note no longer says "folded", and outside `Workspaces` has no line under it.
 - Fixed: the focus ring of a list that goes from wall to wall was cut off. It stands just inside the edge.
 - Fixed: the focus ring of a part at the edge of a scrolled area was cut off. It stands just inside the part's edge there.

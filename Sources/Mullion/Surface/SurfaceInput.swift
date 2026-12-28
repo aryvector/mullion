@@ -496,6 +496,11 @@ extension Surface {
             owner.ownKeyPressed(key)
             return true
         }
+        // A person always gets out of a window over the whole screen: no command of the app keeps escape from it.
+        if key == .escape, let window, window.fillsScreen {
+            window.performClose(nil)
+            return true
+        }
         // The window's parts had no use for the key: the app's commands are asked, and then the first
         // area that scrolls, so that a text nothing in which takes the keyboard is still read to its end.
         if commands?.press(key, on: self) == true { return true }

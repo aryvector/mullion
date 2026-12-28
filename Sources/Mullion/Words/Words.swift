@@ -210,6 +210,7 @@ extension Words {
     static var fullScreenOff: String {
         text("A window worked by the test driver stays out of sight, so it does not go to full screen.")
     }
+    static var fullScreenOffCovered: String { text("This window covers the whole screen already.") }
     static var fullScreenOffInTool: String {
         text(
             "A tool window does not go to full screen. Go to full screen from the main window, and this one floats over it."

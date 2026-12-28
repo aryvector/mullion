@@ -65,7 +65,7 @@
         /// the event names, the one that was asked last to be the key window or was pressed last, a tool window only
         /// where a part that needs keys was pressed (measured on macOS 27). No call tells which it is, so it is noted.
         private(set) static weak var keyed: NSWindow?
-        private static var isRunning = false
+        static var isRunning = false
         static func gaveKeyboard(to window: NSWindow) { if isRunning { keyed = window } }
         /// The menu of the system's that the command which runs has opened.
         private var systemsMenu: NSMenu?
