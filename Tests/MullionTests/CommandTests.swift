@@ -292,6 +292,49 @@ import os
         #expect(button.told(at: nil)?.line == "Removes the task.")
     }
 
+    // The same for its key: the hint line says why nothing happened, until the pointer moves or another key is pressed.
+    @Test func theKeyOfACommandThatIsOffSaysWhyInTheHint() throws {
+        let isOn = Value(false)
+        let line = Value("")
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("clip.insert", name: "Insert", key: Key(","), offHint: "Show a recording first.", when: isOn) {
+                },
+                Command("clip.lift", name: "Lift", key: Key("l"), when: Reading(false)) {},
+                Command("clip.play", name: "Play", key: Key("p")) {},
+            ]
+        }
+        let surface = show(commands) {
+            Button("one") {}
+            Hint(line)
+            TextField("Name", text: Value(""))
+        }
+        let hint = try #require(nodes(HintNode.self, in: surface).first)
+        let button = try #require(nodes(ButtonNode.self, in: surface).first)
+        #expect(!surface.keyPressed(Key(",")))
+        #expect(hint.shown == Told(name: "Insert", key: nil, line: "Show a recording first."))
+        #expect(surface.said == "Insert, Show a recording first.")
+        // One that gives no reason says nothing, and a key that runs ends it.
+        #expect(!surface.keyPressed(Key("l")) && hint.shown.line.isEmpty)
+        surface.keyPressed(Key(","))
+        #expect(surface.keyPressed(Key("p")) && hint.shown.line.isEmpty)
+        surface.keyPressed(Key(","))
+        surface.pointerMoved(to: CGPoint(x: button.frame.midX, y: button.frame.midY))
+        #expect(hint.shown.line.isEmpty)
+        // The app's own line is newer than it.
+        surface.keyPressed(Key(","))
+        line.value = "Saved."
+        #expect(hint.shown.line == "Saved.")
+        line.value = ""
+        // In a text the key writes, and once the command is on it runs.
+        surface.focus(nodes(TextFieldNode.self, in: surface).first)
+        surface.keyPressed(Key(","))
+        #expect(hint.shown.name != "Insert")
+        surface.focus(nil)
+        isOn.value = true
+        #expect(surface.keyPressed(Key(",")) && hint.shown.line.isEmpty)
+    }
+
     // CONTROLS, "Button": "a command id, which gives the name, key, hint and on/off state". "Spoken: with a
     // key: "save as preset, button, command S"."
     @Test func aButtonMadeFromACommandHasItsNameAndKeyAndRunsIt() throws {

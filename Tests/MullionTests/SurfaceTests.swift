@@ -195,7 +195,8 @@ import Testing
     }
 
     // SPEC 10: "a theme with the scheme `dark` sets plain JetBrains Mono in its medium weight, and one with the scheme
-    // `light` in its regular one. Every letter is as wide in both." A paragraph, and a family of the app's own, have the weight they have. Nothing moves with a change of theme.
+    // `light` in its regular one. Every letter is as wide in both." A paragraph, and a family of the app's own, have the
+    // weight they have. Nothing moves with a change of theme.
     @Test(arguments: [
         ("dark", "Medium"), ("dark-contrast", "Medium"), ("light", "Regular"), ("light-contrast", "Regular"),
     ])

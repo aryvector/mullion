@@ -29,7 +29,7 @@ Command("task.remove", name: "remove", key: .delete, hint: "takes the selected t
 | `key` | Its shortcut. |
 | `keys` | A second shortcut, or both where `key` is left out. A command has two at most. |
 | `hint` | One line on what it does, for the tooltip and the status line. |
-| `offHint` | One line on why it cannot run now. It takes the place of the hint while the command is off: in command search, in the status line, and in the tooltip of a button, a toggle button or a tool. |
+| `offHint` | One line on why it cannot run now. It takes the place of the hint while the command is off: in command search, in the status line, and in the tooltip of a button, a toggle button or a tool. A press of its key says it in the status line's `Hint()`, until the pointer moves or another key is pressed. |
 | `when` | While it reads false the command cannot run, and every control made from it is off. |
 | `on` | For a command that toggles: whether it is on. Its controls and menu lines show a tick. |
 | `group` | Its menu in the menu bar and its group in command search: `"file"`, `"edit"`, `"view"` or your own. Left out, it is the part of the id before the first dot, or `"file"` for an id without a dot. |

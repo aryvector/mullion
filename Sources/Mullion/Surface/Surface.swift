@@ -143,6 +143,15 @@ import AppKit
     /// True from the moment the app's own line says something new until the pointer moves or a key takes the focus
     /// on: what just happened comes before what would happen under a pointer that rests.
     var ownLineIsNews = false
+    /// Why the key pressed last did nothing: the command that has it is off. The hint says it until the pointer moves or
+    /// another key is pressed.
+    var refused: Told? {
+        didSet {
+            guard refused != oldValue else { return }
+            if let refused { say(Words.listed(refused.name, refused.line), now: false) }
+            hintMayHaveChanged()
+        }
+    }
     /// The tooltip that shows, the part it belongs to, and the wait for the pointer to rest.
     var tip: TooltipNode? {
         didSet { if (tip == nil) != (oldValue == nil) { coverChanged() } }

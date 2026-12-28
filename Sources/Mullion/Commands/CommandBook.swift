@@ -275,6 +275,17 @@ import AppKit
         return run(command.id, on: surface)
     }
 
+    /// The name of the command that has this key and why it cannot run now, for a press that nothing took. Nil where it can
+    /// run, and where the app gave no reason.
+    func refusal(of key: Key, on surface: Surface) -> Told? {
+        guard let command = command(for: key, on: surface),
+            command.enabled?.value == false || !allows(command, on: surface)
+        else { return nil }
+        let look = surface.look
+        let line = look.written(command.offHintIn?(surface) ?? command.offHint)
+        return line.isEmpty ? nil : Told(name: look.written(command.name), key: nil, line: line)
+    }
+
     /// The command a key press in this window is for: the panel that holds the focus is asked before the window.
     private func command(for key: Key, on surface: Surface) -> Command? {
         command(for: key, in: surface.panelsAroundFocus.map { $0.panel.id } + [nil])

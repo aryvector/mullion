@@ -108,6 +108,7 @@ public struct Hint: BuiltIn {
     private func ownChanged() {
         if !ownLine.isEmpty { surface?.say(Self.said(ownTold), now: false) }
         surface?.ownLineIsNews = !ownLine.isEmpty
+        if !ownLine.isEmpty { surface?.refused = nil }
         settle()
     }
 

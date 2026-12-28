@@ -450,10 +450,18 @@ extension Surface {
         endTip()
         (movesByKey, answering) = (true, answering + 1)
         defer { (movesByKey, answering) = (false, answering - 1) }
-        guard take(key) else { return false }
+        let took = take(key)
+        refused = took ? nil : refusal(of: key)
+        guard took else { return false }
         // What the key did may have changed what the next press will do, as a fold has.
         followWhatIsTold()
         return true
+    }
+
+    /// Why nothing took this key, where it is that of a command that is off. A key that writes in a text is the text's.
+    private func refusal(of key: Key) -> Told? {
+        guard overlay == nil, focused?.takesText != true || !key.writes else { return nil }
+        return commands?.refusal(of: key, on: self)
     }
 
     private func take(_ key: Key) -> Bool {
