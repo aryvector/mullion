@@ -131,6 +131,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: with the pointer on the name beside a field, the hint says the name too, as it does on the field.
 - Fixed: tabs of a stack that share one `folded` ask for nothing while the first of them is told that it is open.
 - Fixed: an area with `hugs` keeps no empty room when its window is made narrower.
+- Fixed: a picture of the window has no hole where a hosted view is see-through: the window's ground shows there.
 - New: `App.lookIsChanged` tells the app whether the user chose another theme, text size or contrast, and puts the first look back.
 - Changed: the rows of a `ToolStrip` that runs down are as wide as the strip. With `.width(.fill)` the fill of the active tool
   ended where the longest name did.

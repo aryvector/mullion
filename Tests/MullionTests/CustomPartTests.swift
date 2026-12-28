@@ -1056,6 +1056,21 @@ struct Worked: CustomPart {
         return (surface, window)
     }
 
+    // Finding 185: a view with no ground of its own, as the text of a script, leaves no hole in a picture of the window.
+    @Test func aHostedViewWithoutAGroundShowsTheSurfacesInAPicture() throws {
+        let view = NSView()
+        let (surface, window) = shown(view)
+        defer { window.close() }
+        view.layer?.backgroundColor = nil
+        window.display()
+        let image = try #require(surface.picture())
+        let picture = try #require(Picture(image))
+        let ground = look.theme[.bg]
+        #expect(
+            picture.pixel(100, 60)
+                == [ground.red, ground.green, ground.blue, 1].map { UInt8(($0 * 255).rounded()) })
+    }
+
     @Test func aHostedViewGetsItsBoxAndItsNameAndShowsThroughTheWindowsLayers() throws {
         let view = NSView()
         let (surface, window) = shown(view)

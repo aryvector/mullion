@@ -167,6 +167,8 @@ public struct Hosted: BuiltIn {
         painter.clear(whole)
         // In a picture of the window the view hands over its own frame, laid in at its box.
         if surface?.isPictured == true, let layer = hosted.view.layer {
+            // Where the view is see-through, the window shows the ground of the surface under it.
+            painter.fill(whole, .bg)
             painter.lay(layer, flipped: hosted.view.isFlipped, in: whole)
         }
     }
