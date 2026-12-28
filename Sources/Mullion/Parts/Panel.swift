@@ -252,8 +252,10 @@ public struct Panel: BuiltIn {
         }
         let top = bar.measure(pass)
         let tall = around + top.wanted.height
+        // The names end where the room round the actions begins. A single title has that room in its own least width.
+        let free = actions != nil && bar is TabBarNode ? 2 * pass.theme[.space2] : 0
         var request = Request(
-            least: CGSize(width: top.least.width + ends - spare, height: tall),
+            least: CGSize(width: top.least.width + ends + free - spare, height: tall),
             wanted: CGSize(width: top.wanted.width + ends, height: tall))
         guard let body else { return request }
         pass.room = offered

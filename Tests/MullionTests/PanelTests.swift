@@ -216,6 +216,36 @@ import Testing
         #expect(widths.min() == least && widths.count > 5)
     }
 
+    // Editor's finding 181: at its least width a stack still shows the start of the name in front, or all of a short one.
+    @Test(arguments: ["timeline", "map"], [false, true]) func theTabInFrontKeepsLettersAtTheLeastWidth(
+        name: String, acts: Bool
+    ) throws {
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
+        surface.commands = CommandBook { [] }
+        surface.adopt(
+            Tabs {
+                Panel(name) {
+                    Text("a")
+                } actions: {
+                    if acts {
+                        Button("one") {}
+                        Slider("Zoom", number: Value(0.5)).width(.fill).largest(width: 172)
+                    }
+                }
+                Panel("mixer") { Text("b") }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let panel = try #require(find(PanelNode.self, in: surface.root))
+        surface.setFrameSize(CGSize(width: panel.request.least.width, height: 300))
+        surface.layoutSubtreeIfNeeded()
+        let bar = try #require(panel.bar as? TabBarNode)
+        let shown = name.count > 4 ? name.prefix(3) + "…" : name
+        let wide = look.fonts.width(
+            of: String(shown), family: look.theme[.fontMono], size: look.theme[.textBody], bold: true)
+        #expect(bar.boxes[0].width >= wide + 2 * look.theme[.space2], "\(bar.boxes[0].width) for \(wide)")
+        #expect((bar.more?.maxX ?? bar.boxes[0].maxX) <= bar.frame.width - bar.taken)
+    }
+
     // In a stack they stand after the names, and the note stays at the bar's end, before the actions.
     @Test func leadingPartsOfAStackFollowItsTabs() throws {
         let surface = Surface(look: look, size: CGSize(width: 700, height: 300))

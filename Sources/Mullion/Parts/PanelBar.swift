@@ -321,9 +321,12 @@ import CoreGraphics
         let target = theme[.sizeTarget]
         let tall = hasArrow ? theme[.sizeHead] : max(theme[.sizeControl], target)
         arrow = hasArrow ? max(tall, target) : 0
-        // The one in front, and the sign of the menu that holds the others.
+        // The one in front with as much of its name as says something, and the sign of the menu that holds the others.
+        let front = names.indices.contains(frontPlace) ? names[frontPlace] : (written: "", shown: "", wide: 0)
+        let short = width(front.shown.prefix(Self.nameLetters) + Words.cutMark, theme, bold: true) + 2 * theme[.space2]
+        let least = min(front.wide, max(short.rounded(.up), target)) + (names.count > 1 ? target : 0)
         return Request(
-            least: CGSize(width: arrow + target * Double(min(names.count, 2)), height: tall),
+            least: CGSize(width: arrow + least, height: tall),
             wanted: CGSize(width: names.reduce(arrow) { $0 + $1.wide }, height: tall))
     }
 
