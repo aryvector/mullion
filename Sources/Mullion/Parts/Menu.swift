@@ -18,6 +18,8 @@ struct MenuRow {
     var note = ""
     /// What a screen reader says after the name, where the tick and the key do not say it.
     var said: String?
+    /// What it will do or, while it is off, why it cannot: asked when the row is told of.
+    var line: (@MainActor () -> String)?
 
     static let divider = MenuRow(isDivider: true)
 }
@@ -40,6 +42,10 @@ struct MenuRow {
     private let close: () -> Void
     /// The row the pointer or the arrow keys are on.
     private(set) var highlighted: Int?
+    /// The row under the pointer, one that is off too, until a key is pressed.
+    var pointed: Int? {
+        didSet { if pointed != oldValue { surface?.hintMayHaveChanged() } }
+    }
     private var shown: [String] = []
     /// The rows from the top of the whole menu, of which a window that is too low shows a part.
     private var boxes: [CGRect] = []
@@ -84,6 +90,16 @@ struct MenuRow {
         highlighted = index
         reveal()
         changed()
+        surface?.hintMayHaveChanged()
+    }
+
+    /// What the status line says of the row under the pointer or, while the keys are used, of the lit one. Not `told(at:)`:
+    /// no tooltip lies over a menu.
+    var toldOfRow: Told? {
+        guard let index = pointed ?? highlighted, rows.indices.contains(index), let line = rows[index].line?(),
+            !line.isEmpty
+        else { return nil }
+        return Told(name: rows[index].name, key: rows[index].key, line: line)
     }
 
     /// Keeps the highlighted row in what shows of a menu that is taller than its window.
@@ -154,11 +170,16 @@ struct MenuRow {
 
     // MARK: Pointer
 
-    private func index(at point: CGPoint) -> Int? {
-        boxes.firstIndex { $0.offsetBy(dx: 0, dy: -scrolled).contains(point) }.flatMap { takes($0) ? $0 : nil }
+    private func index(at point: CGPoint) -> Int? { row(under: point).flatMap { takes($0) ? $0 : nil } }
+
+    private func row(under point: CGPoint) -> Int? {
+        boxes.firstIndex { $0.offsetBy(dx: 0, dy: -scrolled).contains(point) }
     }
 
+    override func pointerOver(_ over: Bool) { if !over { pointed = nil } }
+
     override func pointerAt(_ point: CGPoint) {
+        pointed = row(under: point)
         // The pointer leaves the keys' row lit when it is over no item.
         if let index = index(at: point) { highlight(index) }
     }
@@ -285,6 +306,7 @@ struct MenuRow {
                 box: self.row(index).intersection(whole),
                 press: row.isOff ? nil : { [weak self] in self?.choose(index) })
             item.isOff = row.isOff
+            item.hint = row.line?() ?? ""
             return item
         }
     }

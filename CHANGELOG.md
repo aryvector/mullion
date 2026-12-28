@@ -123,6 +123,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: the shortcuts editor cuts the name of a command last. Its other columns give the name what they do not need, and the
   empty one of the clashes all of its room. That one is back with the first clash, also where it begins on the open page.
 - New: `takesReturn(_:)` on every `Button`. With false, return in a field elsewhere in the window does not press this main button.
+- Fixed: over a row of a menu the status line says the command's hint, or its `offHint` while it is off. It said nothing there. A
+  screen reader hears the same line as the row's help.
 - New: `Mover(_:redraws:box:draw:)` draws the mover again with its value, and not the part under it: for a number or a graph that
   changes a few times a second.
 - Fixed: a key given in the shortcuts editor makes only the rows it changes anew. Over 2,000 commands that takes 3.3 ms, not 5.6.

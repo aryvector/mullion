@@ -3,12 +3,14 @@ import AppKit
 // What the parts of a surface say of themselves: the status line's hint and the tooltip (spec section 14).
 
 extension Surface {
-    /// What the status line's hint says now: what letting go will do, while a part is dragged; else why the key pressed
-    /// last did nothing; else what the part under the pointer says of itself; else the part with the focus. Nil when none
-    /// says anything, and while the app's own line is news. A hint says its own line again in its tooltip alone: it never
-    /// listens to itself.
+    /// What the status line's hint says now: what letting go will do, while a part is dragged; else what a row of the open
+    /// menu says; else why the key pressed last did nothing; else what the part under the pointer says of itself; else the
+    /// part with the focus. Nil when none says anything, and while the app's own line is news. A hint says its own line
+    /// again in its tooltip alone: it never listens to itself.
     var toldNow: Told? {
-        if let said = carriedTold ?? pressed?.toldWhileHeld ?? refused { return said }
+        if let said = carriedTold ?? pressed?.toldWhileHeld ?? (overlay as? MenuStack)?.toldOfRow ?? refused {
+            return said
+        }
         return ownLineIsNews ? nil : (pointedBy is HintNode ? nil : pointedTold) ?? focused?.told(at: nil)
     }
 

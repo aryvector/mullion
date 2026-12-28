@@ -105,6 +105,115 @@ import Testing
 
     // CONTROLS, "Menu": "It lists only what applies to the thing it was opened on." A submenu none of whose
     // commands the app has is no line, as a command the app does not have is none.
+    /// How a menu goes: with a pick, by the pointer or by a key, by escape, or by a click beside it.
+    enum Going: CaseIterable { case picked, keyed, escaped, beside }
+
+    // The status line is what it was once the menu is gone. A line that the command wrote as it ran stands there, whatever
+    // the menu said last, until the user goes on.
+    @Test(arguments: Going.allCases) func theStatusLineIsItsOwnAgainWhenTheMenuIsGone(_ going: Going) throws {
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 400))
+        let own = Value("3 parts")
+        surface.commands = CommandBook {
+            [Command("part.name", name: "Rename part", hint: "Gives the part another name.") { own.value = "renamed" }]
+        }
+        surface.adopt(
+            Column {
+                Button("part") {}.hint("Opens the part.").menu(Menu(["part.name"]))
+                Hint(own)
+            }
+            .padding(.space6).build())
+        surface.layoutSubtreeIfNeeded()
+        let hint = try #require(find(HintNode.self, in: surface.root))
+        let button = try #require(find(ButtonNode.self, in: surface.root))
+        let part = middle(of: button)
+        // The button has the keyboard: it speaks as soon as nothing else does.
+        surface.focus(button)
+        func line() -> String {
+            surface.layoutSubtreeIfNeeded()
+            return hint.shown.name + ": " + hint.shown.line
+        }
+        surface.pointerMoved(to: part)
+        #expect(line() == "part: Opens the part.")
+        surface.menuAsked(at: part)
+        let open = try #require(menus(surface).first)
+        let row = CGPoint(x: open.frame.midX, y: open.frame.minY + open.row(0).midY)
+        surface.pointerMoved(to: row)
+        #expect(line() == "Rename part: Gives the part another name.")
+        switch going {
+        case .picked:
+            surface.pointerDown(at: row)
+            surface.pointerUp(at: row)
+        case .keyed: surface.keyPressed(.return)
+        case .escaped: surface.keyPressed(.escape)
+        case .beside:
+            let beside = CGPoint(x: 490, y: 390)
+            surface.pointerDown(at: beside)
+            surface.pointerUp(at: beside)
+        }
+        let ran = going == .picked || going == .keyed
+        #expect(surface.overlay == nil && line() == (ran ? ": renamed" : "part: Opens the part."))
+        #expect(line() == (ran ? ": renamed" : "part: Opens the part."), "it stays")
+    }
+
+    // Finding 199: "the app refuses and says why". The status line reads the row under the pointer, a grey one too, and the
+    // lit row while the keys are used. No tooltip lies over a menu.
+    @Test func theStatusLineSaysWhatARowDoesOrWhyItIsOff() throws {
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 400))
+        let clips = Value(1)
+        surface.commands = CommandBook {
+            [
+                Command("part.name", name: "Rename part", hint: "Gives the part another name.") {},
+                Command(
+                    "part.delete", name: "Delete part", hint: "Takes the part out.", offHint: "It is used in a clip.",
+                    when: Value(false).map { $0 }
+                ) {},
+                Command("part.count", name: "Count") {}.hint { "It is in \(clips.value) clips." },
+                Command("part.plain", name: "Plain") {},
+            ]
+        }
+        let menu = Menu(["part.name", "part.delete", .divider, .submenu("More", ["part.count", "part.plain"])])
+        surface.adopt(
+            Column {
+                Text("a part").hint("One part of the video.").menu(menu)
+                Hint()
+            }
+            .padding(.space6).build())
+        surface.layoutSubtreeIfNeeded()
+        let hint = try #require(find(HintNode.self, in: surface.root))
+        let part = middle(of: try #require(find(TextNode.self, in: surface.root)))
+        func line() -> String {
+            surface.layoutSubtreeIfNeeded()
+            return hint.shown.name + ": " + hint.shown.line
+        }
+        surface.pointerMoved(to: part)
+        #expect(line() == "a part: One part of the video.")
+        surface.menuAsked(at: part)
+        let open = try #require(menus(surface).first)
+        func over(_ row: Int) -> CGPoint {
+            CGPoint(x: open.frame.midX, y: open.frame.minY + open.row(row).midY)
+        }
+        surface.pointerMoved(to: over(1))
+        #expect(line() == "Delete part: It is used in a clip." && open.highlighted == nil)
+        surface.beats.fireAll()
+        #expect(surface.tip == nil)
+        #expect(open.items.map(\.hint) == ["Gives the part another name.", "It is used in a clip.", ""])
+        surface.pointerMoved(to: over(0))
+        #expect(line() == "Rename part: Gives the part another name.")
+
+        // The keys go on from there, over the grey row, whatever the pointer rests on; what a block says is asked now.
+        clips.value = 3
+        surface.keyPressed(.down)
+        surface.keyPressed(.right)
+        #expect(menus(surface).count == 2 && line() == "Count: It is in 3 clips.")
+        surface.keyPressed(.left)
+        surface.keyPressed(.up)
+        #expect(line() == "Rename part: Gives the part another name.")
+
+        surface.keyPressed(.escape)
+        surface.pointerMoved(to: part)
+        #expect(surface.overlay == nil && line() == "a part: One part of the video.")
+    }
+
     @Test func aSubmenuWithNothingInItIsNoLine() throws {
         let surface = show(Ran()) {
             Text("a clip").menu(

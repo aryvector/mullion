@@ -75,7 +75,8 @@ window frame ("Title bar", below). What a user must know:
   menu of its panels offers "move to", and the app's help where it gave one.
 - **Tool strip down.** With its names hidden, a strip that runs down is as wide as its pictures. "Show names"
   stands at the corner where "hide names" began.
-- **Menu.** A submenu with no line of its own is no line of its menu.
+- **Menu.** A submenu with no line of its own is no line of its menu. The status line says the hint of the row under the
+  pointer, or why that row is off; after a key it speaks of the lit row. No tooltip lies over a menu.
 - **Key chip.** The tooltip of a key chip made from a command says the command's name, its key and its hint.
 - **Settings file.** A value that cannot be read is left out and named, and the rest of the file is used. A
   name written twice still makes the whole file a broken one.

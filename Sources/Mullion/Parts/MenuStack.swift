@@ -62,10 +62,17 @@ struct MenuEntry {
             case .command(let id):
                 // "It lists only what applies": a command the app does not have is no line.
                 guard let command = book.find(id) else { return nil }
+                let isOff = command.enabled?.value == false || !book.allows(command, on: surface)
                 let row = MenuRow(
                     name: command.named { surface.look.written($0) }, isTicked: command.on?.value == true,
                     key: book.keys(of: id).first,
-                    isOff: command.enabled?.value == false || !book.allows(command, on: surface))
+                    isOff: isOff
+                ) { [weak surface] in
+                    guard let surface else { return "" }
+                    let why = isOff ? command.offHintIn?(surface) ?? command.offHint : ""
+                    let now = why.isEmpty ? command.hintNow?() ?? "" : why
+                    return surface.look.written(now.isEmpty ? command.hint : now)
+                }
                 return MenuEntry(row: row) { [weak surface] in surface?.commands?.run(id, on: surface) }
             case .divider: return .divider
             case .submenu(let name, let items):
@@ -84,6 +91,7 @@ struct MenuEntry {
         } close: { [weak self] in
             self?.close(from: level)
         }
+        keysAreUsed()
         menus.append(node)
         kept.append(entries)
         adopt(menus)
@@ -124,6 +132,7 @@ struct MenuEntry {
     override func key(_ key: Key) -> Bool {
         // Left is "after" in a window that reads from the right (spec section 5).
         let key = surface?.mirrored == true ? key.turned : key
+        keysAreUsed()
         if key == .left {
             if menus.count > 1 { close(from: menus.count - 1) }
         } else {
@@ -131,6 +140,12 @@ struct MenuEntry {
         }
         return true
     }
+
+    /// What is told is about the lit row from here on, wherever the pointer rests.
+    private func keysAreUsed() { for menu in menus { menu.pointed = nil } }
+
+    /// What the status line says while this is open: of the row under the pointer, or of the lit one of the menu opened last.
+    var toldOfRow: Told? { (menus.last { $0.pointed != nil } ?? menus.last)?.toldOfRow }
 
     // A press beside the menus closes them and does nothing else.
     override func pointerDown(at point: CGPoint, clicks: Int) { surface?.closeOverlay() }
