@@ -215,7 +215,7 @@ public struct ShortcutsEditor: BuiltIn {
         // With nothing changed there is nothing to list alone: every command shows again.
         if changes.isEmpty { onlyChanged.value = false }
         counts.value = Words.commandCounts(
-            book.all.count, keyed: book.all.count { !book.keys(of: $0.id).isEmpty },
+            book.listed.count, keyed: book.listed.count { !book.keys(of: $0.id).isEmpty },
             changed: shortcuts.own.contains { $0.name == shortcuts.active } ? changes.count : nil)
         hasRoom.value = shortcuts.hasRoom
     }

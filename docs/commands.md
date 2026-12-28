@@ -35,11 +35,12 @@ Command("task.remove", name: "remove", key: .delete, hint: "takes the selected t
 | `group` | Its menu in the menu bar and its group in command search: `"file"`, `"edit"`, `"view"` or your own. Left out, it is the part of the id before the first dot, or `"file"` for an id without a dot. |
 | `icon` | Its picture in a tool strip. |
 | `panel` | The id of the [panel it belongs to](#which-command-gets-a-key-press). Nil for a command of the window's. |
+| `listed` | False keeps it out of the menu bar, command search and the shortcuts editor. For a command with one place of its own, such as the help of each of many panels. |
 | action | What it does. Its changes of values are one step of [undo](values.md#undo), named after the command. |
 
 The full form is `Command(_ id: String, name: String, key: Key? = nil, keys: [Key] = [], hint: String = "", offHint: String =
 "", when: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil, panel: String? = nil,
-action: () -> Void)`.
+listed: Bool = true, action: () -> Void)`.
 
 Mullion reads `commands` again when it needs to, so make each `Value` a command uses a stored property of the app. Writing
 `selected.map { … }` inside `commands` is fine.

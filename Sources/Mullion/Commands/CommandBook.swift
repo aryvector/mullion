@@ -162,13 +162,16 @@ import AppKit
     /// they have a command, then the app's own in the order it first names them.
     var groups: [String] {
         var named: [String] = []
-        for command in all where !Command.Group.fixed.contains(command.group) && !named.contains(command.group) {
+        for command in listed where !Command.Group.fixed.contains(command.group) && !named.contains(command.group) {
             named.append(command.group)
         }
         return Command.Group.first.filter(named.contains) + named.filter { !Command.Group.first.contains($0) }
     }
 
-    func commands(in group: String) -> [Command] { all.filter { $0.group == group } }
+    func commands(in group: String) -> [Command] { listed.filter { $0.group == group } }
+
+    /// What the menu bar, command search and the shortcuts editor show.
+    var listed: [Command] { all.filter(\.isListed) }
 
     /// False for a command that would do nothing in this window now, and has no value of the app's that
     /// says so. One of the system's chain, as the menu bar shows it: undo with nothing to take back, copy

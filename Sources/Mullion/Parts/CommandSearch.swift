@@ -92,7 +92,7 @@ import AppKit
         // Asked once, before the search field takes the keyboard: a command runs where the keyboard was.
         let refused = refused ?? Set(book.all.filter { !book.allows($0, on: surface) }.map(\.id))
         self.refused = refused
-        entries = book.all.map { command in
+        entries = book.listed.map { command in
             let name = command.named { look.written($0) }
             let group = Command.Group.title(of: command.group) { look.written($0) }
             var made = entry(

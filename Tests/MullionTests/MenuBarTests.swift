@@ -54,6 +54,29 @@ import Testing
         #expect(titles(menu("Help", in: menus)) == ["Keys"])
     }
 
+    // The help of each of many panels has its one place, the menu of its panel.
+    @Test func aCommandThatIsNotListedRunsAndIsInNoListOfTheCommands() throws {
+        var ran = 0
+        let book = CommandBook {
+            [
+                Command("help.keys", name: "Keys", group: "help") {},
+                Command("help.panel", name: "Help for this panel", group: "help", listed: false) { ran += 1 },
+                Command("page.one", name: "One", listed: false) {},
+            ]
+        }
+        let menus = Menus(book: book, appName: "Tasks")
+        #expect(titles(menu("Help", in: menus)) == ["Keys"] && menu("page", in: menus) == nil)
+        #expect(!book.lines(finding: "help for", keeping: nil, only: nil) { $0 }.contains { $0.id == "help.panel" })
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 500))
+        surface.commands = book
+        #expect(book.run("help.panel", on: surface) && ran == 1)
+        surface.adopt(Panel("Clips", help: "help.panel") { Text("none") }.build())
+        #expect(book.run("window.search", on: surface))
+        let shown = try #require(surface.overlay as? CommandSearchNode).found.map(\.name)
+        #expect(shown.contains("Keys") && !shown.contains("One"))
+    }
+
     @Test func anItemHasTheKeyOfItsCommand() throws {
         let book = CommandBook {
             [

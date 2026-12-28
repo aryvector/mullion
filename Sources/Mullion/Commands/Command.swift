@@ -38,6 +38,8 @@ import Foundation
     /// the library's unless the app gave it another.
     let isLibrarys: Bool
     private var isRenamed = false
+    /// False for one that no list of the commands shows.
+    private(set) var isListed = true
     let hint: String
     let offHint: String
     let enabled: Reading<Bool>?
@@ -70,15 +72,18 @@ import Foundation
     ///   - panel: The id of the panel it belongs to. It then runs only while the focus is inside that panel, and
     ///     its keys are asked before the window's: two panels may each have a command on one key, beside the
     ///     window's (spec section 7). Its line in the menu bar shows no key, so that the key reaches the panel.
+    ///   - listed: False keeps it out of the menu bar, command search and the shortcuts editor, for a command that has
+    ///     its one place elsewhere, such as the help of each of many panels (`Panel(help:)`).
     ///   - action: What it does.
     public init(
         _ id: String, name: String, key: Key? = nil, keys: [Key] = [], hint: String = "", offHint: String = "",
         when enabled: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil,
-        panel: String? = nil, action: @escaping @MainActor () -> Void
+        panel: String? = nil, listed: Bool = true, action: @escaping @MainActor () -> Void
     ) {
         self.init(
             id, name: name, keys: (key.map { [$0] } ?? []) + keys, hint: hint, offHint: offHint, when: enabled,
             on: on, group: group, icon: icon, panel: panel, work: .block(action), isLibrarys: false)
+        isListed = listed
     }
 
     init(
