@@ -78,6 +78,13 @@ import CoreGraphics
     private var store: Store?
     /// The kept arrangements of the workspaces that the settings file does not hold.
     private var unfiled: [String: [Saved]] = [:]
+    /// The panel that the user or the app asked for last: its area is the last to fold for want of room.
+    private(set) var asked: String?
+    /// The panels of the workspace that shows whose area folded for want of room.
+    private var cramped: Set<String> = []
+    private var foldWatches: [Watch] = []
+    /// The panel whose `folded` is being told, and not asked.
+    private var telling: String?
     /// Opens a window that is open while its value says so: for a panel that floats.
     var follow: ((Window) -> Void)?
     /// The smallest width of each panel when it was last open: its place keeps that while it is folded.
@@ -109,6 +116,9 @@ import CoreGraphics
         fronts = found
         for index in fronts.indices {
             fronts[index].watch = fronts[index].value.watch { [weak self] in self?.bringNamed(index) }
+        }
+        foldWatches = spaces.flatMap(\.panels.values).compactMap { panel in
+            panel.folded?.watch { [weak self] in self?.foldWasSet(panel) }
         }
         nameFronts()
     }
@@ -198,6 +208,7 @@ import CoreGraphics
     func ask(for name: String) -> Bool { offers(name) && show(name) }
 
     private func switched() {
+        cramped = []
         keep()
         node?.build()
         settleFloats()
@@ -257,6 +268,7 @@ import CoreGraphics
     /// Changes the arrangement that shows, and builds the window's panels from it again.
     func change(focus id: String? = nil, _ work: (inout Arrangement) -> Void) {
         guard let place else { return }
+        if let id { ask(forPanel: id) }
         let old = spaces[place].now
         work(&spaces[place].now)
         // The panel the change is about shows: an area its line folded away opens for it.
@@ -270,7 +282,7 @@ import CoreGraphics
 
     /// A panel was folded or opened by its arrow: noted, and nothing is built again.
     func fold(_ id: String, _ folded: Bool) {
-        guard let place, spaces[place].now.folded.contains(id) != folded else { return }
+        guard let place, !cramped.contains(id), spaces[place].now.folded.contains(id) != folded else { return }
         spaces[place].now.fold(id, folded)
         spaces[place].beforeReset = nil
         keep()
@@ -301,8 +313,11 @@ import CoreGraphics
         let front = fronts[index]
         let id = front.value.value
         guard front.ids.contains(id), let place = spaces.firstIndex(where: { $0.name == front.space }) else { return }
+        // Told here, and not asked for by the app.
+        guard front.named != id else { return }
         fronts[index].named = id
-        guard !spaces[place].now.isSeen(id) else { return }
+        let wasOut = place == self.place && ask(forPanel: id)
+        guard wasOut || !spaces[place].now.isSeen(id) else { return }
         spaces[place].now.hidden.remove(id)
         // One that floats shows again in its own window.
         if !spaces[place].now.floating.contains(id) {
@@ -324,13 +339,51 @@ import CoreGraphics
             // As it is by now: the value of the one before may have brought a panel of this one forward.
             let front = fronts[index]
             guard let now = spaces.first(where: { $0.name == front.space })?.now else { continue }
-            let shown = front.ids.filter(now.isSeen)
+            let isHere = front.space == space?.name
+            let shown = front.ids.filter { now.isSeen($0) && !(isHere && cramped.contains($0)) }
             let new = [brought, front.value.value, front.named].lazy.compactMap { $0 }.first(where: shown.contains)
             let name = new ?? shown.first ?? ""
             guard name != front.named else { continue }
             fronts[index].named = name
             front.value.value = name
         }
+    }
+
+    // MARK: Panels the window has no room for
+
+    /// Notes the panel that was asked for. True when its area had folded for want of room: it is the last to fold in the
+    /// next building.
+    @discardableResult private func ask(forPanel id: String) -> Bool {
+        asked = id
+        guard cramped.contains(id) else { return false }
+        cramped.subtract(space?.now.root?.neighbours(of: id) ?? [id])
+        return true
+    }
+
+    /// The areas of these panels have no room now. A panel says it is folded meanwhile, so the app that sets its `folded`
+    /// to false, or names it in the `front` of its tabs, asks for it. The arrangement keeps it open.
+    func cramp(_ out: Set<String>) {
+        guard out != cramped, let space else { return }
+        let new = out.subtracting(cramped)
+        cramped = out
+        for id in new where space.now.isSeen(id) { tell(space.panels[id], folded: true) }
+        nameFronts()
+    }
+
+    /// Tells the app whether a panel is folded.
+    func tell(_ panel: Panel?, folded: Bool) {
+        guard let panel, let value = panel.folded, value.value != folded else { return }
+        let before = telling
+        telling = panel.id
+        value.value = folded
+        telling = before
+    }
+
+    private func foldWasSet(_ panel: Panel) {
+        let id = panel.id
+        guard telling != id, panel.folded?.value == false, ask(forPanel: id) else { return }
+        nameFronts(id)
+        node?.build()
     }
 
     // MARK: Reset, and the arrangements that are kept

@@ -26,7 +26,8 @@ import CoreGraphics
 /// ```
 ///
 /// `id` is the name a saved arrangement knows the panel by; without one it is the title. `folded` is a value
-/// of the app's that folds the panel and follows it. `smallest` is the size in points an open panel is never
+/// of the app's that folds the panel and follows it. In a workspace it is true as well while the panel's area is folded for
+/// want of room: set to false, the panel shows, and another area that may fold does. `smallest` is the size in points an open panel is never
 /// under. `padding` is the room round its parts: `.space0` where they go from edge to edge, as the rows of a list do.
 /// `help` is the id of a command that the panel's menu lists.
 ///

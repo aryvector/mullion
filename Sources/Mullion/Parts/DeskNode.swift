@@ -56,6 +56,7 @@ import CoreGraphics
         }
         content?.place(in: frame, pass)
         (pass.drawnWhole, isBuiltAnew) = (outer, false)
+        desk.cramp(outOfRoom)
         if let box = aim.flatMap(box) { mark.place(in: box, pass) }
     }
 
@@ -66,6 +67,14 @@ import CoreGraphics
     private var ownPanels: [PanelNode] {
         func walk(_ node: Node) -> [PanelNode] { (node as? PanelNode).map { [$0] } ?? node.children.flatMap(walk) }
         return content.map(walk) ?? []
+    }
+
+    /// The panels whose area has no room now.
+    private var outOfRoom: Set<String> {
+        func walk(_ node: Node) -> [String] {
+            node is PanelNode ? [] : ((node as? SplitNode)?.outOfRoom ?? []) + node.children.flatMap(walk)
+        }
+        return Set(desk.space?.page == nil ? content.map(walk) ?? [] : [])
     }
 
     /// The panel that shows `id`: itself, or the one in front of the stack it is a tab of.
@@ -120,7 +129,7 @@ import CoreGraphics
             // In a workspace the arrangement says whether a panel is folded: a value of the app's follows
             // it. A stack folds with the panel in front.
             let folded = now.folded.contains(front)
-            if panel.folded?.value != folded { panel.folded?.value = folded }
+            desk.tell(panel, folded: folded)
             return PanelNode(panel, folded: folded, desk: desk, tabs: shown)
         }
         let shown = spot.areas.indices.filter { now.shows(spot.areas[$0]) }
@@ -136,6 +145,7 @@ import CoreGraphics
             }
         }
         let split = SplitNode(spot.isAcross ? .across : .down, areas)
+        (split.panelIds, split.asked) = (shown.map { spot.areas[$0].ids }, { [weak desk] in desk?.asked })
         split.moved = { [weak desk] in desk?.shared($0, hugging: $1, at: path) }
         // "Double-click the line for the default size": the app's own shares where this split is the app's,
         // with the same panels in each area, and one share each where the user made it by moving a panel.

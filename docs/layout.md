@@ -136,6 +136,7 @@ it by a step with the arrow keys and to its limits with home and end. A double-c
 
 The line of a folded area stays, and brings the area back. An area that the window had no room for comes back with its share,
 also when the user moved another line or folded a panel meanwhile. So does one that a low window held at its smallest length.
+The last area folds first; in a workspace, the area of the panel that was asked for last folds after all others.
 The parts of a folded area are let go of, and built again when it unfolds.
 
 ### Stack

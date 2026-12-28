@@ -213,6 +213,11 @@ enum Least: Equatable, Sendable {
     /// Told the lengths of the areas, and which are no longer than their parts want, when the user moved a line or took
     /// the start back.
     var moved: (([Double], Set<Int>) -> Void)?
+    /// In a workspace: the panels in each area, and the one that was asked for last. Its area is the last to fold.
+    var panelIds: [[String]] = []
+    var asked: (() -> String?)?
+    /// The panels in the areas that folded for want of room.
+    var outOfRoom: [String] { squeezed.flatMap { panelIds.indices.contains($0) ? panelIds[$0] : [] } }
     /// What a double-click on a line gives back, where it is not what the areas were made with.
     var defaults: (shares: [Double], hugging: Set<Int>)?
 
@@ -334,11 +339,20 @@ enum Least: Equatable, Sendable {
         }
     }
 
+    /// The areas in their order, the one with the panel that was asked for last before the others.
+    private var byNeed: [Int] {
+        guard let id = asked?(), let first = panelIds.firstIndex(where: { $0.contains(id) }) else {
+            return Array(holders.indices)
+        }
+        return [first] + holders.indices.filter { $0 != first }
+    }
+
     /// Folds the areas that may fold, the last first, until the others have room; and unfolds the ones that
     /// folded so when there is room for them again.
     private func squeeze(into room: Double, _ pass: LayoutPass) {
+        let order = byNeed
         var need = holders.filter { !$0.isFolded }.reduce(0) { $0 + $1.least }
-        for index in squeezed.sorted() where need + holders[index].least <= room {
+        for index in order where squeezed.contains(index) && need + holders[index].least <= room {
             squeezed.remove(index)
             holders[index].unfold()
             // It was measured folded in this layout: its parts are new and are measured here.
@@ -349,7 +363,8 @@ enum Least: Equatable, Sendable {
             pass.room = offered
             need += holders[index].least
         }
-        for (index, holder) in holders.enumerated().reversed() where need > room && holder.folds && !holder.isFolded {
+        for index in order.reversed() where need > room && holders[index].folds && !holders[index].isFolded {
+            let holder = holders[index]
             holder.fold()
             squeezed.insert(index)
             need -= holder.least

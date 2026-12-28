@@ -1100,6 +1100,47 @@ import Testing
         #expect(try abs(panel("kinds", surface).frame.height - tall) < 2)
     }
 
+    // SPEC 5: an area that may fold does so "when the window is too small", the last first; but not the one whose panel
+    // was asked for last: what the user or the app asks for shows.
+    @Test func theAreaOfThePanelAskedForLastIsTheLastToFold() throws {
+        let (past, isFolded) = (Value("source"), Value(false))
+        let surface = show(
+            Window("app") {
+                Workspace("edit") {
+                    Split {
+                        Area("past", smallest: 200, folds: true) {
+                            Tabs(front: past) {
+                                Panel("source") { Text("clip") }
+                                Panel("history") { Text("steps") }
+                            }
+                        }
+                        Area("stage", smallest: 300) { Panel("stage") { Text("picture") } }
+                        Area("form", smallest: 200, folds: true) { Panel("form", folded: isFolded) { Text("size") } }
+                    }
+                }
+            })
+        func shown(at width: Double) -> [String] {
+            surface.setFrameSize(CGSize(width: width, height: 500))
+            surface.layoutSubtreeIfNeeded()
+            return surface.desk?.panels.map(\.panel.id) ?? []
+        }
+        let kept = now(surface)
+        #expect(shown(at: 800) == ["source", "stage", "form"])
+        // The last first. It says that it is folded, so the app can ask for it; the arrangement keeps it open.
+        #expect(shown(at: 600) == ["source", "stage"] && isFolded.value && now(surface) == kept)
+        isFolded.value = false
+        #expect(shown(at: 600) == ["stage", "form"] && !isFolded.value && past.value.isEmpty)
+        #expect(now(surface) == kept)
+        // The same for tabs, by their name; the one that has no room says so again.
+        past.value = "history"
+        #expect(shown(at: 600) == ["history", "stage"] && isFolded.value && past.value == "history")
+        // With room for all, all are there and say so.
+        #expect(shown(at: 800) == ["history", "stage", "form"] && !isFolded.value && past.value == "history")
+        #expect(shown(at: 600) == ["history", "stage"])
+        #expect(shown(at: 350) == ["stage"] && past.value.isEmpty && isFolded.value)
+        #expect(shown(at: 600) == ["history", "stage"] && past.value == "history")
+    }
+
     // SPEC 8: "An area of a workspace with a share of 0 that may fold starts folded away, as in a split."
     @Test func anAreaOfAWorkspaceWithAShareOfNothingStartsFoldedAway() throws {
         let surface = show(
