@@ -37,7 +37,19 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: the focus ring of a part beside a scrolled area, such as the line between two areas, is whole.
 - New: the test driver's `stale` compares the screen with the window drawn anew, and `shot` shows what is on the screen.
 - Changed: plain text in JetBrains Mono is drawn in the medium weight in dark themes, so it reads as strong there as in light ones.
+- New: `App.textScale` names the text size the app calls 100%. The user's four steps go from there.
+- New: a theme's own sizes that begin with `app.size.` grow with the text, as Mullion's `size.` ones do.
+- New: `Area(hugs:)` makes an area of a split no longer than its parts want, until the user moves a line of it.
+- Changed: a note after a panel's title that has too little room loses its last parts, joined with " · ", before its letters.
+- New: `.smallest`, `.largest` and the `smallest` of an `Area` also take a token, which follows the theme and the text size.
+- Fixed: a size that grows with the text is a whole number of points, rounded up. A select could cut its longest name by a
+  tenth of a point.
+- New: `.shape(_:)` keeps a part, such as a viewer, in the ratio of two sides: as wide as its room and as tall as that makes it.
+- New: `Window(padded: false)`: the content reaches from the title bar to the status line and from side to side.
 - New: a press of the key of a command that is off says its name and its `offHint` in the status line's `Hint()`.
+- Changed: the theme picker's selects for the day and the night theme are there only while the app follows the system. They
+  were grey else, and did not say why.
+- New: the driver's `--text-scale` starts an app with another text size as its 100%.
 - Changed: "hide names" of a tool strip is its words alone, without a dash before them.
 - New: `resets(_:)` on `NumberField` and `TextField`: a double click on the field's name puts back its default.
 - New: `ToolStrip(hasNamesItem:)`: a second strip over the same `selected` and `showsNames` leaves out "hide names".

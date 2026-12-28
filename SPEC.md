@@ -254,6 +254,7 @@ told which colours fail.
   JetBrains Mono in its medium weight, and one with the scheme `light` in its regular one. Every letter is as wide in both.
 - Text that does not fit is cut with "…". The tooltip and the screen reader give all of it.
 - Users can choose one of four text sizes, and the controls grow with the text.
+  An app can name the size that is its 100%, and its own sizes grow too where their names begin with `app.size.`.
 
 ## 11. Drawing your own part
 

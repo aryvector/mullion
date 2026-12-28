@@ -104,6 +104,32 @@ extension Part {
         }
     }
 
+    /// The same part, never made smaller than the points these tokens hold, such as `.sizeRow` or a size of the app's own. It
+    /// follows the theme, and the text size where the token does.
+    ///
+    /// ```swift
+    /// extension Token where Value == Double { static let time = Token("app.size.time") }
+    ///
+    /// Text(time).smallest(width: .time)
+    /// ```
+    ///
+    /// Cost: one lookup in the theme for each side, each time the part is measured.
+    public func smallest(width: Token<Double>? = nil, height: Token<Double>? = nil) -> any Part {
+        Shaped(part: self) {
+            if let width { $0.limits.append { $0.smallest.width = $1[width] } }
+            if let height { $0.limits.append { $0.smallest.height = $1[height] } }
+        }
+    }
+
+    /// The same part, never made larger than the points these tokens hold. It follows the theme, and the text size where the
+    /// token does.
+    public func largest(width: Token<Double>? = nil, height: Token<Double>? = nil) -> any Part {
+        Shaped(part: self) {
+            if let width { $0.limits.append { $0.largest.width = $1[width] } }
+            if let height { $0.limits.append { $0.largest.height = $1[height] } }
+        }
+    }
+
     /// The same part with room around it: a step of the space scale, such as `.space6`.
     public func padding(_ space: Token<Double>) -> any Part { Padded(part: self, space: space) }
 }

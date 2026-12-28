@@ -10,7 +10,7 @@ import CoreGraphics
 ///
 /// A list of "follow the system" and every theme the app has, each with a sample of its colours: a click
 /// wears a theme at once. While the app follows the system, two selects name the day theme and the night
-/// theme. Under them are the four text sizes of the theme and a "more contrast" switch. The contrast twin of
+/// theme; else their place is empty, so that nothing under them moves. Under them are the four text sizes of the theme and a "more contrast" switch. The contrast twin of
 /// a theme is no row of its own: the switch is the one control for it. A theme that is under
 /// the contrast floors is marked in the list, and while it is worn a note names the pairs. Every choice is
 /// kept with the app's settings.
@@ -93,10 +93,11 @@ struct ThemeLine: Equatable {
                 self?.list = $0
                 $0.ownMenu = { [weak self] in self?.menu() ?? [] }
             }
-            Row {
-                Select(Words.dayTheme, options: names, selected: day, when: follows).hint(Words.dayThemeHint)
-                Select(Words.nightTheme, options: names, selected: night, when: follows).hint(Words.nightThemeHint)
-            }
+            RoomKept(
+                part: Row {
+                    Select(Words.dayTheme, options: names, selected: day).hint(Words.dayThemeHint)
+                    Select(Words.nightTheme, options: names, selected: night).hint(Words.nightThemeHint)
+                }, shown: follows)
             Column(gap: .space2) {
                 // The choice says this name itself; drawn over it, it is not said twice.
                 Shaped(part: Text(Words.textSize, rank: .muted, size: .textSmall)) {
@@ -194,4 +195,36 @@ struct ThemeLine: Equatable {
         guard !fills, let look = surface?.look else { return }
         work(look, self)
     }
+}
+
+/// Selects that are there only while a value says so, and whose room is kept while they are not.
+private struct RoomKept: BuiltIn {
+    let part: any Part
+    let shown: Value<Bool>
+
+    func node() -> Node { RoomKeptNode(part.build(), shown) }
+}
+
+@MainActor private final class RoomKeptNode: Node {
+    private let selects: Node
+    private let shown: Value<Bool>
+    private var watching: Watch?
+
+    init(_ selects: Node, _ shown: Value<Bool>) {
+        (self.selects, self.shown) = (selects, shown)
+        super.init()
+        settle()
+        watching = shown.watch { [weak self] in self?.settle() }
+    }
+
+    private func settle() { adopt(shown.value ? [selects] : []) }
+
+    override func ask(_ pass: LayoutPass) -> Request {
+        guard children.isEmpty else { return selects.measure(pass) }
+        // In no window they cannot be measured.
+        let room = CGSize(width: 0, height: SelectNode.tall(pass.theme))
+        return Request(least: room, wanted: room)
+    }
+
+    override func arrange(_ pass: LayoutPass) { children.first?.place(in: frame, pass) }
 }

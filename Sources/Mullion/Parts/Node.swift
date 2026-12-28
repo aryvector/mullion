@@ -85,6 +85,8 @@ enum Pointer: Equatable {
     var wish = Pair<Wish.Kind?>(width: nil, height: nil)
     var smallest = Pair<Double?>(width: nil, height: nil)
     var largest = Pair<Double?>(width: nil, height: nil)
+    /// What sets those two from the theme, for a limit that is a token.
+    var limits: [@MainActor (Node, Theme) -> Void] = []
     /// The wishes that held in the last layout, the app's or the part's own.
     private(set) var held = Pair(width: Wish.Kind.hug, height: Wish.Kind.hug)
     private(set) var request = Request()
@@ -504,6 +506,7 @@ enum Pointer: Equatable {
         #if DEBUG
             pass.measured += 1
         #endif
+        for limit in limits { limit(self, pass.theme) }
         // A part of a fixed or limited width offers its children that width and no more.
         let offered = pass.room
         switch wish.width {

@@ -896,5 +896,6 @@ There is no toast (`SPEC.md` section 14).
   found, each with a small sample of its colours. A choice of four text sizes (`text.steps`). A "more contrast"
   switch. A theme that fails the contrast floors is marked with a note that says which pairs fail.
 - As built: each control has its line for the status bar and the tooltip. The menu of a theme makes it the theme of the
-  day or of the night, and the app follows the system from then on.
+  day or of the night, and the app follows the system from then on. The two selects are there only while the app follows
+  the system, and their place stays empty else.
 </details>

@@ -58,6 +58,21 @@ import Testing
         #expect(try frames(self.host(Window("w", width: 360, height: 200) { box(10, 10) })).count == 2)
     }
 
+    // "`padded`: false for content that reaches from the title bar to the status line and from side to side."
+    @Test func theContentOfAWindowThatIsNotPaddedReachesItsEdges() throws {
+        let host = host(
+            Window("w", width: 360, height: 200, padded: false) {
+                Rule().width(.fill).height(.fill)
+            } status: {
+                box(10, 10)
+            })
+        let root = try #require(host.surface.root)
+        #expect(root.children[1].children.map(\.frame) == [CGRect(x: 0, y: 30, width: 360, height: 146)])
+        #expect(host.surface.bounds.size == CGSize(width: 360, height: 200))
+        let fitted = self.host(Window("w", padded: false) { box(300, 50) })
+        #expect(fitted.surface.bounds.size == CGSize(width: 300, height: 30 + 50))
+    }
+
     // "`width`, `height`: starting size in points. Leave one out and it fits the content."
     @Test func aSizeThatIsLeftOutFitsTheContent() {
         let fitted = host(Window("w") { box(300, 50) })
@@ -197,10 +212,10 @@ import Testing
         host.surface.drawNow()
         // The bundled factors are 0.9, 1, 1.15 and 1.3.
         #expect(look.theme[.textBody] == 11 * 1.3)
-        #expect(look.theme[.sizeBar] == 30 * 1.3)
+        #expect(look.theme[.sizeBar] == 39)
         #expect(look.theme[.space6] == 12)
         #expect(look.theme[.lineHeightFactor] == 1.4)
-        // The bar is 39 points now and the row 31.2: 94.2 with the padding, and a window has whole points.
+        // The bar is 39 points now and the row 32, 31.2 rounded up: 95 with the padding.
         #expect(try frames(host)[0] == CGRect(x: 0, y: 0, width: 124, height: 39))
         // The window was as small as its content allowed: it grew with the content, and nothing is cut off.
         #expect(host.surface.bounds.size == CGSize(width: 124, height: 95))

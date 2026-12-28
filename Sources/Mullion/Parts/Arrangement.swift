@@ -11,8 +11,10 @@ struct Arrangement: Equatable, Sendable {
         /// Its part of the room, beside the shares of the other areas of its split. 0 for an area the user
         /// folded away with its line.
         var share = 1.0
-        var smallest: Double?
+        var smallest: Least?
         var folds = false
+        /// True while the area is no longer than its panels want: until the user moves a line of its split.
+        var hugs = false
         /// The areas of a split, and whether they lie side by side. Empty for a stack.
         var areas: [Spot] = []
         var isAcross = true
@@ -58,6 +60,12 @@ struct Arrangement: Equatable, Sendable {
     static func isId(_ id: String) -> Bool { !id.isEmpty && TokenNames.isShort(id) }
     /// A share or a smallest length.
     static func isLength(_ number: Double) -> Bool { (0...TokenNames.largestNumber).contains(number) }
+    static func isLength(_ least: Least) -> Bool {
+        switch least {
+        case .points(let points): isLength(points)
+        case .token(let token): isId(token.name)
+        }
+    }
 
     // MARK: What the user does
 
@@ -128,13 +136,16 @@ struct Arrangement: Equatable, Sendable {
 
     /// The shares of the areas of the split at `path` that show, as the user dragged them: each keeps its
     /// part of what those areas had together.
-    mutating func share(_ lengths: [Double], at path: [Int]) {
+    mutating func share(_ lengths: [Double], hugging: Set<Int> = [], at path: [Int]) {
         guard let root else { return }
         self.root = root.changing(at: path[...]) { split in
             let shown = split.areas.indices.filter { shows(split.areas[$0]) }
             let (had, total) = (shown.reduce(0) { $0 + split.areas[$1].share }, lengths.reduce(0, +))
             guard shown.count == lengths.count, total > 0, had > 0 else { return }
-            for (index, length) in zip(shown, lengths) { split.areas[index].share = length / total * had }
+            for (place, index) in shown.enumerated() {
+                split.areas[index].share = lengths[place] / total * had
+                split.areas[index].hugs = hugging.contains(place)
+            }
         }
     }
 
@@ -233,7 +244,7 @@ extension Arrangement.Spot {
         if new.areas.isEmpty { return nil }
         guard new.areas.count == 1, var only = new.areas.first else { return new }
         // A split of one area is that area, in the split's own room.
-        (only.share, only.smallest, only.folds) = (share, smallest ?? only.smallest, folds)
+        (only.share, only.smallest, only.folds, only.hugs) = (share, smallest ?? only.smallest, folds, hugs)
         return only
     }
 
@@ -259,6 +270,7 @@ extension Arrangement.Spot {
         var new = self
         let isOwn = own?.all.contains { $0.smallest == smallest && $0.folds == folds } ?? false
         if !isOwn { (new.smallest, new.folds) = (nil, false) }
+        if own?.all.contains(where: \.hugs) != true { new.hugs = false }
         if !new.folds, new.share == 0 { new.share = 1 }
         new.areas = areas.map { $0.limited(by: own) }
         return new
@@ -293,10 +305,10 @@ extension Arrangement.Spot {
             return new
         }
         var inner = self
-        (inner.share, inner.smallest, inner.folds, other.share) = (1, nil, false, 1)
+        (inner.share, inner.smallest, inner.folds, inner.hugs, other.share) = (1, nil, false, false, 1)
         return Self(
-            share: share, smallest: smallest, folds: folds, areas: edge.isFirst ? [other, inner] : [inner, other],
-            isAcross: edge.isAcross)
+            share: share, smallest: smallest, folds: folds, hugs: hugs,
+            areas: edge.isFirst ? [other, inner] : [inner, other], isAcross: edge.isAcross)
     }
 
     /// Puts `other` at an edge of the stack that holds the panel `id`. In a split that lies the same way the
@@ -342,14 +354,19 @@ extension Arrangement.Spot {
 // `"across": [...]` and `"down": [...]` with its areas.
 extension Arrangement.Spot: Encodable {
     private enum Keys: String, CodingKey {
-        case share, smallest, folds, across, down, tabs, front
+        case share, smallest, folds, hugs, across, down, tabs, front
     }
 
     func encode(to encoder: any Encoder) throws {
         var file = encoder.container(keyedBy: Keys.self)
         if share != 1 { try file.encode(share, forKey: .share) }
-        try file.encodeIfPresent(smallest, forKey: .smallest)
+        switch smallest {
+        case .points(let points): try file.encode(points, forKey: .smallest)
+        case .token(let token): try file.encode(token.name, forKey: .smallest)
+        case nil: break
+        }
         if folds { try file.encode(folds, forKey: .folds) }
+        if hugs { try file.encode(hugs, forKey: .hugs) }
         if isStack {
             try file.encode(tabs, forKey: .tabs)
             if tabs.count > 1 { try file.encodeIfPresent(front, forKey: .front) }

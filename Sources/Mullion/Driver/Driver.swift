@@ -104,6 +104,16 @@
             return URL(fileURLWithPath: arguments[at + 1], isDirectory: true)
         }
 
+        /// The size of the text that the app is to call 100%, in place of its own `App.textScale` (`--text-scale`): 1 to
+        /// compare a picture with one of a design.
+        static func textScale(in arguments: [String]) -> Double? {
+            guard let at = arguments.firstIndex(of: "--text-scale") else { return nil }
+            guard at + 1 < arguments.count, let scale = Double(arguments[at + 1]), scale > 0 else {
+                end("--text-scale needs a number after it, such as 1.15")
+            }
+            return scale
+        }
+
         init(pipe: String, answers: String, windows: @escaping () -> [NSWindow]) {
             self.pipe = pipe
             self.answers = URL(fileURLWithPath: answers)

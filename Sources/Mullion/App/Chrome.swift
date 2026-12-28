@@ -55,7 +55,7 @@ import AppKit
 
         // Workspaces that are all of the content reach the window's edges: their panels have lines of
         // their own.
-        let fills = desk != nil && parts.count == 1
+        let fills = !window.padded || desk != nil && parts.count == 1
         let content = LineNode(.down, gap: .space4, align: .start, pad: fills ? .space0 : .space6)
         content.wish = Pair(width: .fill, height: .fill)
         let inside = parts.build()

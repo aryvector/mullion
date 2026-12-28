@@ -318,7 +318,11 @@ import AppKit
         look.choose(choice)
         look.first = look.choice
         look.words = app.words
+        look.textScale = held(app.textScale)
     }
+
+    /// A scale of the text that a window can still be used at.
+    static func held(_ scale: Double) -> Double { scale.isFinite ? min(max(scale, 0.5), 3) : 1 }
 
     /// What goes wrong outside a window is said on the error output. A problem of the settings file is also
     /// said in the window (`Surface.notice`), and a mistake in app code is told to the app (`App.mistake`).
@@ -421,6 +425,7 @@ import AppKit
         let program = start(app, driven: driven, scratch: scratch)
         #if DEBUG
             program.runsUnseen = driven && !Driver.isStill(in: CommandLine.arguments)
+            if driven, let scale = Driver.textScale(in: CommandLine.arguments) { program.look.textScale = held(scale) }
         #endif
         program.system = SystemLook(telling: program.look)
         ready(program)

@@ -22,6 +22,8 @@ App.settings: @MainActor var settings: Bool { get }
 App.settings: @MainActor var settings: Bool { get }
 App.shortcutSets: @MainActor var shortcutSets: [ShortcutSet] { get }
 App.shortcutSets: @MainActor var shortcutSets: [ShortcutSet] { get }
+App.textScale: @MainActor var textScale: Double { get }
+App.textScale: @MainActor var textScale: Double { get }
 App.theme: @MainActor var theme: ThemeChoice { get }
 App.theme: @MainActor var theme: ThemeChoice { get }
 App.tokens: @MainActor var tokens: TokenSet { get throws }
@@ -34,7 +36,8 @@ App.windows: @MainActor var windows: [Window] { get }
 App.words: @MainActor var words: Bundle { get }
 App.words: @MainActor var words: Bundle { get }
 App: @MainActor protocol App
-Area.init(_:share:smallest:folds:_:): @MainActor init(_ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false, @Parts _ parts: () -> [any Part])
+Area.init(_:share:smallest:folds:hugs:_:): @MainActor init(_ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false, hugs: Bool = false, @Parts _ parts: () -> [any Part])
+Area.init(_:share:smallest:folds:hugs:_:): @MainActor init(_ name: String, share: Double = 1, smallest: Token<Double>, folds: Bool = false, hugs: Bool = false, @Parts _ parts: () -> [any Part])
 Area: @MainActor struct Area
 Axis.across: case across
 Axis.down: case down
@@ -310,6 +313,7 @@ Part.body: @MainActor var body: any Part { get }
 Part.height(_:): @MainActor func height(_ wish: Wish) -> any Part
 Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
 Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part
+Part.largest(width:height:): @MainActor func largest(width: Token<Double>? = nil, height: Token<Double>? = nil) -> any Part
 Part.leavesOnReturn(): @MainActor func leavesOnReturn() -> any Part
 Part.menu(_:): @MainActor func menu(_ menu: @escaping @MainActor @Sendable () -> Menu) -> any Part
 Part.menu(_:): @MainActor func menu(_ menu: Menu) -> any Part
@@ -317,7 +321,9 @@ Part.onChange(of:_:): @MainActor func onChange<T>(of value: Reading<T>, _ act: @
 Part.onScreen(_:): @MainActor func onScreen(_ tell: @escaping @MainActor @Sendable (Bool) -> Void) -> any Part
 Part.opensMenu(when:): @MainActor func opensMenu(when value: Value<Bool>) -> any Part
 Part.padding(_:): @MainActor func padding(_ space: Token<Double>) -> any Part
+Part.shape(_:): @MainActor func shape(_ shape: Reading<CGSize>) -> any Part
 Part.smallest(width:height:): @MainActor func smallest(width: Double? = nil, height: Double? = nil) -> any Part
+Part.smallest(width:height:): @MainActor func smallest(width: Token<Double>? = nil, height: Token<Double>? = nil) -> any Part
 Part.takesDrops(hint:drop:): @MainActor func takesDrops(hint: @escaping @MainActor @Sendable (Dragged) -> String?, drop: @escaping @MainActor @Sendable (Dragged) -> Void) -> any Part
 Part.takesKeyboard(when:): @MainActor func takesKeyboard(when value: Value<Bool>) -> any Part
 Part.width(_:): @MainActor func width(_ wish: Wish) -> any Part
@@ -546,7 +552,7 @@ Window.Remember.byTitle: static let byTitle: Window.Remember
 Window.Remember.named(_:): static func named(_ name: String) -> Window.Remember
 Window.Remember.off: static let off: Window.Remember
 Window.Remember: struct Remember
-Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:compact:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, compact: Reading<Window.Compact?>? = nil, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
+Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:compact:padded:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, compact: Reading<Window.Compact?>? = nil, padded: Bool = true, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
 Window: @MainActor struct Window
 WindowFrame.drawn: case drawn
 WindowFrame.init(rawValue:): init?(rawValue: String)

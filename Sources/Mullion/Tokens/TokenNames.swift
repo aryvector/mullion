@@ -27,6 +27,8 @@ package enum TokenNames {
     /// The sizes of text, which the text size setting scales (spec section 5, "Text can grow").
     static let textSizes = ["text.small", "text.body", "text.title", "text.prose", "text.large"]
     static let sizePrefix = "size."
+    /// Names of an app that grow with the text as Mullion's own sizes do.
+    static let appSizePrefix = appPrefix + sizePrefix
     static let colorPrefix = "color."
 
     package static let colors = [

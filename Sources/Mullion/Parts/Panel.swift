@@ -356,8 +356,8 @@ public struct Panel: BuiltIn {
         let start = arrowBox.maxX + title
         let room = max(frame.width - taken - led - start - theme[.space3], 0)
         let said = afterTitle(look) { width($0, theme) <= room }
-        let shown = worth(after(said, to: room, size: theme[.textBody]) { width($0, theme) }, of: said)
-        let wide = shown.isEmpty ? 0 : min(width(said, theme), room)
+        let shown = fittedNote(said) { after($0, to: room, size: theme[.textBody]) { width($0, theme) } }
+        let wide = min(width(shown, theme), room)
         ledAt = start + (wide > 0 ? theme[.space3] + wide : 0) + theme[.space7]
     }
 
@@ -416,7 +416,7 @@ public struct Panel: BuiltIn {
         (cutNote, leavesNoteOut) = (nil, !told.isEmpty)
         if let look = surface?.look, room > 0 {
             let said = afterTitle(look) { painter.width(of: $0) <= room }
-            let shown = worth(after(said, to: room, painter), of: said)
+            let shown = fittedNote(said) { after($0, to: room, painter) }
             leavesNoteOut = shown.isEmpty && !told.isEmpty
             if shown != said, !shown.isEmpty { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
             painter.text(shown, at: CGPoint(x: start, y: top), .muted)

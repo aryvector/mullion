@@ -115,8 +115,8 @@ Window("look") {
 ```
 
 `ThemePicker()` lists "follow the system" and every theme the app has, each with a sample of its colours. A click
-wears a theme at once. While the app follows the system, two selects choose the day theme and the night theme. Below
-are the four text sizes and the "more contrast" switch.
+wears a theme at once. While the app follows the system, two selects choose the day theme and the night theme. While one
+theme is chosen they are away, and their place stays empty so that nothing below moves. Below are the four text sizes and the "more contrast" switch.
 
 A contrast twin has no row of its own. The switch controls it, and reads "on" while a twin is worn. Every choice is
 kept with the app's settings, and wins over `App.theme` at the next start.
@@ -128,8 +128,12 @@ Every app already has the picker, without code, in the window that "Settings" (â
 The user picks one of four text sizes in the theme picker. You cannot set it from code. The factors are in
 `text.steps`: 0.9, 1, 1.15 and 1.3 in the bundled themes.
 
+`App.textScale` names the size your app calls 100%. With 1.15 its text is 15% larger than the tokens say, in every theme and
+theme file, and the user's four sizes go from there. The labels of the four stay the same.
+
 Every text size is scaled. A factor above 1 scales every `size` token too, so rows, bars and controls grow with their
-text. A factor below 1 leaves them as they are. Spaces and line widths never change. macOS has no text size setting
+text, and so does each token of yours that begins with `app.size.`. They are rounded up to whole points. A factor below 1
+leaves them as they are. Spaces and line widths never change. macOS has no text size setting
 that apps follow, so this one is the app's own.
 
 ## The tokens file

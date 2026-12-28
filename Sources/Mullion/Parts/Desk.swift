@@ -155,7 +155,7 @@ import CoreGraphics
             guard var spot = spot(of: area.parts, into: &panels, &start, &fronts) else { return nil }
             // "With a share of 0 it starts folded": an area that may fold keeps a share of nothing.
             let share = area.share.isFinite && (area.share > 0 || (area.share == 0 && area.folds)) ? area.share : 1
-            (spot.share, spot.smallest, spot.folds) = (share, area.smallest, area.folds)
+            (spot.share, spot.smallest, spot.folds, spot.hugs) = (share, area.smallest, area.folds, area.hugs)
             return spot
         default:
             Mistake.found(Words.onlyPanels)
@@ -277,9 +277,9 @@ import CoreGraphics
     }
 
     /// The line of a split was moved: noted, and nothing is built again.
-    func shared(_ lengths: [Double], at path: [Int]) {
+    func shared(_ lengths: [Double], hugging: Set<Int>, at path: [Int]) {
         guard let place else { return }
-        spaces[place].now.share(lengths, at: path)
+        spaces[place].now.share(lengths, hugging: hugging, at: path)
         spaces[place].beforeReset = nil
         keep()
     }

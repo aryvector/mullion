@@ -62,6 +62,16 @@ import Foundation
     /// The theme the app starts with, until the user chooses another. It follows the system unless named.
     var theme: ThemeChoice { get }
 
+    /// The size of the text that the app calls 100%, against the size its tokens give it: 1.15 for text that is 15% larger.
+    /// The rows, bars and controls grow with it, and the user's four text sizes go from there. From 0.5 to 3.
+    ///
+    /// ```swift
+    /// var textScale: Double { 1.15 }
+    /// ```
+    ///
+    /// Cost: nothing while the app runs.
+    var textScale: Double { get }
+
     /// A value of the app's that Mullion keeps true while the user's choices in the theme picker, the theme, the text size
     /// or "more contrast", make another look than the app starts with. Set to false, it puts them all back. For a page of
     /// settings that says what was changed and resets it.
@@ -132,6 +142,9 @@ extension App {
 
     /// Follows the system, with `light` by day and `dark` by night.
     public var theme: ThemeChoice { .followSystem() }
+
+    /// The text has the size the tokens give it.
+    public var textScale: Double { 1 }
 
     /// The app is not told.
     public var lookIsChanged: Value<Bool>? { nil }

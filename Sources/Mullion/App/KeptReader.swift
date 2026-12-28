@@ -175,8 +175,12 @@ struct KeptReader {
         }
         var spot = Arrangement.Spot()
         spot.share = member(file, "share") { $1.length } ?? 1
-        spot.smallest = member(file, "smallest") { $1.length }
+        // A name that is not one of the app's own areas is dropped when the arrangement is held to the app's.
+        spot.smallest = member(file, "smallest") {
+            $1.length.map(Least.points) ?? $1.text.flatMap { Arrangement.isId($0) ? .token(Token($0)) : nil }
+        }
         spot.folds = member(file, "folds") { $1.truth } ?? false
+        spot.hugs = member(file, "hugs") { $1.truth } ?? false
         let down = member(file, "down", areas)
         spot.areas = down ?? member(file, "across", areas) ?? []
         spot.isAcross = down == nil

@@ -39,38 +39,52 @@ public struct Split: BuiltIn {
 /// ```
 ///
 /// Its parts are a column. `name` is what a screen reader calls it: "between kinds and stage". `share` is
-/// its part of the room at the start, beside the shares of the other areas. `smallest` is the length in
-/// points it is never under, along the split. With `folds`, it folds away when the user drags the line past
+/// its part of the room at the start, beside the shares of the other areas. `smallest` is the length it is never
+/// under, along the split: in points, or a token such as a size of the app's own, which follows the theme and the text size. With `folds`, it folds away when the user drags the line past
 /// half of that length, or when the window has no room for it; the line stays, and brings it back. With a
 /// share of 0 it starts folded.
+///
+/// With `hugs`, it is no longer than its parts want to be along the split, and the areas beside it share the rest. It
+/// follows its parts as they grow, and does not shrink again. Once the user moves a line of the split it has the length
+/// they gave it; a double-click brings the rule back.
 ///
 /// Cost: one node and its parts. Folded, none.
 public struct Area: BuiltIn {
     let name: String
     let share: Double
-    let smallest: Double?
+    let smallest: Least?
     let folds: Bool
+    let hugs: Bool
     let parts: [any Part]
     /// For an area of a workspace: what builds its one part, each time the area unfolds.
     private let made: (@MainActor () -> Node)?
 
     /// An area of the parts between the braces.
     public init(
-        _ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false,
+        _ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false, hugs: Bool = false,
         @Parts _ parts: () -> [any Part]
     ) {
-        self.name = name
-        self.share = share
-        self.smallest = smallest
-        self.folds = folds
-        self.parts = parts()
-        made = nil
+        self.init(name, share, smallest.map(Least.points), folds, hugs, parts())
     }
 
-    init(_ name: String, share: Double, smallest: Double?, folds: Bool, made: @escaping @MainActor () -> Node) {
-        (self.name, self.share, self.smallest, self.folds, self.parts, self.made) = (
-            name, share, smallest, folds, [], made
-        )
+    /// An area of the parts between the braces that is never shorter than the points this token holds.
+    public init(
+        _ name: String, share: Double = 1, smallest: Token<Double>, folds: Bool = false, hugs: Bool = false,
+        @Parts _ parts: () -> [any Part]
+    ) {
+        self.init(name, share, .token(smallest), folds, hugs, parts())
+    }
+
+    private init(_ name: String, _ share: Double, _ smallest: Least?, _ folds: Bool, _ hugs: Bool, _ parts: [any Part])
+    {
+        (self.name, self.share, self.smallest, self.folds) = (name, share, smallest, folds)
+        (self.hugs, self.parts, made) = (hugs, parts, nil)
+    }
+
+    /// An area of a workspace, as its arrangement has it.
+    init(_ name: String, _ spot: Arrangement.Spot, made: @escaping @MainActor () -> Node) {
+        (self.name, share, smallest, folds) = (name, spot.share, spot.smallest, spot.folds)
+        (hugs, parts, self.made) = (spot.hugs, [], made)
     }
 
     func node() -> Node {
@@ -78,6 +92,19 @@ public struct Area: BuiltIn {
         let node = LineNode(.down, gap: .space4, align: .start)
         node.adopt(parts.build())
         return node
+    }
+}
+
+/// The least length of an area along its split.
+enum Least: Equatable, Sendable {
+    case points(Double)
+    case token(Token<Double>)
+
+    func points(in theme: Theme) -> Double {
+        switch self {
+        case .points(let points): points
+        case .token(let token): theme[token]
+        }
     }
 }
 
@@ -91,6 +118,8 @@ public struct Area: BuiltIn {
     private(set) var least = 0.0
     /// The smallest length it has open. A panel in it that is folded needs less.
     private(set) var leastOpen = 0.0
+    /// The most its parts have wanted along the split since it stands there. 0 while it was never open.
+    private(set) var most = 0.0
 
     init(_ part: any Part, along axis: Axis) {
         self.part = part
@@ -119,6 +148,9 @@ public struct Area: BuiltIn {
 
     func unfold() { if isFolded { hold([part.build()]) } }
 
+    /// What its parts wanted before counts no more.
+    func forgetMost() { most = 0 }
+
     override var clips: Bool { true }
 
     override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .fill) }
@@ -138,9 +170,10 @@ public struct Area: BuiltIn {
             leastOpen = max(leastOpen, least)
             return asked
         }
-        asked.least[axis] = max(asked.least[axis], area?.smallest ?? 0)
+        asked.least[axis] = max(asked.least[axis], area?.smallest?.points(in: pass.theme) ?? 0)
         asked.wanted[axis] = max(asked.wanted[axis], asked.least[axis])
         least = asked.least[axis]
+        most = max(most, asked.wanted[axis].rounded(.up))
         // What stands beside a panel that folds stays where it is.
         leastOpen = axis == .across ? max(least, content.keptWidth) : least
         return asked
@@ -166,6 +199,10 @@ public struct Area: BuiltIn {
     private var squeezed: Set<Int> = []
     /// The areas that have their smallest length, for want of the room their shares would give them.
     private var short: Set<Int> = []
+    /// The areas that are no longer than their parts want to be, until the user moves a line.
+    private var hugging: Set<Int>
+    /// Those of them whose share would give them more.
+    private var capped: Set<Int> = []
     /// The areas of folded panels that the user moved a line of: such a one may be as small as the title bar.
     private var slim: Set<Int> = []
     /// What each area has beside its part of the room. A folded panel in a split from the top down is as
@@ -173,10 +210,11 @@ public struct Area: BuiltIn {
     /// was. It has less by that much, and the area under it more. The last area has none
     /// under it and keeps its room.
     private var lent: [Double]
-    /// Told the lengths of the areas when the user moved a line or took the starting shares back.
-    var moved: (([Double]) -> Void)?
-    /// The shares a double-click on a line gives back, where they are not the ones the areas were made with.
-    var defaults: [Double]?
+    /// Told the lengths of the areas, and which are no longer than their parts want, when the user moved a line or took
+    /// the start back.
+    var moved: (([Double], Set<Int>) -> Void)?
+    /// What a double-click on a line gives back, where it is not what the areas were made with.
+    var defaults: (shares: [Double], hugging: Set<Int>)?
 
     /// What the user arranged, to put it back when a drag is given up.
     struct Kept {
@@ -184,12 +222,14 @@ public struct Area: BuiltIn {
         var folded: [Bool]
         var squeezed: Set<Int>
         var slim: Set<Int>
+        var hugging: Set<Int>
     }
 
     init(_ axis: Axis, _ areas: [any Part]) {
         self.axis = axis
         holders = areas.map { SplitAreaNode($0, along: axis) }
         weights = holders.map(Self.share)
+        hugging = Self.hugging(holders)
         lent = holders.map { _ in 0 }
         super.init()
         lines = holders.indices.dropLast().map { SplitLineNode(self, after: $0) }
@@ -200,6 +240,10 @@ public struct Area: BuiltIn {
     private static func share(of holder: SplitAreaNode) -> Double {
         guard let share = holder.area?.share else { return 1 }
         return share.isFinite ? max(share, 0) : 1
+    }
+
+    private static func hugging(_ holders: [SplitAreaNode]) -> Set<Int> {
+        Set(holders.indices.filter { holders[$0].area?.hugs == true })
     }
 
     override var clips: Bool { true }
@@ -218,7 +262,7 @@ public struct Area: BuiltIn {
             if axis == .across {
                 let room = max(whole - between, 0)
                 let fair = sum > 0 ? room * weights[index] / sum : room / Double(max(open.count, 1))
-                pass.room = max(fair, holder.area?.smallest ?? 0)
+                pass.room = max(fair, holder.area?.smallest?.points(in: pass.theme) ?? 0)
             }
             _ = holder.measure(pass)
             offered[index] = pass.room
@@ -317,14 +361,36 @@ public struct Area: BuiltIn {
         return holders.indices.map { holders[$0].least + more[$0] * part }
     }
 
-    /// The room shared out by weight, no open area under its smallest length.
+    /// The room shared out by weight, no open area under its smallest length, and none that hugs longer than its parts
+    /// want where another area is there to take the rest.
     private func shared(_ room: Double) -> [Double] {
         slim = slim.filter { holders[$0].isThin }
         let floors = floors(in: room)
+        capped = []
+        var lengths = dealt(room, floors)
+        let open = holders.indices.filter { !holders[$0].isFolded }
+        while open.contains(where: { !hugging.contains($0) }) {
+            let over = open.filter { place in
+                let most = holders[place].most
+                return hugging.contains(place) && !capped.contains(place) && most > 0
+                    && lengths[place] > max(most, floors[place])
+            }
+            if over.isEmpty { break }
+            capped.formUnion(over)
+            lengths = dealt(room, floors)
+        }
+        short.formUnion(capped)
+        lend(&lengths)
+        return lengths
+    }
+
+    /// The room shared out by weight, after those in `capped` have what their parts want.
+    private func dealt(_ room: Double, _ floors: [Double]) -> [Double] {
         short = []
         var lengths = [Double](repeating: 0, count: holders.count)
-        var open = holders.indices.filter { !holders[$0].isFolded }
-        var left = room
+        var open = holders.indices.filter { !holders[$0].isFolded && !capped.contains($0) }
+        for index in capped { lengths[index] = max(holders[index].most, floors[index]) }
+        var left = room - capped.reduce(0) { $0 + lengths[$1] }
         // Each round settles the areas a fair part would leave under their smallest length, and shares
         // what is left among the others. It ends when a round settles none.
         while !open.isEmpty {
@@ -343,6 +409,11 @@ public struct Area: BuiltIn {
             short.formUnion(under)
             open.removeAll(where: under.contains)
         }
+        return lengths
+    }
+
+    /// The room of a folded panel goes to the area under it.
+    private func lend(_ lengths: inout [Double]) {
         lent = holders.map { _ in 0 }
         for index in holders.indices where holders[index].isFixed {
             let below = holders.indices.first { $0 > index && !holders[$0].isFolded && !holders[$0].isFixed }
@@ -351,7 +422,6 @@ public struct Area: BuiltIn {
             (lengths[index], lengths[below]) = (lengths[index] - spare, lengths[below] + spare)
             (lent[index], lent[below]) = (lent[index] - spare, lent[below] + spare)
         }
-        return lengths
     }
 
     /// How many points a share stands for now: told by the areas whose share gave them their length, or by all where
@@ -367,7 +437,7 @@ public struct Area: BuiltIn {
     /// From here on the areas `moved` have the length they have in `lengths`, without the room of a folded panel. The
     /// others keep their shares, in points: also one the window has no room for, squeezed away or at its smallest
     /// length, so that it has its part of the room again in a larger window.
-    private func keepLengths(moved: [Int], _ points: Double) {
+    private func keepLengths(moved: Set<Int>, _ points: Double) {
         weights = holders.indices.map { index in
             moved.contains(index) || points <= 0 ? max(lengths[index] - lent[index], 0) : weights[index] * points
         }
@@ -382,10 +452,12 @@ public struct Area: BuiltIn {
 
     // MARK: What the user does with a line
 
-    var kept: Kept { Kept(weights: weights, folded: holders.map(\.isFolded), squeezed: squeezed, slim: slim) }
+    var kept: Kept {
+        Kept(weights: weights, folded: holders.map(\.isFolded), squeezed: squeezed, slim: slim, hugging: hugging)
+    }
 
     func restore(_ kept: Kept) {
-        (weights, squeezed, slim) = (kept.weights, kept.squeezed, kept.slim)
+        (weights, squeezed, slim, hugging) = (kept.weights, kept.squeezed, kept.slim, kept.hugging)
         for (holder, folded) in zip(holders, kept.folded) { folded ? holder.fold() : holder.unfold() }
         rearranged()
     }
@@ -393,11 +465,14 @@ public struct Area: BuiltIn {
     /// The starting shares again, every area open: one that started folded has one share. A split of a
     /// workspace starts from `defaults`, the app's own shares, however the user left it before it was built.
     func reset() {
-        let starts = defaults ?? holders.map(Self.share(of:))
-        (weights, squeezed, slim) = (starts.map { $0 > 0 ? $0 : 1 }, [], [])
-        for holder in holders { holder.unfold() }
+        let starts = defaults ?? (holders.map(Self.share(of:)), Self.hugging(holders))
+        (weights, squeezed, slim, hugging) = (starts.shares.map { $0 > 0 ? $0 : 1 }, [], [], starts.hugging)
+        for holder in holders {
+            holder.unfold()
+            holder.forgetMost()
+        }
         rearranged()
-        moved?(weights)
+        moved?(weights, hugging)
     }
 
     /// The two areas a line moves: the nearest on each side that is not a folded panel.
@@ -425,18 +500,19 @@ public struct Area: BuiltIn {
         guard let before = places.min(by: { abs($0 - wanted) < abs($1 - wanted) }) else { return }
         let points = pointsOfAShare
         (lengths[one], lengths[two]) = (before, total - before)
-        keepLengths(moved: [one, two], points)
+        keepLengths(moved: capped.union([one, two]), points)
+        (hugging, capped) = ([], [])
         first.folds && before <= 0 ? first.fold() : first.unfold()
         second.folds && before >= total ? second.fold() : second.unfold()
         squeezed.subtract([one, two])
         short.subtract([one, two])
         slim.formUnion([one, two].filter { holders[$0].isThin })
         rearranged()
-        if !held { moved?(weights) }
+        if !held { moved?(weights, hugging) }
     }
 
     /// The pointer let the line go where it is now.
-    func letGo() { moved?(weights) }
+    func letGo() { moved?(weights, hugging) }
 
     /// One step of the keyboard. At an area's smallest length one more step folds it, where it may fold, and
     /// one step back unfolds it.

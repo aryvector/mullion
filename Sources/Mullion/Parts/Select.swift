@@ -55,7 +55,7 @@ public struct Select: BuiltIn {
     private var arrow = 0.0
     private var row = 0.0
     private var fitted = FittedText()
-    private var isCut = false
+    private(set) var isCut = false
     private weak var menu: MenuNode?
 
     init(_ select: Select) {
@@ -153,6 +153,11 @@ public struct Select: BuiltIn {
         return isCut ? Told(name: resting, key: nil, line: told?.line ?? "") : told
     }
 
+    private static func labelTall(_ theme: Theme) -> Double { theme.lineHeight(.textSmall) + theme[.space2] }
+    private static func boxTall(_ theme: Theme) -> Double { max(theme[.sizeControl], theme[.sizeTarget]) }
+    /// How tall a select with its label is.
+    static func tall(_ theme: Theme) -> Double { labelTall(theme) + boxTall(theme) }
+
     override func ask(_ pass: LayoutPass) -> Request {
         guard let look = surface?.look else { return Request() }
         let theme = pass.theme
@@ -165,7 +170,7 @@ public struct Select: BuiltIn {
         (inset, arrow, row) = (theme[.space3], theme[.sizeIcon], theme[.sizeRow])
         // Under the label there is room for the focus ring, which stands off the box.
         let drawsLabel = select.showsLabel && !label.shown.isEmpty
-        top = drawsLabel ? theme.lineHeight(.textSmall) + theme[.space2] : 0
+        top = drawsLabel ? Self.labelTall(theme) : 0
         var words = names.map(\.shown)
         if select.mixed != nil { words.append(look.shown(Words.mixed)) }
         // As wide as its longest option, so it is as wide whatever is selected.
@@ -175,7 +180,7 @@ public struct Select: BuiltIn {
                 width: max(
                     inset + word + theme[.space4] + arrow + inset, theme[.sizeTarget],
                     drawsLabel ? width(label.shown, theme) : 0),
-                height: top + max(theme[.sizeControl], theme[.sizeTarget]))
+                height: top + Self.boxTall(theme))
         }
         // One that fills is never cut to less than the pointer can rest on, as a text is not.
         return Request(least: size(min(widest, theme[.sizeTarget])), wanted: size(widest))

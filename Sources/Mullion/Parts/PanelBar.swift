@@ -43,6 +43,19 @@ import CoreGraphics
         cut == whole || cut.count > letters ? cut : ""
     }
 
+    /// The count or the note as `cut` fits it. Of a note in parts, "10 steps · 9 kb", the last ones are left out one by one:
+    /// letters go only where the first part alone has too little room.
+    final func fittedNote(_ note: String, _ cut: (String) -> String) -> String {
+        var parts = note.components(separatedBy: Self.partMark)
+        while true {
+            let whole = parts.joined(separator: Self.partMark)
+            let shown = cut(whole)
+            if shown == whole || parts.count == 1 { return worth(shown, of: whole) }
+            parts.removeLast()
+        }
+    }
+    private static let partMark = " · "
+
     /// The name in the tooltip of the title: with the count or the note, where that has no room.
     final func toldTitle(_ title: String) -> String {
         guard leavesNoteOut, let note = owner?.head.told, !note.isEmpty else { return title }
@@ -406,7 +419,7 @@ import CoreGraphics
             let start = end + led + theme[.space3]
             let room = whole.maxX - taken - theme[.space3] - start
             if room > 0 {
-                let shown = worth(after(told, to: room, painter), of: told)
+                let shown = fittedNote(told) { after($0, to: room, painter) }
                 leavesNoteOut = shown.isEmpty
                 if shown != told, !leavesNoteOut { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
                 painter.text(shown, at: CGPoint(x: start + room - painter.width(of: shown), y: top), .muted)

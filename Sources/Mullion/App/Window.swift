@@ -99,6 +99,7 @@
     let note: Reading<String>?
     let shown: Value<Bool>?
     let compact: Reading<Compact?>?
+    let padded: Bool
     let content: [any Part]
     let bar: [any Part]
     let status: [any Part]
@@ -123,6 +124,9 @@
     ///     it follows. Its title bar stays where it is, and a person moves it but does not resize it. When it reads nil
     ///     again the window goes back to the place and size it had, and those alone are remembered. A window in full
     ///     screen stays as it is until it leaves it.
+    ///   - padded: false for content that reaches from the title bar to the status line and from side to side, such as a list
+    ///     beside a page with a line between them. Its parts then keep their own distance from the edges. Workspaces that
+    ///     are all of the content reach the edges by themselves.
     ///   - bar: the app's own parts at the end of the title bar.
     ///   - status: the parts of the status line at the bottom. Without any, the window has none.
     public init(
@@ -130,13 +134,14 @@
         smallestWidth: Double? = nil,
         smallestHeight: Double? = nil, kind: Kind = .main, remember: Remember = .byTitle,
         onClose: (@MainActor () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
-        compact: Reading<Compact?>? = nil,
+        compact: Reading<Compact?>? = nil, padded: Bool = true,
         @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] },
         @Parts status: () -> [any Part] = { [] }
     ) {
         self.note = note
         self.shown = shown
         self.compact = compact
+        self.padded = padded
         self.bar = bar()
         self.title = title
         self.titleCommand = titleCommand

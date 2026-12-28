@@ -150,16 +150,18 @@ import Testing
     // app's keeps them when the user moves another panel into it.
     @Test func theSmallestLengthAndTheFoldOfAnAreaAreTheAppsAndNeverTheFiles() {
         var own = start
-        own.root?.areas[0].smallest = 120
+        own.root?.areas[0].smallest = .points(120)
         own.root?.areas[0].folds = true
         func limits(_ spot: Spot?) -> [String] {
             guard let spot else { return [] }
-            return ["\(spot.smallest.map { "\(Int($0))" } ?? "-") \(spot.folds)"] + spot.areas.flatMap(limits)
+            var least = "-"
+            if case .points(let points) = spot.smallest { least = "\(Int(points))" }
+            return ["\(least) \(spot.folds)"] + spot.areas.flatMap(limits)
         }
         var kept = own
-        kept.root?.areas[1].smallest = 100_000
+        kept.root?.areas[1].smallest = .points(100_000)
         kept.root?.areas[1].areas[0].folds = true
-        kept.root?.areas[2].smallest = 100_000
+        kept.root?.areas[2].smallest = .points(100_000)
         kept.root?.areas[2].folds = true
         #expect(
             limits(kept.fitted(to: own).root) == ["- false", "120 true", "- false", "- false", "- false", "- false"])

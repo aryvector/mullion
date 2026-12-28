@@ -105,15 +105,24 @@ public struct TokenSet: Sendable {
 }
 
 extension Theme {
-    /// This theme at one step of the text size setting (spec section 5, "Text can grow"): every text size is
-    /// multiplied, and the heights of bars, rows and controls with it, so that they grow with their text.
-    /// Smaller text makes none of them smaller: a row or a control stays a target that can be hit.
-    func scaled(by factor: Double) -> Theme {
-        guard factor != 1 else { return self }
+    /// This theme at the size the app calls 100% and one step of the text size setting from there (spec section 5, "Text
+    /// can grow"): every text size is multiplied, and the heights of bars, rows and controls with it, so that they grow with
+    /// their text. Smaller text makes none of them smaller: a row or a control stays a target that can be hit.
+    ///
+    /// Those sizes are whole points, as the widths of texts are: a part that adds one to the width of its text asks for a
+    /// box with its edges on pixels, and the text in it is not cut.
+    func scaled(by scale: Double, step: Double = 1) -> Theme {
+        guard scale != 1 || step != 1 else { return self }
+        let (text, size) = (scale * step, max(scale, 1) * max(step, 1))
         var values = values
-        for (name, value) in values where name.hasPrefix(TokenNames.sizePrefix) || TokenNames.textSizes.contains(name) {
-            let by = TokenNames.textSizes.contains(name) ? factor : max(factor, 1)
-            if case .number(let number) = value { values[name] = .number(number * by) }
+        for (name, value) in values {
+            guard case .number(let number) = value else { continue }
+            if TokenNames.textSizes.contains(name) {
+                values[name] = .number(number * text)
+            } else if size > 1, name.hasPrefix(TokenNames.sizePrefix) || name.hasPrefix(TokenNames.appSizePrefix) {
+                // What the product of two such numbers is off by does not count as a part of a point.
+                values[name] = .number((number * size - 1e-6).rounded(.up))
+            }
         }
         return Theme(name: self.name, scheme: scheme, values: values)
     }

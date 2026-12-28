@@ -145,6 +145,37 @@ import Testing
         #expect(bar.worth("two", of: "two") == "two")
     }
 
+    // Editor's finding 179: "10 steps · 9…" says less than "10 steps". The last parts of a note go one by one.
+    @Test(arguments: [false, true]) func aNoteLosesItsLastPartsBeforeItsLetters(stacked: Bool) throws {
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
+        surface.commands = CommandBook { [] }
+        let source = Panel("history", note: Value("10 steps · 9 kb · saved")) { Text("a") }
+        let stack = Tabs {
+            source
+            Panel("notes") { Text("b") }
+        }
+        surface.adopt((stacked ? stack as any Part : source).build())
+        surface.layoutSubtreeIfNeeded()
+        let bar = try #require(find(PanelNode.self, in: surface.root)).bar
+        var shown: [String] = []
+        for room in 0...30 {
+            // Each letter is one wide.
+            let now = bar.fittedNote("10 steps · 9 kb · saved") {
+                $0.count <= room ? $0 : String($0.prefix(max(room - 1, 0))) + "…"
+            }
+            if shown.last != now { shown.append(now) }
+        }
+        #expect(shown == ["", "10 ste…", "10 steps", "10 steps · 9 kb", "10 steps · 9 kb · saved"])
+        // What was left out is in the tooltip of the note, as what is cut.
+        for width in stride(from: 700.0, through: 100, by: -5) where bar.cutNote == nil && !bar.leavesNoteOut {
+            surface.setFrameSize(CGSize(width: width, height: 300))
+            surface.layoutSubtreeIfNeeded()
+            _ = surface.picture()
+        }
+        let cut = try #require(bar.cutNote)
+        #expect(bar.told(at: CGPoint(x: cut.midX, y: 10))?.line == "10 steps · 9 kb · saved")
+    }
+
     // In a stack they stand after the names, and the note stays at the bar's end, before the actions.
     @Test func leadingPartsOfAStackFollowItsTabs() throws {
         let surface = Surface(look: look, size: CGSize(width: 700, height: 300))

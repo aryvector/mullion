@@ -29,7 +29,7 @@ the next. `Field` is a [part of the app's own](#a-part-of-your-own-made-of-parts
 | `Grid(columns:_:)` | Rows and columns that line up, for forms. |
 | `Form(gap:_:)` | A column of fields whose names line up. |
 | `Split(_:_:)` | Two or more areas with a line between them that the user drags. |
-| `Area(_:share:smallest:folds:_:)` | One area of a split. |
+| `Area(_:share:smallest:folds:hugs:_:)` | One area of a split. |
 | `Stack(_:)` | Parts on top of each other, the first at the back, for an overlay on a picture. |
 | `Scroll(_:_:)` | Shows part of something bigger, with scroll bars drawn in the theme. |
 | `Switcher(_:_:)` | Shows other parts for each state of a value. |
@@ -120,14 +120,16 @@ Split(.down) {
 `Split(_ axis: Axis = .across, _ areas)` puts the areas side by side with `.across`, one over the other with `.down`. A part
 that is not an `Area` counts as an area with one share.
 
-`Area(_ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false, _ parts)` holds its parts as a column.
+`Area(_ name: String, share: Double = 1, smallest: Double? = nil, folds: Bool = false, hugs: Bool = false, _ parts)`
+holds its parts as a column.
 
 | Parameter | What it does |
 |---|---|
 | `name` | What a screen reader calls the area. It says "splitter between viewer and timeline" for the line, with its place in points. |
 | `share` | The area's part of the room at the start, beside the shares of the others. With `folds` and a share of 0 it starts folded. |
-| `smallest` | The length in points it is never under, along the split. |
+| `smallest` | The length it is never under, along the split: in points, or a size token, as `smallest: .sizeControl`, which follows the theme and the text size. |
 | `folds` | True lets the area fold away when the user drags the line past half of `smallest`, or when the window has no room for it. |
+| `hugs` | True makes the area no longer than its parts want along the split. The others share the rest. It grows with its parts and does not shrink again. Once the user moves a line of the split it has the length they gave it. |
 
 The line is `line.thin` in `color.line` to look at and `size.target` wide to grab, except beside a panel's title bar. The user drags it, or tabs to it and moves
 it by a step with the arrow keys and to its limits with home and end. A double-click gives the starting shares back.
@@ -224,6 +226,8 @@ These calls exist on every `Part`:
 | `.width(_ wish: Wish)`, `.height(_ wish: Wish)` | Sets the wish on that axis. |
 | `.smallest(width: Double? = nil, height: Double? = nil)` | Never made smaller than this, in points. A part that fills shrinks down to it and no further. |
 | `.largest(width: Double? = nil, height: Double? = nil)` | Never made larger than this, in points. |
+| `.shape(_ shape: Reading<CGSize>)` | Keeps the ratio of these two sides, for a viewer in the shape of the video: as wide as its room and as tall as that makes it. With too little height it is narrower, in the middle across. It gives way before anything beside it is cut. |
+| `.smallest(width: Token<Double>? = nil, height: Token<Double>? = nil)`, `.largest(…)` | The same with size tokens, as `.smallest(width: .sizeControl)`, which follow the theme and the text size. |
 | `.padding(_ space: Token<Double>)` | Room around the part, as `.padding(.space6)`. |
 | `.hint(_ line: String)` | One line on what it does, for the [status line's hint and its tooltip](windows-and-workspaces.md#hints-and-tooltips-on-your-parts). |
 | `.menu(_ menu: Menu)` | A [right-click menu](controls.md#menu). |
@@ -269,8 +273,8 @@ Most code names no space at all. These are the defaults:
 A text with `lines: .wrap` is as wide as the room on offer and as high as its lines then need. It stays on one line in the
 cells of a grid, in an area that scrolls across, and in a window that was given no width, since these offer room without end.
 
-The user picks one of four text sizes in the theme picker. That scales every text size and every `size` token, so rows, bars
-and controls grow too. Spaces and line widths stay. The layout is done again, nothing is clipped, and a window that is now
+The user picks one of four text sizes in the theme picker. That scales every text size, every `size` token and every token of
+yours that begins with `app.size.`, so rows, bars and controls grow too. Spaces and line widths stay. The layout is done again, nothing is clipped, and a window that is now
 under its smallest size grows.
 
 ## Leading and trailing

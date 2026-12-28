@@ -127,7 +127,7 @@ import CoreGraphics
         let areas: [any Part] = shown.map { index in
             let area = spot.areas[index]
             let name = area.ids.first(where: now.shows).flatMap { space.panels[$0]?.title.value } ?? ""
-            return Area(name, share: area.share, smallest: area.smallest, folds: area.folds) { [weak self] in
+            return Area(name, area) { [weak self] in
                 // Built again when an area that folded for want of room unfolds: from the arrangement as
                 // it is then.
                 let space = self?.desk.space ?? space
@@ -136,12 +136,13 @@ import CoreGraphics
             }
         }
         let split = SplitNode(spot.isAcross ? .across : .down, areas)
-        split.moved = { [weak desk] lengths in desk?.shared(lengths, at: path) }
+        split.moved = { [weak desk] in desk?.shared($0, hugging: $1, at: path) }
         // "Double-click the line for the default size": the app's own shares where this split is the app's,
         // with the same panels in each area, and one share each where the user made it by moving a panel.
         let own = space.start.root?.spot(at: path[...])
         let isOwn = own?.isAcross == spot.isAcross && own?.areas.map { Set($0.ids) } == spot.areas.map { Set($0.ids) }
-        split.defaults = shown.map { isOwn ? own?.areas[$0].share ?? 1 : 1 }
+        let starts = shown.map { isOwn ? own?.areas[$0] : nil }
+        split.defaults = (starts.map { $0?.share ?? 1 }, Set(starts.indices.filter { starts[$0]?.hugs == true }))
         return split
     }
 

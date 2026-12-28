@@ -61,7 +61,7 @@ start: `{"format": 1, "theme": "dark"}`.
 ## Starting a driven app
 
 ```
-<app> --drive <pipe> --answers <file> [--settings <folder>] [--still]
+<app> --drive <pipe> --answers <file> [--settings <folder>] [--still] [--text-scale <number>]
 ```
 
 - `--drive <pipe>`: a named pipe, made with `mkfifo`. The app reads commands from it, one per line.
@@ -70,6 +70,8 @@ start: `{"format": 1, "theme": "dark"}`.
   a test never touches a person's own.
 - `--still`: stops the window's clock, so that a picture is the same whenever it is taken. Otherwise, what waits for a pause or
   moves by itself does so. With it a search field writes what is typed only on return: send `key return` after `type`.
+- `--text-scale <number>`: the text size that is 100%, in place of the app's own `textScale`. With 1 a picture can be compared
+  with a design that was drawn at the size of the tokens.
 
 Give each app you drive its own pipe, answers file and settings folder.
 

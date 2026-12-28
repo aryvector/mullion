@@ -320,7 +320,7 @@ import Testing
             Area("c", smallest: 100, folds: true) {}
         }
         var told: [Double] = []
-        split.moved = { told = $0 }
+        split.moved = { lengths, _ in told = lengths }
         surface.setFrameSize(CGSize(width: 182, height: 101))
         surface.layoutSubtreeIfNeeded()
         #expect(split.lengths == [90, 90, 0])
@@ -374,6 +374,87 @@ import Testing
         #expect(mirrored.lengths == [200 - step, 200 + step])
         drag(right, edge, to: 100.5)
         #expect(mirrored.lengths == [300, 100])
+    }
+
+    // Editor's finding 172: an area that starts no longer than its content, until the user moves a line of its split.
+    @Test func anAreaThatHugsIsNoLongerThanItsPartsWant() throws {
+        let tall = Value(40.0)
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 601))
+        surface.adopt(
+            Split(.down) {
+                Area("viewer", share: 1) {}
+                Area("timeline", share: 1, hugs: true) { Scroll { Switcher(tall) { box(100, $0) } } }
+            }.build())
+        let split = try #require(surface.root as? SplitNode)
+        func lengths(_ wanted: Double? = nil) -> [Double] {
+            if let wanted { tall.value = wanted }
+            surface.layoutSubtreeIfNeeded()
+            return split.lengths
+        }
+        #expect(lengths() == [560, 40])
+        #expect(lengths(90) == [510, 90])
+        // It does not shrink again: going to a view with less moves nothing.
+        #expect(lengths(20) == [510, 90])
+        // No longer than its share.
+        #expect(lengths(500) == [300, 300])
+        surface.setFrameSize(CGSize(width: 300, height: 1401))
+        #expect(lengths() == [900, 500])
+        surface.setFrameSize(CGSize(width: 300, height: 601))
+        // Once the user moved the line it has the length they gave it, whatever its parts want.
+        var told: [Set<Int>] = []
+        split.moved = { told.append($1) }
+        _ = lengths(40)
+        let line = try #require(split.lines.first)
+        drag(surface, line, to: 200.5)
+        #expect(split.lengths == [200, 400])
+        #expect(lengths(60) == [200, 400])
+        // A double-click gives the start back, and with it the rule: from what the parts want now.
+        let middle = CGPoint(x: line.frame.midX, y: line.frame.midY)
+        surface.pointerDown(at: middle, clicks: 2)
+        surface.pointerUp(at: middle)
+        #expect(lengths() == [540, 60])
+        #expect(told.first == [] && told.last == [1])
+    }
+
+    // Where every area hugs, somebody has to take the room; and an area of the split that nobody touched stays as long as
+    // it is when another line is moved.
+    @Test func areasThatHugShareTheRoomWhereNoOtherTakesIt() throws {
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 602))
+        surface.adopt(
+            Split(.down) {
+                Area("a", hugs: true) { box(100, 40) }
+                Area("b", hugs: true) { box(100, 40) }
+                Area("c", hugs: true) { box(100, 40) }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        #expect((surface.root as? SplitNode)?.lengths == [200, 200, 200])
+        let other = Surface(look: look, size: CGSize(width: 300, height: 602))
+        other.adopt(
+            Split(.down) {
+                Area("a") {}
+                Area("b") {}
+                Area("c", hugs: true) { box(100, 40) }
+            }.build())
+        other.layoutSubtreeIfNeeded()
+        let split = try #require(other.root as? SplitNode)
+        #expect(split.lengths == [280, 280, 40])
+        drag(other, try #require(split.lines.first), to: 180.5)
+        #expect(split.lengths == [180, 380, 40])
+    }
+
+    // Finding 176: the least length of an area as a token of the app's, which grows with the text.
+    @Test func theLeastLengthOfAnAreaMayBeAToken() throws {
+        let (surface, split, _) = try show {
+            Area("a", share: 9) {}
+            Area("b", smallest: .sizeBar) {}
+        }
+        surface.setFrameSize(CGSize(width: 101, height: 101))
+        surface.layoutSubtreeIfNeeded()
+        #expect(split.lengths == [70, 30])
+        look.textScale = 1.3
+        surface.layoutSubtreeIfNeeded()
+        #expect(split.lengths == [61, 39])
+        look.textScale = 1
     }
 
     @Test func aDoubleClickGivesTheDefaultSizesBack() throws {

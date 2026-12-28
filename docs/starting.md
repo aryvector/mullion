@@ -156,6 +156,7 @@ An app gives `window`. Everything else has a default.
 | `var shortcutSets: [ShortcutSet]` | Shortcut sets the app ships. | none |
 | `var tokens: TokenSet { get throws }` | The [tokens and themes](tokens-and-themes.md) it can wear. If this throws, the app writes the problem to the error output and ends. | `try TokenSet.bundled()` |
 | `var theme: ThemeChoice` | The theme it wears until the user chooses another. | `.followSystem()` |
+| `var textScale: Double` | The [text size](tokens-and-themes.md#text-size) the app calls 100%, from 0.5 to 3. | 1 |
 | `var lookIsChanged: Value<Bool>?` | A value Mullion keeps true while the user's choices in the theme picker make another look than the first. Set to false, it puts the first look back. | the app is not told |
 | `var words: Bundle` | The bundle with the app's [strings table](text-and-marks.md). | `.main` |
 | `var settings: Bool` | Whether settings are kept between runs. | `true` |
@@ -255,6 +256,7 @@ builders (`@Parts`), and `bar` and `status` may be left out.
 | `note` | A short muted text after the title, such as a document's name or "saved 21:14". It follows the reading. |
 | `shown` | Only for a window in `windows`: it is open while this is true, and it turns false when the user closes the window. |
 | `compact` | While this reads a `Window.Compact`, the window is [small](#a-small-window-for-a-start-page). |
+| `padded` | False: the content reaches from the title bar to the status line and from side to side, for example a list beside a page with a line between them. |
 | content | The parts of the window, in a column with a gap of `space.4` and padding of `space.6`. |
 | `bar` | Your own parts at the end of the title bar, such as a toggle button. |
 | `status` | The parts of the status line, side by side. Without any, there is no status line. |

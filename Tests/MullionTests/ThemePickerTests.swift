@@ -54,8 +54,9 @@ import Testing
     @Test func everyControlSaysWhatItDoesAndTheMenuOfAThemeMakesItTheThemeOfTheDayOrTheNight() throws {
         let look = try look()
         let (surface, picker) = try show(look)
+        let whole = try show(try self.look(.followSystem())).picker
         let controls: [Node] =
-            all(SelectNode.self, in: picker) + all(ChoiceNode.self, in: picker) + all(SwitchNode.self, in: picker)
+            all(SelectNode.self, in: whole) + all(ChoiceNode.self, in: whole) + all(SwitchNode.self, in: whole)
         #expect(controls.count == 4 && controls.allSatisfy { !$0.hintLine.isEmpty })
 
         func open(_ place: Int) throws -> MenuNode? {
@@ -108,13 +109,18 @@ import Testing
         try click(row: 1 + (try #require(names.firstIndex(of: "light"))), surface, picker)
         #expect(look.choice == .pinned("light") && look.theme.name == "light")
         #expect(try selected(surface, picker) == ["light"])
-        // The two selects are there, and off while a theme is pinned: nothing moves when they come on.
-        let before = all(SelectNode.self, in: picker).map(\.frame)
-        #expect(before.count == 2 && all(SelectNode.self, in: picker).allSatisfy { !$0.takesFocus })
+        // The two selects are away while a theme is pinned, and nothing under them moves when they come.
+        func under() -> [CGRect] {
+            all(ChoiceNode.self, in: picker).map(\.frame) + all(SwitchNode.self, in: picker).map(\.frame)
+        }
+        let before = under()
+        #expect(before.count == 2 && all(SelectNode.self, in: picker).isEmpty)
         try click(row: 0, surface, picker)
         #expect(look.choice == .followSystem(day: "light", night: "dark") && look.theme.name == "dark")
         let selects = all(SelectNode.self, in: picker)
-        #expect(selects.map(\.frame) == before && selects.allSatisfy(\.takesFocus))
+        #expect(under() == before)
+        #expect(selects.count == 2 && selects.allSatisfy(\.takesFocus))
+        #expect(selects.allSatisfy { $0.frame.height > 0 && $0.frame.maxY < before[0].minY })
         #expect(selects.map(\.resting) == ["light", "dark"])
         #expect(selects.compactMap(\.items.first?.name) == ["Day theme", "Night theme"])
         // Another night theme is worn at once: the system is dark here.
@@ -192,8 +198,8 @@ import Testing
         #expect(look.theme.name == "dark-contrast" && look.choice == .pinned("dark") && look.ownContrast)
         #expect(try selected(surface, picker) == ["dark"])
         // The day and the night theme are chosen among the themes, not their twins.
-        let selects = all(SelectNode.self, in: picker)
-        #expect(selects.count == 2)
+        try click(row: 0, surface, picker)
+        #expect(all(SelectNode.self, in: picker).map(\.resting) == ["light", "dark"])
     }
 
     @Test func aThemeUnderTheContrastFloorsIsMarkedAndTheNoteNamesThePairs() throws {
@@ -222,6 +228,7 @@ import Testing
         look.choose(.pinned("faint"))
         #expect(picker.lines.rows.count == 4)
         #expect(try selected(surface, picker) == ["faint, too little contrast in 3 colour pairs"])
+        look.choose(.followSystem())
         #expect(all(SelectNode.self, in: picker).count == 2)
     }
 

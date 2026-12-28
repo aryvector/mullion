@@ -88,6 +88,62 @@ import os
         #expect(shown(second.surface) == ["kinds", "parts", "themes", "stage"])
     }
 
+    // An area that is no longer than its panels want is so in the next run too, until the user moves its line; and its least
+    // length, a token of the app's, is kept by name. Neither is believed of a file where the app says nothing of it.
+    @Test func anAreaThatHugsAndItsLeastLengthAreReadBackByTheNextRun() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func window(hugs: Bool = true) -> Window {
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split(.down) {
+                            Split {
+                                Panel("source") { Text("a file") }
+                                Panel("viewer") { Text("picture") }
+                            }
+                            if hugs {
+                                Area("low", smallest: .sizeBar, hugs: true) { Panel("timeline") { box(80, 60) } }
+                            } else {
+                                Panel("timeline") { box(80, 60) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        func split(_ surface: Surface) throws -> SplitNode { try #require(find(SplitNode.self, in: surface.root)) }
+        let first = run(window())
+        let short = try split(first.surface).lengths[1]
+        #expect(short < 150 && short > 60)
+        // Kept with another change of the arrangement: it still hugs.
+        let upper = try #require(find(SplitNode.self, in: split(first.surface).holders[0]))
+        upper.set(line: 0, before: 200)
+        first.settings.wait()
+        #expect(try String(contentsOf: file, encoding: .utf8).contains("size.bar"))
+        let second = run(window())
+        #expect(second.settings.problems.isEmpty)
+        #expect(try split(second.surface).lengths[1] == short)
+        // The line is moved: the length is the user's from here on, in the next run too.
+        try split(second.surface).set(line: 0, before: 150)
+        second.settings.wait()
+        second.surface.layoutSubtreeIfNeeded()
+        let long = try split(second.surface).lengths[1]
+        #expect(long > short + 50)
+        let third = run(window())
+        #expect(try abs(split(third.surface).lengths[1] - long) < 1)
+        // A double-click in that run brings the app's own back.
+        try split(third.surface).reset()
+        third.surface.layoutSubtreeIfNeeded()
+        #expect(try split(third.surface).lengths[1] == short)
+        third.settings.wait()
+        // An app whose area says neither gets neither from the file, also not a token that nothing gives.
+        let text = try String(contentsOf: file, encoding: .utf8).replacingOccurrences(
+            of: "size.bar", with: "app.size.gone")
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        #expect(try split(run(window(hugs: false)).surface).lengths[1] > short + 50)
+        #expect(try split(run(window()).surface).lengths[1] > 60)
+    }
+
     // SPEC 8: "two windows with workspaces of one name share their arrangements". What the user keeps under a
     // workspace's name is one list, whichever window it is kept, shown or removed in: nothing done in one window
     // takes an arrangement kept in the other out of the file, and each command runs in both.
