@@ -142,8 +142,8 @@ window frame ("Title bar", below). What a user must know:
   A mixed text field sets its things when the typing is done.
 - **Switch.** The knob follows a drag; let go past the middle and it changes. Escape calls the drag off.
 - **Slider.** A click on its number lets the user type it, as it is shown, with its sign or without ("40%",
-  "40"); a double click on the line puts back `default`. A mark is a short line under the track, two points
-  wide.
+  "40"), and up and down step it there, by ten steps with shift; a double click on the line puts back
+  `default`. A mark is a short line under the track, two points wide.
 - **A selectable text** is as tall as `size.target`.
 - **Key field.** `check` is the app's: it says why a key cannot be the shortcut and what to do. A refused key
   is not taken, the reason shows under the field, and the field goes on recording.

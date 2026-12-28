@@ -568,9 +568,9 @@ before.
 
 Spoken: "opacity, 60 percent, slider".
 
-**The written number.** A click on it lets the user type one, as it is shown: 75 for "75%". Leaving it with nothing typed sets
-nothing. This works for a number written evenly along the range. For decibels over a gain, put a number field beside the
-slider instead.
+**The written number.** A click on it lets the user type one, as it is shown: 75 for "75%". Up and down step it there, by ten
+steps with shift. Leaving it with nothing typed sets nothing. This works for a number written evenly along the range. For decibels
+over a gain, put a number field beside the slider instead.
 
 The number is never cut. Its room fits the numbers at both ends of the range and the number now, as `shows` writes them. A
 wider one, such as "62.5" in a slider of 0 to 100, makes the room grow, and the room does not shrink again.

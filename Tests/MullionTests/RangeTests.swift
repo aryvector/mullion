@@ -587,6 +587,36 @@ import Testing
         #expect(opacity.value == 1 && surface.editor == nil)
     }
 
+    // As in a number field: up and down step the number while it is typed, by ten with shift, from what was typed. It is
+    // open still, to be typed over, and escape leaves what the arrows set.
+    @Test func upAndDownStepASlidersNumberWhileItIsTyped() throws {
+        let level = Value(0.0)
+        let (surface, nodes) = show {
+            Slider("Level", number: level, range: -60...12, step: 0.1) { "\(($0 * 10).rounded() / 10) dB" }
+        }
+        let slider = try #require(nodes.first as? SliderNode)
+        func type(_ text: String) throws {
+            try #require(surface.editor).insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        }
+        // On the slider itself they are for the area around it, as before.
+        surface.focus(slider)
+        #expect(!surface.keyPressed(.up) && level.value == 0)
+        clickNumber(of: slider, on: surface)
+        #expect(surface.keyPressed(.up) && level.value == 0.1)
+        #expect(surface.editor?.string == "0.1" && surface.focused === slider)
+        // The number is selected: what is typed next stands in its place.
+        try type("-9")
+        #expect(surface.keyPressed(.up) && level.value == -8.9 && surface.editor?.string == "-8.9")
+        #expect(surface.keyPressed(Key.down.holding(.shift)) && level.value == -9.9)
+        // Also where the step ends on the number that the slider holds already.
+        try type("-10")
+        #expect(surface.keyPressed(.up) && level.value == -9.9 && surface.editor?.string == "-9.9")
+        #expect(surface.keyPressed(.escape) && surface.editor == nil && level.value == -9.9)
+        clickNumber(of: slider, on: surface)
+        try type("12")
+        #expect(surface.keyPressed(.up) && level.value == 12 && surface.editor?.string == "12.0")
+    }
+
     /// A press and a release on the number at the slider's end.
     private func clickNumber(of slider: SliderNode, on surface: Surface) {
         let number = CGPoint(x: slider.frame.maxX - 16, y: slider.frame.midY)

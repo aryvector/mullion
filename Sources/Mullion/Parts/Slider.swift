@@ -174,7 +174,14 @@ public struct Slider: BuiltIn {
     override func key(_ key: Key) -> Bool {
         guard !isOff else { return false }
         if isTyped {
-            // Return takes the number and escape leaves it; every other key is the text view's.
+            // Return takes the number and escape leaves it, up and down step it; every other key is the text view's.
+            switch key {
+            case .up: return stepTyped(by: 1)
+            case .down: return stepTyped(by: -1)
+            case Key.up.holding(.shift): return stepTyped(by: Self.leap)
+            case Key.down.holding(.shift): return stepTyped(by: -Self.leap)
+            default: break
+            }
             guard key.endsEntry else { return false }
             typed(taken: key != .escape)
             return key == .escape
@@ -296,6 +303,15 @@ public struct Slider: BuiltIn {
         // Rounded to the slider's own digits, not the written number's: so it is written as one of `shapes` is,
         // and the line's ends stay where they are.
         take(kept(number), exactly: true)
+    }
+
+    /// Takes what was typed and goes on from it. The new number is open again, to be typed over.
+    private func stepTyped(by steps: Double) -> Bool {
+        typed(taken: true)
+        take(slider.number.value + steps * step)
+        type()
+        surface?.say(word)
+        return true
     }
 
     /// Data, not look: a number the slider makes is kept to a billionth at the finest.
