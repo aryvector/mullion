@@ -281,4 +281,9 @@ import AppKit
     func has(_ key: Key, on surface: Surface) -> Bool {
         keysToCome.contains(key) || command(for: key, on: surface) != nil
     }
+
+    /// True for a key that opens a workspace in this window, whichever key the user gave it.
+    func isWorkspaces(_ key: Key, on surface: Surface) -> Bool {
+        command(for: key, on: surface)?.id.hasPrefix(Desk.workspace) == true
+    }
 }

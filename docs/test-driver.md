@@ -105,7 +105,8 @@ three exceptions:
 - Gestures and `files` enter at Mullion's own input layer, one step below the system's event, which a program cannot make up.
 - `scroll` and `move` are handed to the window directly, since the system sends them only to the window under the real pointer.
 - A key press with ⌘ or ⌃, an arrow or a function key is offered to the window before the menus, since a driven window is never
-  the front one.
+  the front one. An `NSEvent` monitor of the app's own does not see such a press; test what it does with an event that is given to
+  `NSApplication.sendEvent`.
 
 A driven app leaves your clipboard alone: ⌘X, ⌘C and ⌘V in a text that is being typed in are answered with an error. So is
 `quit` while a dialog is open.

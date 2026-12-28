@@ -231,10 +231,12 @@ public struct Panel: BuiltIn {
             row.surface = nil
             return row
         }
-        let wide = tabs.lazy.filter { $0 != self.panel.id }.compactMap { self.desk?.space?.panels[$0] }.map { panel in
-            self.led(measured(panel.leading).map { Double($0.request.wanted.width) } ?? 0, theme)
-                + Self.taken(measured(panel.actions), theme)
-        }.max() ?? 0
+        let hidden = tabs.compactMap { $0 == panel.id ? nil : desk?.space?.panels[$0] }
+        let ends = hidden.map { other in
+            led(measured(other.leading).map { Double($0.request.wanted.width) } ?? 0, theme)
+                + Self.taken(measured(other.actions), theme)
+        }
+        let wide = ends.max() ?? 0
         others = (theme.measures, wide)
         return wide
     }

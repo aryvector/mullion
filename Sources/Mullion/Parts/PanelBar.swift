@@ -290,10 +290,11 @@ import CoreGraphics
         guard names.reduce(0, { $0 + $1.wide }) > free else { return names.indices }
         func fit(_ room: Double) -> Range<Int> {
             var used = 0.0
-            return 0..<(names.firstIndex { name in
+            let end = names.firstIndex { name in
                 used += name.wide
                 return used > room
-            } ?? names.count)
+            }
+            return 0..<(end ?? names.count)
         }
         let first = fit(free - sign)
         return first.contains(frontPlace) ? first : fit(free - sign - names[frontPlace].wide)

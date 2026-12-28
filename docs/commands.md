@@ -107,6 +107,9 @@ The first of these that has the key:
 3. The window.
 4. The app.
 
+The key of a [workspace](windows-and-workspaces.md#workspaces) with ⌥ held, such as ⌥⇧5, opens it from a text field too and
+writes no sign there. The text is taken as by a click elsewhere. Every other key with ⌥ writes what the keyboard layout has.
+
 A key that nothing takes does nothing and makes no sound. Letters reach the window's commands even while a list has the focus,
 unless that list has `typeToJump`.
 

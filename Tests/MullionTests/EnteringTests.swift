@@ -902,6 +902,49 @@ import Testing
         #expect(editor.string == "a∆d")
     }
 
+    // docs/commands.md, "Which command gets a key press": the key of a workspace with ⌥ held opens it from a text too, and the
+    // text is taken as by a click elsewhere. Every other key with ⌥ writes its sign.
+    @Test(arguments: [false, true]) func theKeyOfAWorkspaceOpensItFromAText(area: Bool) throws {
+        let (text, current) = (Value("abcd"), Value("edit"))
+        var ran = 0
+        let (surface, _) = show {
+            Workspaces(current: current) {
+                Workspace("edit", key: Key("1", [.option, .shift])) {
+                    Panel("notes") { if area { TextArea("Notes", text: text) } else { TextField("Name", text: text) } }
+                }
+                Workspace("export", key: Key("5", [.option, .shift])) { Panel("formats") { Text("formats") } }
+                Workspace("sound", key: Key("6")) { Panel("mix") { Text("mix") } }
+            }
+        }
+        surface.commands = CommandBook {
+            (surface.desk?.desk.commands ?? []) + [Command("c", name: "c", key: Key("j", .option)) { ran += 1 }]
+        }
+        let window = NSWindow(contentRect: surface.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = surface
+        defer { window.close() }
+        surface.layoutSubtreeIfNeeded()
+        for _ in 0..<9 where surface.editor == nil { surface.keyPressed(.tab) }
+        let editor = try #require(surface.editor)
+        editor.setSelectedRange(NSRange(location: 1, length: 2))
+        /// The press as the system gives it: offered to the window first, and then a key press.
+        func press(_ code: UInt16, _ letter: String, writes sign: String, _ held: NSEvent.ModifierFlags) throws {
+            let event = try #require(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: held, timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, characters: sign,
+                    charactersIgnoringModifiers: letter, isARepeat: false, keyCode: code))
+            if !window.performKeyEquivalent(with: event) { editor.keyDown(with: event) }
+        }
+        try press(38, "j", writes: "∆", .option)
+        #expect(editor.string == "a∆d" && ran == 0)
+        // Without ⌥ a key is the text's, whatever has it.
+        try press(22, "6", writes: "6", [])
+        #expect(editor.string == "a∆6d" && current.value == "edit")
+        try press(23, "%", writes: "ﬁ", [.option, .shift])
+        #expect(current.value == "export" && text.value == "a∆6d")
+    }
+
     // The line that is typed in reads as the painter draws it: "-5" does not turn into "5-" in a window that reads from
     // the right. A text with a letter takes the direction of its first one.
     @Test func aLineWithoutALetterIsTypedFromLeftToRight() throws {

@@ -203,10 +203,13 @@ import CoreGraphics
         settleFloats()
     }
 
+    /// What the id of a workspace's own command starts with: its name follows.
+    static let workspace = "view.workspace."
+
     /// True for the id of a command that a window with workspaces brings: the app's list does not hold it before the
     /// window is there.
     static func brings(_ id: String) -> Bool {
-        [next, layout, move].contains(id) || ["view.workspace.", "view.arrangement."].contains(where: id.hasPrefix)
+        [next, layout, move].contains(id) || [workspace, "view.arrangement."].contains(where: id.hasPrefix)
     }
 
     /// Why a command of workspaces is off in a window. The app has one list of commands for all its windows: they are off
@@ -225,7 +228,7 @@ import CoreGraphics
         let shows = several.map { space in
             let name = space.name
             return Command(
-                "view.workspace.\(name)", name: Words.workspace(name), keys: space.key.map { [$0] } ?? [],
+                Self.workspace + name, name: Words.workspace(name), keys: space.key.map { [$0] } ?? [],
                 on: current.map { $0 == name }, work: .window { $0.desk?.desk.ask(for: name) ?? false },
                 can: { $0.desk?.desk.offers(name) ?? false }, offHintIn: Self.offHint)
         }

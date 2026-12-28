@@ -471,6 +471,15 @@ extension Surface {
         if key == .escape, pressed?.cancelPress() == true { return true }
         // Left is "after" in a part whose inside is turned round (spec section 5).
         if let focused, focused.key(focused.isTurned ? key.turned : key) { return true }
+        // The key of a workspace with ⌥ held opens it from a text too, and writes no sign there. The text is taken as by a
+        // click elsewhere.
+        if let focused, focused.takesText, case .character = key.base, key.held.contains(.option),
+            commands?.isWorkspaces(key, on: self) == true
+        {
+            focused.takeTyped()
+            _ = commands?.press(key, on: self)
+            return true
+        }
         // A part that takes text keeps every key that writes: no other part has such a key while it does. A
         // text view that is typed in keeps its editing keys too (spec section 7).
         // The undo key of a field with no step of its own takes the window's step, as the menu's undo does,
