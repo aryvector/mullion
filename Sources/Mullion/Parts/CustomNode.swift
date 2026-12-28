@@ -116,6 +116,7 @@ enum Gesture: Equatable {
     }
 
     override func arrange(_ pass: LayoutPass) {
+        ringKept = nil
         guard !movers.isEmpty else { return }
         shows = frame.intersection(pass.view)
         holder.frame = shows.isNull ? .zero : shows
@@ -179,6 +180,7 @@ enum Gesture: Equatable {
     }
 
     private func followed(_ follow: Follow) {
+        ringKept = nil
         if let area = follow.area {
             if let surface { surface.redraw(within(area(frame.size, surface.look.theme)), of: self) }
             // The area says what is drawn, not what the part says of itself.
@@ -190,6 +192,7 @@ enum Gesture: Equatable {
     }
 
     private func moved(_ place: Int) {
+        ringKept = nil
         guard boxes.indices.contains(place) else { return }
         let (old, new) = (boxes[place], box(of: place))
         boxes[place] = new
@@ -221,13 +224,24 @@ enum Gesture: Equatable {
         return all(part.reader(in: frame.size, theme))
     }
 
-    /// The item the keyboard is on, if the part names one.
-    private func keyed(_ read: [ReaderItem]) -> ReaderItem? { read.dropFirst().first { $0.focused && $0.box != nil } }
+    /// The box of the item the keyboard is on, if the part names one: the first inside it, in reading order. A part may
+    /// have thousands of items, so none is copied to look at it.
+    private static func keyBox(in items: [ReaderItem]) -> CGRect? {
+        for place in items.indices {
+            if items[place].focused, let box = items[place].box { return box }
+            if let box = keyBox(in: items[place].items) { return box }
+        }
+        return nil
+    }
+
+    /// The box the ring goes round, for the size the part had. It is asked for with every layer that is drawn, and the
+    /// part's items once after a change: of what it follows, of its place, or by an input.
+    private var ringKept: (box: CGRect, size: CGSize)?
 
     override var items: [Item] {
         let whole = CGRect(origin: .zero, size: frame.size)
         let read = self.read
-        let onItem = surface?.focused === self && keyed(read) != nil
+        let onItem = surface?.focused === self && read.dropFirst().contains { $0.focused && $0.box != nil }
         return read.enumerated().map { place, read in
             // What reaches past the part, as a clip of a timeline zoomed in, is told by the part of it that shows.
             let box = (read.box ?? whole).intersection(whole)
@@ -241,7 +255,13 @@ enum Gesture: Equatable {
         }
     }
 
-    override var ringBox: CGRect { keyed(read)?.box ?? super.ringBox }
+    override var ringBox: CGRect {
+        if let ringKept, ringKept.size == frame.size { return ringKept.box }
+        guard let theme = surface?.look.theme else { return super.ringBox }
+        let box = Self.keyBox(in: part.reader(in: frame.size, theme).items) ?? super.ringBox
+        ringKept = (box, frame.size)
+        return box
+    }
 
     private func pointed(at point: CGPoint?) -> ReaderItem? {
         guard let point, let theme = surface?.look.theme else { return nil }
@@ -283,6 +303,7 @@ enum Gesture: Equatable {
     private func take(_ input: Input) -> Bool {
         // Input reaches a part only from its window.
         guard let theme = surface?.look.theme else { return false }
+        defer { ringKept = nil }
         return part.take(input, in: frame.size, theme)
     }
 

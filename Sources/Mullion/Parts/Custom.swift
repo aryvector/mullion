@@ -207,7 +207,8 @@ public enum Input {
 /// ```
 ///
 /// Cost: the whole list is made when a screen reader asks, at each move of the pointer over the part, and once for each
-/// frame in which the part changes under the pointer; once more where a tooltip is placed. Nothing is kept. 2,000
+/// frame in which the part changes under the pointer; once more where a tooltip is placed. While the part has the
+/// keyboard it is made once more after each change, to place the ring round the item that has it. Nothing is kept. 2,000
 /// items took 0.2 ms to make.
 @MainActor public struct ReaderItem {
     /// What kind of thing it is.

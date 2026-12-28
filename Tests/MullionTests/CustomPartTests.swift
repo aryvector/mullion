@@ -494,6 +494,53 @@ struct Strip: CustomPart {
         #expect(lengths.value == [4, 3, 6])
     }
 
+    // The ring is drawn with every layer: the part is asked for its items once after a change, and by no layer.
+    @Test func theLayersAreDrawnWithoutAskingThePartForItsItems() throws {
+        @MainActor final class Asked { var times = 0 }
+        struct Many: CustomPart {
+            let asked: Asked
+            let chosen = Value(1)
+            let tone = Value(0)
+            func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 1200, height: 900) }
+            func draw(_ painter: Painter, in size: CGSize) { painter.fill(CGRect(origin: .zero, size: size), .card) }
+            func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool { false }
+            func reader(in size: CGSize, _ theme: Theme) -> ReaderItem {
+                asked.times += 1
+                let items = (0..<2000).map { place in
+                    ReaderItem(
+                        .button, name: "clip", box: CGRect(x: place, y: 0, width: 40, height: 40),
+                        focused: place == chosen.value)
+                }
+                return ReaderItem(name: "many", items: items)
+            }
+            var follows: [Follow] {
+                [Follow(chosen), Follow(tone) { size, _ in CGRect(origin: .zero, size: size) }]
+            }
+        }
+        let part = Many(asked: Asked())
+        let surface = Surface(look: look, size: CGSize(width: 1200, height: 900))
+        surface.show(Column(gap: .space0) { part })
+        surface.keyPressed(.tab)
+        surface.drawNow()
+        func find(_ node: Node) -> CustomNode? { node as? CustomNode ?? node.children.lazy.compactMap(find).first }
+        let node = try #require(surface.root.flatMap(find))
+        #expect(surface.focused === node && surface.tileCount > 1)
+        // Every layer is drawn again, and nothing changed.
+        var (asked, draws) = (part.asked.times, surface.counts.draws)
+        surface.redraw(surface.bounds)
+        surface.drawNow()
+        #expect(surface.counts.draws == draws + surface.tileCount && part.asked.times == asked)
+        // The whole part is drawn again as something it follows changed: once for all its layers.
+        (asked, draws) = (part.asked.times, surface.counts.draws)
+        part.tone.value = 1
+        surface.drawNow()
+        #expect(surface.counts.draws > draws + 1 && part.asked.times == asked + 1)
+        // The ring goes with the item that has the keyboard.
+        part.chosen.value = 100
+        surface.drawNow()
+        #expect(node.ringBox == CGRect(x: 100, y: 0, width: 40, height: 40))
+    }
+
     // "What do you do with this key, click, drag, scroll or trackpad gesture? It handles the input or passes
     // it on." Points are counted from the part's own corner.
     @Test func aKeyAClickAndADragReachThePartAsInput() throws {

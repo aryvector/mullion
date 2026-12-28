@@ -39,6 +39,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: a button shows its key as "esc" or "return" where it is one of these two alone.
 - Changed: the parts of a panel's `actions` stand `space.4` apart. They stood `space.2` apart.
 - Changed: a folded panel with a note no longer says "folded", and outside `Workspaces` has no line under it.
+- Fixed: a custom part with the keyboard was asked for its items with every layer that was drawn. It is asked once after a change.
 - Fixed: the focus ring of a list that goes from wall to wall was cut off. It stands just inside the edge.
 - Fixed: the focus ring of a part at the edge of a scrolled area was cut off. It stands just inside the part's edge there.
 - Fixed: a `Message` that says nothing still took a gap in the column it is in.
