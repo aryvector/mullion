@@ -296,7 +296,7 @@ import AppKit
     func request(room: Double = .infinity, holdingSearch holds: Bool = true) -> Request {
         guard let root else { return Request() }
         let pass = LayoutPass(theme: look.theme, scale: scale, mirrored: mirrored, view: bounds)
-        pass.room = room
+        (pass.room, pass.onlyAsks) = (room, true)
         let request: Request
         if !isStale || wasOnlyAsked, let laidFor, !laidFor.turnsOnRoom || laidFor.room == room {
             // It is this width, or nothing is another size in another one.

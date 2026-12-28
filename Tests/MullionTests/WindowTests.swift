@@ -31,6 +31,39 @@ import Testing
         try #require(host.surface.root).children.map(\.frame).filter { !$0.isEmpty }
     }
 
+    // Editor's finding 193: a window asks what its content needs as wide as the screen, and at each width it could get. What
+    // the parts would want there is not what they have wanted: it leaves no empty room.
+    @Test func aQuestionOfTheWindowMakesNoAreaThatHugsLonger() throws {
+        func split(width: Double) throws -> (host: WindowHost, split: SplitNode) {
+            let host = self.host(
+                Window("w", width: width, height: 600, padded: false) {
+                    Split(.down) {
+                        Area("viewer", hugs: true) {
+                            Rule().width(.fill).shape(Value(CGSize(width: 2, height: 1)))
+                        }
+                        Area("scopes") {}
+                    }
+                })
+            func find(_ node: Node) -> SplitNode? { node as? SplitNode ?? node.children.lazy.compactMap(find).first }
+            return (host, try #require(host.surface.root.flatMap(find)))
+        }
+        // Opened narrow, never wide.
+        let narrow = try split(width: 400)
+        #expect(narrow.split.lengths.first == 200)
+        narrow.host.surface.layoutIsStale()
+        narrow.host.surface.drawNow()
+        #expect(narrow.split.lengths.first == 200)
+        // Made narrower.
+        let wide = try split(width: 500)
+        #expect(wide.split.lengths.first == 250)
+        wide.host.resize(to: CGSize(width: 440, height: 600))
+        wide.host.surface.drawNow()
+        #expect(wide.split.lengths.first == 220)
+        _ = wide.host.surface.request(room: 800)
+        wide.host.surface.drawNow()
+        #expect(wide.split.lengths.first == 220)
+    }
+
     // "A window with its title bar... The title bar is `size.bar` tall." "`status`: the status line at the
     // bottom." Section 5: padding around the content of a window is `space.6`, at each end of a bar `space.4`.
     @Test func aWindowHasATitleBarItsContentAsAColumnAndAStatusLine() throws {

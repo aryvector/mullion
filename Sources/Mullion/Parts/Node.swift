@@ -51,6 +51,8 @@ enum Pointer: Equatable {
     var drawnWhole = false
     /// False for a layout that only places: no part was measured, so nothing but a scroll moved anything.
     var measures = true
+    /// True where the window only asks what the parts need at a width: nothing of that is kept for the next layout.
+    var onlyAsks = false
     /// True inside a scrolled area whose content is drawn on its own strips: the window's grid needs no layer
     /// for what is drawn there.
     var lifted = false

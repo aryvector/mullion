@@ -119,7 +119,9 @@ enum Least: Equatable, Sendable {
     /// The smallest length it has open. A panel in it that is folded needs less.
     private(set) var leastOpen = 0.0
     /// The most its parts have wanted along the split since it stands there. 0 while it was never open.
-    private(set) var most = 0.0
+    var most: Double { max(kept, asked) }
+    /// The most they wanted when the split was laid out, and what they want at the width the window asks about now.
+    private var (kept, asked) = (0.0, 0.0)
 
     init(_ part: any Part, along axis: Axis) {
         self.part = part
@@ -149,12 +151,12 @@ enum Least: Equatable, Sendable {
     func unfold() { if isFolded { hold([part.build()]) } }
 
     /// What its parts wanted before counts no more.
-    func forgetMost() { most = 0 }
+    func forgetMost() { (kept, asked) = (0, 0) }
 
     /// What counts is what its parts wanted when they were measured last. A folded panel is asked when it is open again.
     func measureMostAnew() {
         mostIsOld = isFixed
-        if !isFixed { most = request.wanted[axis].rounded(.up) }
+        if !isFixed { kept = request.wanted[axis].rounded(.up) }
     }
 
     private var mostIsOld = false
@@ -181,8 +183,13 @@ enum Least: Equatable, Sendable {
         asked.least[axis] = max(asked.least[axis], area?.smallest?.points(in: pass.theme) ?? 0)
         asked.wanted[axis] = max(asked.wanted[axis], asked.least[axis])
         least = asked.least[axis]
-        most = max(mostIsOld ? 0 : most, asked.wanted[axis].rounded(.up))
-        mostIsOld = false
+        let wanted = asked.wanted[axis].rounded(.up)
+        if pass.onlyAsks {
+            self.asked = wanted
+        } else {
+            (kept, self.asked) = (max(mostIsOld ? 0 : kept, wanted), 0)
+            mostIsOld = false
+        }
         // What stands beside a panel that folds stays where it is.
         leastOpen = axis == .across ? max(least, content.keptWidth) : least
         return asked
