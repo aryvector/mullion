@@ -81,6 +81,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `App.lookIsChanged` tells the app whether the user chose another theme, text size or contrast, and puts the first look back.
 - Changed: the rows of a `ToolStrip` that runs down are as wide as the strip. With `.width(.fill)` the fill of the active tool
   ended where the longest name did.
+- New: `Hint(_:name:)` puts a bold word before the app's own line in the status line.
 - New: `Command(listed: false)` keeps a command out of the menu bar, command search and the shortcuts editor. It runs as ever.
 
 ## 0.6.0

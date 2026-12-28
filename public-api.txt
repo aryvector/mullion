@@ -146,7 +146,7 @@ Grid.init(columns:_:): @MainActor init(columns: Int, @Parts _ cells: () -> [any 
 Grid: @MainActor struct Grid
 Heading.init(_:level:prefix:): @MainActor init(_ text: String, level: Int = 1, prefix: Bool = true)
 Heading: @MainActor struct Heading
-Hint.init(_:): @MainActor init(_ own: Reading<String>? = nil)
+Hint.init(_:name:): @MainActor init(_ own: Reading<String>? = nil, name: Reading<String>? = nil)
 Hint: @MainActor struct Hint
 Hosted.init(_:view:lifts:wears:): @MainActor init(_ name: String, view: NSView, lifts: (@MainActor @Sendable (CGPoint) -> String?)? = nil, wears: (@MainActor @Sendable (Theme) -> Void)? = nil)
 Hosted: @MainActor struct Hosted

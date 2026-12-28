@@ -240,13 +240,16 @@ hint:
 }
 ```
 
-`Hint(_ own: Reading<String>? = nil)` shows the name of the control under the pointer or with the focus, in bold and in the
+`Hint(_ own: Reading<String>? = nil, name: Reading<String>? = nil)` shows the name of the control under the pointer or with the focus, in bold and in the
 theme's case. After it stands what the control will do, as you wrote it: its `.hint("…")` or its command's hint. While the
 command is off, a button, a toggle button or a tool shows the command's `offHint` instead, where it has one. While rows are
 dragged over an empty state that takes them, the hint says what letting go will do.
 
 With nothing to say, it shows your own line, `own`. A screen reader is told when that line changes, and the focus stays where
 it is. The hint is one line high, cuts what does not fit, and changes without motion.
+
+`name` is a bold word before your own line, such as "undid" before "delete 17:05". Set the word first and then the line: the
+two are announced together when the line changes, and a new word alone is not announced.
 
 ### Problems with the settings file
 

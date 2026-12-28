@@ -76,6 +76,26 @@ import Testing
         #expect(hint.frame.height == tall && hint.frame.maxX <= 400)
     }
 
+    // "undid delete 17:05": the app's own line begins as a control's does. Its words stay as they are written.
+    @Test func theAppsOwnLineCanBeginWithABoldWord() throws {
+        let (did, own) = (Value(""), Value("ready"))
+        let surface = show {
+            Button("add") {}.hint("puts the new task on the list")
+            Hint(own, name: did)
+        }
+        let hint = try find(HintNode.self, in: surface)
+        #expect(hint.shown == Told(name: "", key: nil, line: "ready"))
+        did.value = "undid"
+        own.value = "delete Intro"
+        #expect(hint.shown == Told(name: "undid", key: nil, line: "delete Intro") && hint.line == "delete Intro")
+        #expect(hint.items.map(\.name) == ["undid delete Intro"])
+        surface.pointerMoved(to: middle(try #require(surface.root?.children.first)))
+        #expect(hint.shown.name == "add" && hint.items.map(\.name) == ["add, puts the new task on the list"])
+        surface.pointerMoved(to: nil)
+        own.value = ""
+        #expect(hint.shown.name.isEmpty, "a name alone says nothing")
+    }
+
     // SPEC 14: "Status line messages … are announced to the screen reader without stealing focus."
     @Test func aNewLineOfTheAppIsAnnouncedAndTheFocusStays() throws {
         let own = Value("ready")

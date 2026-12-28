@@ -42,14 +42,23 @@ extension Part {
 /// whatever the pointer rests on, until the pointer moves or tab goes on. It is one line high and cuts what does
 /// not fit.
 ///
+/// The app's line can begin with a bold word of its own, as a control's does with its name. Set the word before the line:
+/// a new line is announced with it, and a new word alone is not.
+///
+/// ```swift
+/// Hint(line, name: did)   // did: "undid", line: "delete 17:05"
+/// ```
+///
 /// Cost: one node. It is drawn again when what it says changes, and at no other time.
 public struct Hint: BuiltIn {
     let own: Reading<String>?
+    let name: Reading<String>?
 
     /// A hint with the app's own line for the time no control has anything to say.
-    public init(_ own: Reading<String>? = nil) { self.own = own }
+    /// - Parameter name: what stands before that line in bold. Nothing where it is empty.
+    public init(_ own: Reading<String>? = nil, name: Reading<String>? = nil) { (self.own, self.name) = (own, name) }
 
-    func node() -> Node { HintNode(own) }
+    func node() -> Node { HintNode(own, name) }
 }
 
 @MainActor final class HintNode: Node {
@@ -57,18 +66,23 @@ public struct Hint: BuiltIn {
     override var mirrorsInside: Bool { true }
 
     private let own: Reading<String>?
+    private let ownName: Reading<String>?
     /// The texts as they were cut to their room: searched for once, not at every draw (spec section 15).
     private var cut = (name: FittedText(), line: FittedText())
-    private var ownWatch: Watch?
+    private var ownWatches: [Watch] = []
     private var hintWatch: Watch?
-    /// What it shows now. The app's own line has no name.
+    /// What it shows now. The app's own line has the name the app gave it, or none.
     private(set) var shown = Told(name: "", key: nil, line: "")
+    /// True while it shows the app's own line or the library's, and nothing of a control.
+    private var isOwn = true
 
-    init(_ own: Reading<String>?) {
-        self.own = own
+    init(_ own: Reading<String>?, _ ownName: Reading<String>? = nil) {
+        (self.own, self.ownName) = (own, ownName)
         super.init()
         shown.line = own?.value ?? ""
-        ownWatch = own?.watch { [weak self] in self?.ownChanged() }
+        ownWatches = [
+            own?.watch { [weak self] in self?.ownChanged() }, ownName?.watch { [weak self] in self?.settle() },
+        ].compactMap(\.self)
     }
 
     override func joined() {
@@ -81,18 +95,29 @@ public struct Hint: BuiltIn {
         return surface?.look.written(own.value) ?? own.value
     }
 
+    /// The app's own line with its name. Without a line there is no name either.
+    private var ownTold: Told {
+        let name = ownLine.isEmpty ? "" : ownName?.value ?? ""
+        return Told(name: surface?.look.written(name) ?? name, key: nil, line: ownLine)
+    }
+
+    /// The app's line as it is read: "undid delete 17:05".
+    private static func said(_ own: Told) -> String { own.name.isEmpty ? own.line : own.name + " " + own.line }
+
     // "Status line messages … are announced to the screen reader without stealing focus."
     private func ownChanged() {
-        if !ownLine.isEmpty { surface?.say(ownLine, now: false) }
+        if !ownLine.isEmpty { surface?.say(Self.said(ownTold), now: false) }
         surface?.ownLineIsNews = !ownLine.isEmpty
         settle()
     }
 
     private func settle() {
         // The app's own line comes first; the library's own, a problem of the settings file, where it is empty.
-        let rest = ownLine.isEmpty ? surface?.notice ?? "" : ownLine
-        let new = surface?.toldNow ?? Told(name: "", key: nil, line: rest)
-        guard new != shown else { return }
+        let rest = ownLine.isEmpty ? Told(name: "", key: nil, line: surface?.notice ?? "") : ownTold
+        let control = surface?.toldNow
+        let new = control ?? rest
+        guard new != shown || isOwn != (control == nil) else { return }
+        isOwn = control == nil
         if new.line == surface?.notice, !new.line.isEmpty, new.line != saidNotice {
             saidNotice = new.line
             surface?.say(new.line, now: false)
@@ -127,7 +152,9 @@ public struct Hint: BuiltIn {
     /// The line on what the control will do, as it is drawn: in the theme's case, as the name is (spec
     /// section 10). It is spoken as written. A line without a name is shown as it is: the app's own, or the
     /// whole of a text that was cut, which may be the user's.
-    var line: String { shown.name.isEmpty ? shown.line : surface?.look.shown(shown.line) ?? shown.line }
+    var line: String {
+        isOwn || shown.name.isEmpty ? shown.line : surface?.look.shown(shown.line) ?? shown.line
+    }
 
     // "Text that does not fit is cut … The full text is in the tooltip" (spec section 10).
     override func told(at point: CGPoint?) -> Told? {
@@ -144,7 +171,9 @@ public struct Hint: BuiltIn {
 
     override var items: [Item] {
         let said =
-            shown.name.isEmpty || shown.line.isEmpty ? shown.name + shown.line : Words.listed(shown.name, shown.line)
+            isOwn
+            ? Self.said(shown)
+            : shown.name.isEmpty || shown.line.isEmpty ? shown.name + shown.line : Words.listed(shown.name, shown.line)
         return said.isEmpty ? [] : [Item(.text, name: said, box: CGRect(origin: .zero, size: frame.size))]
     }
 }
