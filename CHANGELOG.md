@@ -117,6 +117,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   day or by night, change or reset the key of a command.
 - New: `Theme.width(of:)` measures a text before it is drawn, for a custom part that is as wide as its words.
 - Fixed: a panel whose area had folded for want of room opens when the layout menu or the app asks for it.
+- Fixed: an area with `hugs` keeps no empty room when its window is made narrower.
 - New: `App.lookIsChanged` tells the app whether the user chose another theme, text size or contrast, and puts the first look back.
 - Changed: the rows of a `ToolStrip` that runs down are as wide as the strip. With `.width(.fill)` the fill of the active tool
   ended where the longest name did.

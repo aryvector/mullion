@@ -129,7 +129,7 @@ holds its parts as a column.
 | `share` | The area's part of the room at the start, beside the shares of the others. With `folds` and a share of 0 it starts folded. |
 | `smallest` | The length it is never under, along the split: in points, or a size token, as `smallest: .sizeControl`, which follows the theme and the text size. |
 | `folds` | True lets the area fold away when the user drags the line past half of `smallest`, or when the window has no room for it. |
-| `hugs` | True makes the area no longer than its parts want along the split. The others share the rest. It grows with its parts and does not shrink again. Once the user moves a line of the split it has the length they gave it. |
+| `hugs` | True makes the area no longer than its parts want along the split. The others share the rest. It grows with its parts and does not shrink again until the split has another width, as in a window of another size. Once the user moves a line of the split it has the length they gave it. |
 
 The line is `line.thin` in `color.line` to look at and `size.target` wide to grab, except beside a panel's title bar. The user drags it, or tabs to it and moves
 it by a step with the arrow keys and to its limits with home and end. A double-click gives the starting shares back.

@@ -441,6 +441,43 @@ import Testing
         #expect(told.first == [] && told.last == [1])
     }
 
+    // Editor's finding 184: what the parts wanted in a wider window leaves no empty room in a narrower one. A split the
+    // user moved keeps the lengths they gave it.
+    @Test func anAreaThatHugsIsMeasuredAnewAtAnotherWidth() throws {
+        let extra = Value(0.0)
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 601))
+        surface.adopt(
+            Split(.down) {
+                Area("viewer", hugs: true) {
+                    Column(gap: .space0) {
+                        Rule().width(.fill).shape(Value(CGSize(width: 2, height: 1)))
+                        Switcher(extra) { box(10, $0) }
+                    }.width(.fill)
+                }
+                Area("scopes") {}
+            }.build())
+        let split = try #require(surface.root as? SplitNode)
+        func lengths(width: Double) -> [Double] {
+            surface.setFrameSize(CGSize(width: width, height: 601))
+            surface.layoutSubtreeIfNeeded()
+            return split.lengths
+        }
+        #expect(lengths(width: 400) == [200, 400])
+        #expect(lengths(width: 300) == [150, 450])
+        #expect(lengths(width: 500) == [250, 350])
+        // At one width it grows with its parts, and what they do makes it no shorter.
+        extra.value = 30
+        #expect(lengths(width: 500) == [280, 320])
+        extra.value = 0
+        #expect(lengths(width: 500) == [280, 320])
+        #expect(lengths(width: 300) == [150, 450])
+        drag(surface, try #require(split.lines.first), to: 200.5)
+        #expect(split.lengths == [200, 400])
+        surface.setFrameSize(CGSize(width: 260, height: 601))
+        surface.layoutSubtreeIfNeeded()
+        #expect(split.lengths == [200, 400])
+    }
+
     // Where every area hugs, somebody has to take the room; and an area of the split that nobody touched stays as long as
     // it is when another line is moved.
     @Test func areasThatHugShareTheRoomWhereNoOtherTakesIt() throws {

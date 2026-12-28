@@ -45,7 +45,7 @@ public struct Split: BuiltIn {
 /// share of 0 it starts folded.
 ///
 /// With `hugs`, it is no longer than its parts want to be along the split, and the areas beside it share the rest. It
-/// follows its parts as they grow, and does not shrink again. Once the user moves a line of the split it has the length
+/// follows its parts as they grow, and does not shrink again until the split has another width. Once the user moves a line of the split it has the length
 /// they gave it; a double-click brings the rule back.
 ///
 /// Cost: one node and its parts. Folded, none.
@@ -151,6 +151,14 @@ enum Least: Equatable, Sendable {
     /// What its parts wanted before counts no more.
     func forgetMost() { most = 0 }
 
+    /// What counts is what its parts wanted when they were measured last. A folded panel is asked when it is open again.
+    func measureMostAnew() {
+        mostIsOld = isFixed
+        if !isFixed { most = request.wanted[axis].rounded(.up) }
+    }
+
+    private var mostIsOld = false
+
     override var clips: Bool { true }
 
     override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .fill) }
@@ -173,7 +181,8 @@ enum Least: Equatable, Sendable {
         asked.least[axis] = max(asked.least[axis], area?.smallest?.points(in: pass.theme) ?? 0)
         asked.wanted[axis] = max(asked.wanted[axis], asked.least[axis])
         least = asked.least[axis]
-        most = max(most, asked.wanted[axis].rounded(.up))
+        most = max(mostIsOld ? 0 : most, asked.wanted[axis].rounded(.up))
+        mostIsOld = false
         // What stands beside a panel that folds stays where it is.
         leastOpen = axis == .across ? max(least, content.keptWidth) : least
         return asked
@@ -195,6 +204,8 @@ enum Least: Equatable, Sendable {
     private var weights: [Double]
     /// The width each area was measured for, side by side.
     private var offered: [Int: Double] = [:]
+    /// The width it was laid out in last.
+    private var width: Double?
     /// The areas that folded because the split had no room for them. They come back when it has.
     private var squeezed: Set<Int> = []
     /// The areas that have their smallest length, for want of the room their shares would give them.
@@ -310,6 +321,9 @@ enum Least: Equatable, Sendable {
         let reach = max(pass.theme[.sizeTarget] - thin, 0) / 2
         let room = max(frame.size[axis] - thin * Double(lines.count), 0)
         squeeze(into: room, pass)
+        // What the parts wanted in a wider window, as a picture that keeps its shape does, says nothing in this one.
+        if frame.width != width { for holder in holders { holder.measureMostAnew() } }
+        width = frame.width
         lengths = shared(room)
         // Another width than it was offered: one beside it folded for want of room.
         if axis == .across { wrapAnew(to: lengths, pass) }
