@@ -173,6 +173,7 @@ public struct Scroll: BuiltIn {
             surface?.redraw(frame)
         }
         let whole = !moves && (scrolled || placedIn != frame)
+        let stood = placedIn
         (placedAt, placedIn) = (offset, frame)
         // The strips are there before the content is placed: what is drawn on them needs no layer of the grid.
         // Content that fits has nothing to move: a layer of its own would hold its pixels a second time, and a
@@ -183,6 +184,8 @@ public struct Scroll: BuiltIn {
         if let surface, inline != (strips == nil) {
             strips = inline ? nil : Strips(self, on: surface)
             surface.redrawGrid(frame)
+            // Its parts ask their strips alone from now on: what the grid holds of them where the area stood is its own.
+            if stood != frame { surface.redrawGrid(stood) }
         }
         let (outerLifted, lifted) = (pass.lifted, pass.lifted || isLifted)
         (pass.drawnWhole, pass.lifted) = (outer || scrolled, lifted)

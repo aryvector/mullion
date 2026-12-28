@@ -187,6 +187,28 @@ import Testing
         }
     }
 
+    // Found in the editor: content that fitted lies on the window's own layers. Where its area gets smaller it begins to
+    // scroll, on layers of its own, and what it had drawn below its new end stayed there.
+    @Test func contentThatBeginsToScrollLeavesNothingWhereItEnded() throws {
+        let below = Value("nothing")
+        let surface = try show(
+            Column(gap: .space0) {
+                Scroll(.down) { bars(6) }.height(.fill)
+                Switcher(below) { name in
+                    if name == "nothing" { Column {} } else { Column { Text("a line") }.height(.fixed(120)) }
+                }
+            })
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let scroll = try #require(surface.root.map(all)?.lazy.compactMap { $0 as? ScrollNode }.first)
+        #expect(!scroll.isLifted)
+        for name in ["a line", "nothing", "a line"] {
+            below.value = name
+            surface.layoutSubtreeIfNeeded()
+            #expect(scroll.isLifted == (name == "a line"))
+            try same(surface, name)
+        }
+    }
+
     // The layer is drawn anew within its own edges then, and what is really left in it is told all the same: a thing beside
     // the line, and the line itself where it moved by a point.
     @Test(arguments: ["a thing beside the line", "the line"]) func whatIsLeftBesideALongSlantedLineIsFound(
