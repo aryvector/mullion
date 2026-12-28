@@ -255,6 +255,7 @@ window frame ("Title bar", below). What a user must know:
 - **Use it for** an action. For on and off use a toggle button, a tick box or a switch.
 - **Properties:** a name and a block; or a command id, which gives the name, key, hint and on/off state;
   `style`: `.plain`, `.main`, `.bare` (no outline, for a title bar or a tool strip); `icon`; `key`.
+- **As a line of a list,** bare and as wide as it is given, it shows its key at its end, as a menu does.
 - **In a narrow row** a button keeps its width, unless it is given a shorter word with `short`: it then leaves out its key
   first, and shows the word when that is not enough. Its name and its key are still spoken, and stand in the tooltip.
 - **States:** rest, pointer over, pressed, focus, off, running (see main button).
@@ -349,7 +350,7 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Switch</b></summary>
 
 - **Use it for** turning a feature on or off, effective at once: word wrap, snap to grid.
-- **Properties:** a name; `on` *value*.
+- **Properties:** a name; `on` *value*; or the id of a command that toggles, whose key and hint are in the tooltip.
 - **Look:** a track with a square knob at the start (off) or the end (on), and the word "off" or "on" after the
   name. The word is part of the control, so the state never rests on colour or position alone.
 - **Keys:** space flips it. **Pointer:** click or drag the knob.
@@ -400,7 +401,8 @@ window frame ("Title bar", below). What a user must know:
 
 - **Use it for** one line of text.
 - **Properties:** `label`; `text` *value*; `placeholder`; `check`: a block that returns a problem or nothing;
-  `commit`: on every key, or on return and on leaving the field; `align`: where in the box the text stands.
+  `commit`: on every key, or on return and on leaving the field; `align`: where in the box the text stands; `spoken`: the name a screen reader says
+  where the label is short, as for a number field.
 - **States:** empty (placeholder in `color.muted`), filled, focus (ring and cursor), problem (outline in `color.bad`
   and a message under the field with a mark), off.
 - **A problem never blocks typing.** The message says what is wrong and how to fix it. It appears when the user

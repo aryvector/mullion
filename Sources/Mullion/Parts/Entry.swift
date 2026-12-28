@@ -14,6 +14,11 @@ import CoreGraphics
     private let placeholderGiven: String
     private let mixed: Reading<Bool>?
     private var label = (written: "", shown: "")
+    /// What a screen reader says in place of the label, where that is another name.
+    var spokenGiven: String? { nil }
+    private var spoken: String {
+        spokenGiven.map { surface?.look.written($0) ?? $0 } ?? label.written
+    }
     private var placeholder = ""
     /// The box of the field, counted from the node's corner.
     private(set) var box = CGRect.zero
@@ -114,7 +119,8 @@ import CoreGraphics
     /// the surface's fields, on the line where its text stands at rest, holding its text all selected.
     func startTyping(on surface: Surface) {
         let text = kept ?? untyped
-        surface.edit(text, for: self, named: surface.look.written(labelGiven), search: isSearch) { [weak self] in
+        surface.edit(text, for: self, named: surface.look.written(spokenGiven ?? labelGiven), search: isSearch) {
+            [weak self] in
             self?.typed($0)
         }
         surface.placeEditor(in: textLine.offsetBy(dx: frame.minX, dy: frame.minY))
@@ -487,7 +493,7 @@ import CoreGraphics
     override func told(at point: CGPoint?) -> Told? {
         if var told = super.told(at: point) {
             // Its own name, also while the text view speaks for it and is no item of its.
-            told.name = label.written
+            told.name = spoken
             return told
         }
         guard let look = surface?.look else { return nil }
@@ -562,7 +568,7 @@ import CoreGraphics
         if editor == nil {
             items.append(
                 item(
-                    hasLines ? .textArea : (isSearch ? .searchField : .textField), name: label.written,
+                    hasLines ? .textArea : (isSearch ? .searchField : .textField), name: spoken,
                     value: restingValue))
         }
         if let end = shownEnd {

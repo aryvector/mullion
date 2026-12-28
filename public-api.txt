@@ -264,6 +264,7 @@ Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escapin
 Mover: @MainActor struct Mover
 NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:reads:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil, reads: (@MainActor @Sendable (String) -> Double?)? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+NumberField.spoken(_:): @MainActor func spoken(_ name: String) -> NumberField
 NumberField.unlabelled(): @MainActor func unlabelled() -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
@@ -364,6 +365,7 @@ Split: @MainActor struct Split
 Stack.init(_:): @MainActor init(@Parts _ parts: () -> [any Part])
 Stack: @MainActor struct Stack
 Switch.init(_:on:mixed:when:): @MainActor init(_ name: String, on: Value<Bool>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+Switch.init(command:): @MainActor init(command id: String)
 Switch: @MainActor struct Switch
 Switcher.init(_:_:): @MainActor init(_ value: Reading<T>, @Parts _ parts: @escaping @MainActor @Sendable (T) -> [any Part])
 Switcher: @MainActor struct Switcher<T> where T : Equatable
@@ -405,6 +407,7 @@ TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
 TextField.init(_:text:placeholder:align:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+TextField.spoken(_:): @MainActor func spoken(_ name: String) -> TextField
 TextField.unlabelled(): @MainActor func unlabelled() -> any Part
 TextField: @MainActor struct TextField
 Theme.color(named:): func color(named name: String) -> Color?

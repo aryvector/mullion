@@ -149,6 +149,24 @@ import Testing
         #expect(select.frame.width == alone.frame.width)
     }
 
+    // A short label under the name of its group, and the whole name for who does not see the group: at rest, while it is
+    // typed in, and in the tooltip.
+    @Test func aFieldIsSpokenUnderAnotherNameThanItsLabel() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 200))
+        let root = Column {
+            TextField("To blue", text: Value("3")).spoken("Middles, to blue")
+            NumberField("To red", number: Value(4.0)).spoken("Middles, to red").hint("warmer").width(.fixed(200))
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let (text, number) = (root.children[0], root.children[1].control)
+        #expect(text.items.first?.name == "Middles, to blue" && number.items.first?.name == "Middles, to red")
+        #expect(number.told(at: nil)?.name == "Middles, to red")
+        surface.focus(text)
+        #expect(surface.editor?.accessibilityLabel() == "Middles, to blue")
+    }
+
     // SPEC 5, "Form": "the names stand in one column, as wide as the widest of them, and the fields start one under the
     // other."
     @Test(arguments: [false, true]) func theNamesOfAFormLineUp(mirrored: Bool) throws {

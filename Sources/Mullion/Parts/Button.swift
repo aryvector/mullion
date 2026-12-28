@@ -496,7 +496,12 @@ public struct Button: BuiltIn {
             painter.stroke(Icon.Name.foldArrow.strokes, grid: IconShapes.grid, in: place, ink)
         }
         guard let key, let look = surface?.look else { return }
-        x += painter.width(of: shown, bold: isBold) + theme[.space4]
+        // One without an outline that is given its width is a line of a list: its key stands at the end, as in a menu.
+        let atEnd = button.style == .bare && held.width.fills
+        x =
+            atEnd
+            ? box.maxX - theme[.space6] - painter.width(of: key.onButton(look), size: .textSmall)
+            : x + painter.width(of: shown, bold: isBold) + theme[.space4]
         painter.text(
             key.onButton(look), at: CGPoint(x: x, y: middle - painter.lineHeight(.textSmall) / 2), size: .textSmall,
             isOff ? .off : (onFill ? .onSolid : .muted))

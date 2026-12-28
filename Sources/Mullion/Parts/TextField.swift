@@ -32,6 +32,7 @@ public struct TextField: BuiltIn {
     let label: String
     /// False where `labelled()` draws the label beside the field.
     var showsLabel = true
+    private(set) var spokenName: String?
     let text: Value<String>
     let placeholder: String
     let align: Align
@@ -63,6 +64,19 @@ public struct TextField: BuiltIn {
         self.check = check
     }
 
+    /// The field with another name for a screen reader, where the drawn label is short because of what stands around it.
+    ///
+    /// ```swift
+    /// TextField("To blue", text: blue).spoken("Middles, to blue")
+    /// ```
+    ///
+    /// Cost: a few bytes.
+    public func spoken(_ name: String) -> TextField {
+        var new = self
+        new.spokenName = name
+        return new
+    }
+
     func node() -> Node { TextFieldNode(self) }
 }
 
@@ -71,6 +85,7 @@ public struct TextField: BuiltIn {
 
     private let field: TextField
     override var showsLabel: Bool { field.showsLabel }
+    override var spokenGiven: String? { field.spokenName }
     override var align: Align { field.align }
 
     init(_ field: TextField) {

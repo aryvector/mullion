@@ -17,6 +17,7 @@ public struct NumberField: BuiltIn {
     let label: String
     /// False where `labelled()` draws the label beside the field.
     var showsLabel = true
+    private(set) var spokenName: String?
     let number: Value<Double>
     let unit: String
     let unitSpoken: String
@@ -69,6 +70,19 @@ public struct NumberField: BuiltIn {
         self.reads = reads
     }
 
+    /// The field with another name for a screen reader, where the drawn label is short because of what stands around it.
+    ///
+    /// ```swift
+    /// NumberField("X", number: x).spoken("Place, from the left")
+    /// ```
+    ///
+    /// Cost: a few bytes.
+    public func spoken(_ name: String) -> NumberField {
+        var new = self
+        new.spokenName = name
+        return new
+    }
+
     func node() -> Node { NumberFieldNode(self) }
 }
 
@@ -78,6 +92,7 @@ public struct NumberField: BuiltIn {
 
     private let field: NumberField
     override var showsLabel: Bool { field.showsLabel }
+    override var spokenGiven: String? { field.spokenName }
     override var align: Align { field.align }
     /// A press that may become a drag: the number and the place it started from, whether it moved, and what it
     /// changed, which escape puts back.

@@ -24,6 +24,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   has its name already.
 - New: `Button.short(_:)`: in a row with too little room the button leaves out its key, and then shows a shorter word.
 - New: `Button(command:running:stop:)`: a command's button that becomes "stop" while the command's work runs.
+- New: `Switch(command:)`: a switch with the name, the state, the key and the hint of a command that toggles.
+- New: `spoken(_:)` on `TextField` and `NumberField`: a screen reader hears this name in place of a short label.
+- Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
 - Changed: a press on a button or a toggle button leaves the keyboard where it was in the same panel. What was typed there is
   taken first. In another panel, and on a button that opens a menu or can be stopped, the press takes the keyboard as before.
 - Fixed: a `hint` written after `labelled()` reaches the control: the status line shows it for the keyboard, and a screen reader

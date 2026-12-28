@@ -132,6 +132,52 @@ import os
         #expect(calls == ["stop"] && !running.value && !button.isOff)
     }
 
+    // As wide as its panel and without an outline, a button is a line of a list: its key stands at the end, as in a menu.
+    @Test func theKeyOfAWideBareButtonStandsAtItsEnd() throws {
+        let none = { @MainActor @Sendable in [Command]() }
+        func ends(_ style: Button.Style) throws -> Double {
+            let surface = show(none) { Button("Cut", style: style, key: .command("x")) {}.width(.fill) }
+            let box = nodes(ButtonNode.self, in: surface)[0].frame
+            let image = try #require(surface.picture())
+            let picture = try #require(Picture(image))
+            let ground = picture.pixel(Int(box.minX * 2) + 4, Int(box.midY * 2))
+            let columns = (Int(box.minX * 2) + 4)..<(Int(box.maxX * 2) - 4)
+            let rows = (Int(box.minY * 2) + 8)..<(Int(box.maxY * 2) - 8)
+            let last = try #require(columns.last { x in rows.contains { picture.pixel(x, $0) != ground } })
+            return box.maxX - Double(last) / 2
+        }
+        #expect(abs(try ends(.bare) - look.theme[.space6]) < 3)
+        #expect(try ends(.plain) > 200)
+    }
+
+    // A switch of a command that toggles: the command's name and state, and its key and hint in the tooltip.
+    @Test func aSwitchIsMadeFromACommand() throws {
+        let (closes, can) = (Value(false), Value(true))
+        let commands = { @MainActor @Sendable in
+            [
+                Command(
+                    "gaps", name: "Close Gaps", key: .command("g"), hint: "clips move up", when: can, on: closes
+                ) { closes.value.toggle() }
+            ]
+        }
+        let surface = show(commands) {
+            Switch(command: "gaps")
+            Switch(command: "nobody")
+        }
+        let (part, none) = (nodes(SwitchNode.self, in: surface)[0], nodes(SwitchNode.self, in: surface)[1])
+        func isOn() -> Bool? {
+            guard case .toggle(let on) = part.items.first?.role else { return nil }
+            return on
+        }
+        #expect(part.items.map(\.name) == ["Close Gaps"] && isOn() == false)
+        #expect(part.told(at: nil) == Told(name: "Close Gaps", key: .command("g"), line: "clips move up"))
+        part.act()
+        #expect(closes.value && isOn() == true)
+        #expect(surface.keyPressed(.command("g")) && isOn() == false)
+        can.value = false
+        #expect(part.isOff && none.isOff)
+    }
+
     @Test func theNameOfAButtonFollowsAValue() throws {
         let count = Value(1)
         let none = { @MainActor @Sendable in [Command]() }

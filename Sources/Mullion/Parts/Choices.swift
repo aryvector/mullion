@@ -96,26 +96,55 @@ public struct TickBox: BuiltIn {
 /// Cost: one node; a flip draws it again and nothing else.
 public struct Switch: BuiltIn {
     let name: String
-    let on: Value<Bool>
+    let on: Reading<Bool>
+    /// Turns it to a side, for all the things it sets where they differ.
+    let turn: @MainActor (_ on: Bool, _ forAll: Bool) -> Void
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
+    /// The id of the command it is made from.
+    let command: String?
 
     /// A switch that reads and writes `on`.
     /// - Parameters:
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first flip turns all on.
     ///   - enabled: while it reads false the switch is off.
     public init(_ name: String, on: Value<Bool>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil) {
+        self.init(name, on: on, turn: { on.set($0, forAll: $1) }, mixed: mixed, when: enabled, command: nil)
+    }
+
+    /// A switch made from a command that toggles (spec section 7): the command gives its name, whether it is on, whether
+    /// it can be flipped and what a flip does. Its key and its hint stand in the tooltip.
+    ///
+    /// ```swift
+    /// Switch(command: "timeline.closeGaps")
+    /// ```
+    ///
+    /// Cost: as a switch; it watches the app's commands.
+    public init(command id: String) {
+        self.init(id, on: Reading(false), turn: { _, _ in }, mixed: nil, when: nil, command: id)
+    }
+
+    init(
+        _ name: String, on: Reading<Bool>, turn: @escaping @MainActor (Bool, Bool) -> Void, mixed: Reading<Bool>?,
+        when enabled: Reading<Bool>?, command: String?
+    ) {
         self.name = name
         self.on = on
+        self.turn = turn
         self.mixed = mixed
         self.enabled = enabled
+        self.command = command
     }
 
     func node() -> Node { SwitchNode(self) }
 }
 
 @MainActor final class SwitchNode: ControlNode {
-    private let part: Switch
+    private var part: Switch
+    private var bound: Watch?
+    private var onWatch: Watch?
+    /// The key of its command, read in the tooltip.
+    private var key: Key?
     private var written = ""
     private var shown = ""
     /// The words after the name as they are shown, and the case they were shown in: the strings table is
@@ -129,8 +158,40 @@ public struct Switch: BuiltIn {
     init(_ part: Switch) {
         self.part = part
         super.init(when: part.enabled)
-        follow(part.on)
+        onWatch = part.on.watch { [weak self] in self?.valueChanged() }
         if let mixed = part.mixed { follow(mixed) }
+    }
+
+    override func joined() {
+        guard part.command != nil, let book = surface?.commands else { return }
+        bound = book.watch { [weak self] in self?.bind() }
+        bind()
+    }
+
+    /// Takes the name, the "on" and the "can run" of its command, as they are now.
+    private func bind() {
+        guard let id = part.command, let surface, let book = surface.commands else { return }
+        if let found = book.find(id) {
+            part = Switch(
+                found.name, on: found.on ?? Reading(false),
+                turn: { [weak surface] _, _ in surface?.commands?.run(id, on: surface) }, mixed: nil, when: nil,
+                command: id)
+            onWatch = part.on.watch { [weak self] in self?.valueChanged() }
+            key = book.keys(of: id).first
+            (hintLine, offHintLine) = (found.hint, found.offHint)
+            obey(found.enabled)
+        } else {
+            obey(Reading(false))
+        }
+        resized()
+        changed()
+    }
+
+    // It draws no key after its name: a switch with one still says it.
+    override func told(at point: CGPoint?) -> Told? {
+        var told = super.told(at: point) ?? key.map { _ in Told(name: written, key: nil, line: "") }
+        told?.key = key
+        return told
     }
 
     private var isMixed: Bool { part.mixed?.value == true }
@@ -138,7 +199,7 @@ public struct Switch: BuiltIn {
     /// The word after the name, as written.
     var word: String { isMixed ? Words.mixed : (part.on.value ? Words.on : Words.off) }
 
-    override func act() { part.on.set(isMixed || !part.on.value, forAll: isMixed) }
+    override func act() { part.turn(isMixed || !part.on.value, isMixed) }
 
     /// A press that may become a drag of the knob: where it went down, and how far the knob went since. Nil
     /// until the pointer moved more than a shaking hand moves it.
@@ -195,7 +256,7 @@ public struct Switch: BuiltIn {
         drag = nil
         // A drag is not a click: the side the knob is on is taken, and nothing is told when it is the same.
         super.pointerUp(at: point, inside: inside && side == nil)
-        if let side, isMixed || side != part.on.value { part.on.set(side, forAll: isMixed) }
+        if let side, isMixed || side != part.on.value { part.turn(side, isMixed) }
         changed()
     }
 
