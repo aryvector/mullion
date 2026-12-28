@@ -37,6 +37,7 @@ public struct TextField: BuiltIn {
     var showsLabel = true
     private(set) var spokenName: String?
     private(set) var reset: (@MainActor () -> Void)?
+    private(set) var short: (@MainActor (String) -> String)?
     let text: Value<String>
     let placeholder: String
     let align: Align
@@ -102,6 +103,21 @@ public struct TextField: BuiltIn {
         return new
     }
 
+    /// The field with a shorter text while it is not typed in, for a value in words that is exact: "28.7 px" for "28.667 px".
+    /// The block is given the text and answers what is drawn. All else goes by the whole text: it stands in the field as soon as
+    /// the keyboard is there, `check` and `onStep` are asked with it, and the tooltip and a screen reader say it.
+    ///
+    /// ```swift
+    /// TextField("Width", text: width, commit: .whenDone).resting { rounded($0) }
+    /// ```
+    ///
+    /// Cost: a few bytes. The block runs each time the field is drawn.
+    public func resting(_ short: @escaping @MainActor (_ text: String) -> String) -> TextField {
+        var new = self
+        new.short = short
+        return new
+    }
+
     func node() -> Node { TextFieldNode(self) }
 }
 
@@ -121,6 +137,7 @@ public struct TextField: BuiltIn {
     }
 
     override func valueText() -> String { field.text.value }
+    override var shortText: String { field.short?(valueText()) ?? valueText() }
 
     override func take(_ typed: String, done: Bool) {
         // Things that differ are set when the typing is done: until then escape can leave each its own text.

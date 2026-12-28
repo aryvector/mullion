@@ -382,6 +382,10 @@ The label stands over a box as wide as the room it is given. The placeholder sho
 TextField("Width", text: width, commit: .whenDone, onStep: { typed, steps in Length(typed)?.moved(by: steps).written })
 ```
 
+- `.resting { Length($0)?.rounded ?? $0 }`: a shorter text for the field while it is not typed in, such as "28.7 px" for
+  "28.667 px". With the keyboard the whole text is there. `check` and `onStep` get the whole text, and the tooltip and a screen
+  reader say it.
+
 Tab into the field selects its whole text, so typing replaces it. A click puts the cursor where the pointer is. ⌘A selects all.
 
 Return takes the text, selects it all and presses the window's main button. Escape puts back the text the field had when it

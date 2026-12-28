@@ -225,6 +225,49 @@ import Testing
         #expect(surface.keyPressed(.escape) && text.value == "51%")
     }
 
+    // CONTROLS, "Text field": a value in words may show shorter while it is not typed in. Nothing else reads the short text.
+    @Test func aValueInWordsShowsShorterAtRest() throws {
+        let (text, isMixed) = (Value("28.667 px"), Value(false))
+        var (stepped, checked): ([String], [String]) = ([], [])
+        let (surface, nodes) = show {
+            TextField(
+                "Width", text: text, placeholder: "none", commit: .whenDone, mixed: isMixed,
+                check: {
+                    checked.append($0)
+                    return nil
+                },
+                onStep: { typed, _ in
+                    stepped.append(typed)
+                    return "29.667 px"
+                }
+            ).resting { $0 == "28.667 px" ? "28.7 px" : $0 == "0 px" ? "" : $0 }
+        }
+        let field = try #require(nodes.first as? EntryNode)
+        let middle = CGPoint(x: field.box.midX, y: field.box.midY)
+        #expect(field.resting.text == "28.7 px")
+        // The whole text is spoken, and stands in the tooltip.
+        #expect(field.items.first?.value == "28.667 px" && field.told(at: middle)?.line == "28.667 px")
+        var written = 0
+        let watch = text.watch { written += 1 }
+        surface.focus(field)
+        #expect(surface.editor?.string == "28.667 px")
+        surface.focus(nil)
+        #expect(text.value == "28.667 px" && written == 0 && field.resting.text == "28.7 px")
+        surface.focus(field)
+        #expect(surface.keyPressed(.up) && text.value == "29.667 px" && stepped == ["28.667 px"])
+        surface.focus(nil)
+        #expect(field.resting.text == "29.667 px" && field.told(at: middle) == nil)
+        #expect(!checked.contains("28.7 px"))
+        // An answer with nothing in it would show an empty field: the value shows.
+        text.value = "0 px"
+        #expect(field.resting.text == "0 px")
+        text.value = ""
+        #expect(field.resting.text == "none")
+        (text.value, isMixed.value) = ("28.667 px", true)
+        #expect(field.resting.text == "mixed" && field.items.first?.value == "mixed")
+        withExtendedLifetime(watch) {}
+    }
+
     // `leavesOnReturn`: return gives the keyboard back to the part that had it before the fields, whichever of them was
     // gone through. A text that is not taken keeps it. The main button is not pressed.
     @Test func returnGivesTheKeyboardBackToThePartThatHadIt() throws {

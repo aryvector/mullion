@@ -154,6 +154,9 @@ import CoreGraphics
     /// Draws a text area's lines, and the placeholder in the box `placeholder` is given while it has no text.
     func drawLines(_ painter: Painter, placeholder: (CGRect) -> Void) {}
 
+    /// The value's text as it is drawn while the field is not typed in: what the app shortens it to. Nothing else reads it.
+    var shortText: String { valueText() }
+
     /// What a screen reader is told the field holds while it is not typed in.
     var restingValue: String { kept.map { said(typed: $0) ?? $0 } ?? (isMixed ? Words.mixed : valueText()) }
 
@@ -425,8 +428,9 @@ import CoreGraphics
         let look = surface?.look
         if let kept { return (kept, isOff ? .off : .ink) }
         if isMixed { return (look?.shown(Words.mixed) ?? Words.mixed, isOff ? .off : .muted) }
-        let text = valueText()
-        return text.isEmpty ? (placeholder, isOff ? .off : .muted) : (text, isOff ? .off : .ink)
+        if valueText().isEmpty { return (placeholder, isOff ? .off : .muted) }
+        let short = shortText
+        return (short.isEmpty ? valueText() : short, isOff ? .off : .ink)
     }
 
     override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .hug) }
@@ -537,7 +541,8 @@ import CoreGraphics
                 look.fonts.width(
                     of: $0, family: theme[.fontMono], size: theme[.textBody], bold: false, kept: false)
             }
-            return shown == own.text ? nil : own.text
+            let whole = own.isPlaceholder || kept != nil || isMixed ? own.text : valueText()
+            return shown == whole ? nil : whole
         }
         let isLabelCut = showsLabel && width(label.shown, theme, size: .textSmall) > frame.width
         let cutLabel = isLabelCut ? label.shown : nil

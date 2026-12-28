@@ -415,7 +415,8 @@ window frame ("Title bar", below). What a user must know:
   then presses the window's main button if there is one. Escape puts back the text the field had when it got focus.
 - **Pointer:** click to place the cursor, double-click for a word, triple-click for all.
 - **A value in words** (`onStep`), such as `50% - 12px`: up and down step it as in a number field, and the click that brings
-  the keyboard selects all of it. The app answers the text after the steps.
+  the keyboard selects all of it. The app answers the text after the steps. At rest it may show a shorter text (`resting`), as
+  `28.7 px` for `28.667 px`: the whole one is in the field with the keyboard, in the tooltip and spoken.
 - **Spoken:** "title, text field, the spring path". A problem is read out when it appears.
 - **Cost:** delay from key press to the letter on screen; memory per field.
 - **As built.** The placeholder is drawn in the italic of `font.mono` as well as in
