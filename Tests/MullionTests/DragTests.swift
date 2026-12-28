@@ -276,6 +276,57 @@ struct Track: CustomPart {
         }
     }
 
+    // The app shows a file that is pressed in the tabs of the area beside the list. The list keeps its parts, so the press
+    // goes on as a drag; and so it does where the user brings a tab forward.
+    @Test func aPressThatBringsATabForwardBesideTheListGoesOnAsADrag() throws {
+        let (list, selected) = (ListValue(["one", "two"]), Value<IndexSet>([]))
+        let (front, log) = (Value("history", undo: false), TrackLog())
+        let window = Window("app") {
+            Workspaces {
+                Workspace("edit") {
+                    Split {
+                        Panel("files") {
+                            List(list, selected: selected, named: "Files", dragsOut: true) { Text($0, verbatim: true) }
+                                .onChange(of: selected) { if !$0.isEmpty { front.value = "source" } }
+                        }
+                        Tabs(front: front) {
+                            Panel("history") { Text("history") }
+                            Panel("source") { Track(log: log) }
+                        }
+                    }
+                }
+            }
+        }
+        let surface = Surface(look: look, size: CGSize(width: 900, height: 400))
+        surface.adopt(Chrome.node(for: window))
+        surface.drawNow()
+        let root = try #require(surface.root)
+        let rows = try #require(find(RowsNode.self, in: root))
+        surface.pointerDown(at: CGPoint(x: rows.frame.minX + 20, y: rows.frame.minY + pitch / 2))
+        surface.drawNow()
+        #expect(front.value == "source" && find(RowsNode.self, in: root) === rows)
+        #expect(try #require(surface.stale()).isEmpty)
+        let track = try #require(find(CustomNode.self, in: root))
+        surface.pointerDragged(to: CGPoint(x: track.frame.minX + 20, y: track.frame.minY + 20))
+        #expect(surface.carried != nil)
+        surface.pointerUp(at: CGPoint(x: track.frame.minX + 20, y: track.frame.minY + 20))
+        #expect(log.told.last?.hasPrefix("dropped") == true, "\(log.told)")
+        // The keyboard goes with the tabs the user is on, and the list stays.
+        surface.focus(find(TabBarNode.self, in: root))
+        #expect(try #require(surface.focused).key(.left))
+        surface.drawNow()
+        #expect(front.value == "history" && find(RowsNode.self, in: root) === rows)
+        #expect(surface.focused === find(TabBarNode.self, in: root))
+        #expect(try #require(surface.stale()).isEmpty)
+        // Folded tabs open with the one that is named, and the list stays too.
+        find(TabBarNode.self, in: root)?.owner?.set(folded: true)
+        surface.drawNow()
+        front.value = "source"
+        surface.drawNow()
+        #expect(find(TabBarNode.self, in: root)?.owner?.isFolded == false && find(RowsNode.self, in: root) === rows)
+        #expect(try #require(surface.stale()).isEmpty)
+    }
+
     // A folder is a row of the same list as the files that go into it: what it holds is handed the rows. Where the rows can
     // be moved they go to a gap of the list, and the folder takes nothing. A list with more to show scrolls meanwhile.
     @Test(arguments: [false, true]) func aRowIsDroppedOnWhatAnotherRowOfTheListHolds(reorder: Bool) throws {

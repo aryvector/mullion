@@ -111,6 +111,19 @@ import CoreGraphics
         surface.itemsChanged()
     }
 
+    /// Builds the stack of the panel `brought` alone, for the panel that is in front of it now. The keyboard goes to the bar
+    /// of the panel `id`, or to the new bar where it was in the stack. False where the stack is in no area that shows.
+    func bring(_ brought: String, focus id: String?) -> Bool {
+        guard let surface, let space = desk.space, let spot = space.now.root?.stack(of: brought),
+            let old = ownPanels.first(where: { $0.tabs.contains(brought) }), let area = old.parent as? SplitAreaNode
+        else { return false }
+        let hadKeyboard = surface.focused?.isInside(old) == true
+        area.replace { node(for: spot, at: [], in: space) ?? Node() }
+        if id != nil || hadKeyboard, let panel = showing(id ?? brought) { surface.focus(panel.bar) }
+        surface.itemsChanged()
+        return true
+    }
+
     /// The parts of a page stand as those of a window without workspaces do: a column, with the padding around it.
     private func page(_ parts: [any Part]) -> Node {
         let line = LineNode(.down, gap: .space4, align: .start, pad: .space6)

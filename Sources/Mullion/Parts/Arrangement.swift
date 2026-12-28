@@ -134,6 +134,18 @@ struct Arrangement: Equatable, Sendable {
         folded.subtract(root?.neighbours(of: id) ?? [])
     }
 
+    /// The same whichever panel is in front of each stack, and whether or not the stacks are folded.
+    var behindFronts: Arrangement {
+        func behind(_ spot: Spot) -> Spot {
+            var spot = spot
+            (spot.front, spot.areas) = (nil, spot.areas.map(behind))
+            return spot
+        }
+        var same = self
+        (same.root, same.folded) = (root.map(behind), [])
+        return same
+    }
+
     /// The shares of the areas of the split at `path` that show, as the user dragged them: each keeps its
     /// part of what those areas had together.
     mutating func share(_ lengths: [Double], hugging: Set<Int> = [], at path: [Int]) {

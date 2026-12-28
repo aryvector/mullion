@@ -286,6 +286,15 @@ import CoreGraphics
         }
         spaces[place].beforeReset = nil
         keep(brought: id)
+        show(place, after: old, brought: id, focus: id)
+    }
+
+    /// Shows the workspace after a change. Another panel in front of its stack changes that stack and no other: a press
+    /// or a drag that has begun beside it goes on.
+    private func show(_ place: Int, after old: Arrangement, brought: String?, focus id: String? = nil) {
+        if let brought, spaces[place].now.behindFronts == old.behindFronts, node?.bring(brought, focus: id) == true {
+            return
+        }
         node?.build(focus: id)
         settleFloats()
     }
@@ -332,21 +341,20 @@ import CoreGraphics
 
     /// The app brings a panel to the front of its stack. The keyboard stays where it is.
     private func bring(_ id: String, in place: Int) {
+        let old = spaces[place].now
         spaces[place].now.hidden.remove(id)
         // One that floats shows again in its own window.
         if !spaces[place].now.floating.contains(id) {
             spaces[place].now.bringToFront(id)
             spaces[place].now.open(id)
         }
-        appChanged(place)
+        appChanged(place, from: old, brought: id)
     }
 
-    private func appChanged(_ place: Int) {
+    private func appChanged(_ place: Int, from old: Arrangement, brought: String? = nil) {
         spaces[place].beforeReset = nil
         keep()
-        guard place == self.place else { return }
-        node?.build()
-        settleFloats()
+        if place == self.place { show(place, after: old, brought: brought) }
     }
 
     /// The app set the `shown` of a panel, or was told here what the arrangement holds already.
@@ -356,8 +364,9 @@ import CoreGraphics
             if place == self.place { ask(forPanel: panel.id) }
             bring(panel.id, in: place)
         } else {
+            let old = spaces[place].now
             spaces[place].now.hidden.insert(panel.id)
-            appChanged(place)
+            appChanged(place, from: old)
         }
     }
 

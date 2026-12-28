@@ -150,6 +150,13 @@ enum Least: Equatable, Sendable {
 
     func unfold() { if isFolded { hold([part.build()]) } }
 
+    /// Lets its parts go, and then takes the new ones: none that goes answers a value that the new ones set.
+    func replace(_ made: () -> Node) {
+        fold()
+        forgetMost()
+        adopt([made()])
+    }
+
     /// What its parts wanted before counts no more.
     func forgetMost() { (kept, asked) = (0, 0) }
 
