@@ -119,6 +119,31 @@ extension Budgets {
         }
     }
 
+    @Test(.enabled(if: Budget.on)) @MainActor func theAppsOwnMenuBarOverTwoThousandCommands() throws {
+        let book = bookOfMany([ShortcutSet("Other", keys: ["group1.command1": [Key("j", [.command, .control])]])])
+        let groups = book.groups
+        let menus = Menus(
+            book: book, appName: "Many",
+            arranged: {
+                (0..<10).map { menu in
+                    BarMenu(
+                        "Menu \(menu)", lines: [["\(groups[menu]).command1", "\(groups[menu]).command2"]],
+                        submenus: [BarMenu("Some", lines: [["\(groups[menu + 10]).*"]])],
+                        groups: groups.indices.filter { $0 % 10 == menu }.map { groups[$0] })
+                }
+            })
+        try Budget.hold(
+            [Budget.Line(name: "the app's own menu bar over 2,000 commands filled anew", limit: 50, unit: "ms")],
+            conditions: conditions + "; 10 menus with submenus; the menu bar is built and filled, and not shown"
+        ) {
+            let filled = (0..<Budget.fewestRuns).map { run in
+                spent { book.shortcuts.choose(run % 2 == 0 ? "Other" : nil) }
+            }
+            #expect(menus.bar.items.count == 13, "the menus of the app are not in the bar")
+            return [filled]
+        }
+    }
+
     @Test(.enabled(if: Budget.on)) @MainActor func theShortcutsEditorOverTwoThousandCommands() throws {
         try Budget.hold(
             [

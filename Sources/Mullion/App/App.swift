@@ -89,6 +89,10 @@ import Foundation
     /// quit, are there without being listed.
     var commands: [Command] { get }
 
+    /// The menus of the menu bar, between the app menu and the window menu. None gives each group of commands a menu of its
+    /// own, which is right for a few groups. See `BarMenu`. It is asked for again each time the commands change.
+    var menuBar: [BarMenu] { get }
+
     /// Rows the app adds to command search, under the commands: help pages, recent projects. They are asked
     /// for each time command search opens.
     var searchRows: [SearchRow] { get }
@@ -143,6 +147,9 @@ extension App {
 
     /// No commands of its own: the library's, such as undo and quit, are there all the same.
     public var commands: [Command] { [] }
+
+    /// A menu for each group of commands.
+    public var menuBar: [BarMenu] { [] }
 
     /// No further window.
     public var windows: [Window] { [] }

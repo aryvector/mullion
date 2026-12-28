@@ -8,6 +8,8 @@ App.init(): @MainActor init()
 App.lookIsChanged: @MainActor var lookIsChanged: Value<Bool>? { get }
 App.lookIsChanged: @MainActor var lookIsChanged: Value<Bool>? { get }
 App.main(): @MainActor static func main()
+App.menuBar: @MainActor var menuBar: [BarMenu] { get }
+App.menuBar: @MainActor var menuBar: [BarMenu] { get }
 App.mistake(_:): @MainActor func mistake(_ message: String)
 App.mistake(_:): @MainActor func mistake(_ message: String)
 App.quitsWithLastWindow: @MainActor var quitsWithLastWindow: Bool { get }
@@ -37,6 +39,8 @@ Area: @MainActor struct Area
 Axis.across: case across
 Axis.down: case down
 Axis: enum Axis
+BarMenu.init(_:lines:submenus:groups:): init(_ title: String, lines: [[String]] = [], submenus: [BarMenu] = [], groups: [String] = [])
+BarMenu: struct BarMenu
 Block.draw(at:into:): func draw(at time: Double, into target: CVPixelBuffer) -> Bool
 Block.draw(at:into:): func draw(at time: Double, into target: any MTLTexture) -> Bool
 Block.init(from:): init(from keys: [(at: Double, block: Block)])

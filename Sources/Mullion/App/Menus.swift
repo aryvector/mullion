@@ -12,15 +12,18 @@ import AppKit
     private let book: CommandBook
     private let appName: String
     private let written: (String) -> String
+    private let arranged: @MainActor () -> [BarMenu]
     private let surface: () -> Surface?
     private var following: Watch?
 
     /// - Parameters:
     ///   - written: A name of the app's, looked up in the app's strings table.
+    ///   - arranged: The app's menus, asked each time the bar is filled. None gives each group a menu of its own.
     ///   - surface: The window a command of the bar runs in: the one that has the keyboard. In a driven app none
     ///     has it, and a key the bar takes is for the window it was pressed in.
     init(
         book: CommandBook, appName: String, written: @escaping (String) -> String = { $0 },
+        arranged: @escaping @MainActor () -> [BarMenu] = { [] },
         surface: @escaping () -> Surface? = {
             let application = NSApplication.shared
             return (application.keyWindow ?? application.currentEvent?.window)?.contentView as? Surface
@@ -29,6 +32,7 @@ import AppKit
         self.book = book
         self.appName = appName
         self.written = written
+        self.arranged = arranged
         self.surface = surface
         super.init()
         following = book.watch { [weak self] in self?.fill() }
@@ -61,19 +65,86 @@ import AppKit
                 add(quit, to: menu, titled: Words.quit(appName))
             }
         }
-        for name in book.groups {
-            add(title(of: name)) { menu in list(book.commands(in: name), in: menu) }
-        }
+        let menus = Arranged(book, arranged())
+        for menu in menus.between { add(title(of: menu.title)) { fill($0, with: menu) } }
         // The system adds the open windows to the menu it is told is the window menu, and its search to help.
         windowMenu = add(Words.windowMenu) { menu in
-            let own = book.commands(in: group.window)
-            list(own, in: menu)
-            if !own.isEmpty { menu.addItem(.separator()) }
+            fill(menu, with: menus.window)
+            startBlock(in: menu)
             menu.addItem(
                 withTitle: Words.allToFront, action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
         }
-        helpMenu = add(Words.helpMenu) { menu in list(book.commands(in: group.help), in: menu) }
+        helpMenu = add(Words.helpMenu) { fill($0, with: menus.help) }
         filled?()
+    }
+
+    /// The menus of the bar after the app menu, with the commands each has now: every one that is listed, once.
+    private struct Arranged {
+        struct Menu {
+            var title: String
+            var blocks: [[Command]] = []
+            /// What is left of the group the menu is named after.
+            var rest: [Command]
+            var submenus: [Menu] = []
+            var isEmpty: Bool { blocks.isEmpty && rest.isEmpty && submenus.isEmpty }
+        }
+        let between: [Menu]
+        let window: Menu
+        let help: Menu
+
+        @MainActor init(_ book: CommandBook, _ given: [BarMenu]) {
+            let group = Command.Group.self
+            let listed = book.listed
+            var groups = Dictionary(grouping: listed, by: \.group)
+            // The app menu's own stay in it.
+            var placed = Set((groups.removeValue(forKey: group.app) ?? []).map(\.id))
+            let all = given.flatMap(\.withSubmenus)
+            let asSubmenus = Set(all.flatMap(\.groups))
+            let ids = Set(all.flatMap { $0.lines.joined() })
+            // "angle.*" stands for every id that begins with "angle."
+            let beginnings = ids.filter { $0.hasSuffix(".*") }.map { $0.dropLast() }
+            func commands(_ id: String) -> [Command] {
+                guard id.hasSuffix(".*") else { return book.find(id).map { [$0] } ?? [] }
+                return listed.filter { $0.id.hasPrefix(id.dropLast()) && !ids.contains($0.id) }
+            }
+            func block(_ ids: [String]) -> [Command] {
+                ids.flatMap(commands).filter { $0.isListed && placed.insert($0.id).inserted }
+            }
+            func rest(of name: String) -> [Command] {
+                (groups.removeValue(forKey: name) ?? []).filter { command in
+                    !ids.contains(command.id) && !beginnings.contains { command.id.hasPrefix($0) }
+                }
+            }
+            func made(_ menu: BarMenu) -> Menu {
+                Menu(
+                    title: menu.title, blocks: menu.lines.map(block).filter { !$0.isEmpty },
+                    rest: asSubmenus.contains(menu.title) ? [] : rest(of: menu.title),
+                    submenus: (menu.submenus.map(made) + menu.groups.map { Menu(title: $0, rest: rest(of: $0)) })
+                        .filter { !$0.isEmpty })
+            }
+            var menus = given.map(made)
+            func last(_ name: String) -> Menu {
+                menus.firstIndex { $0.title == name }.map { menus.remove(at: $0) } ?? made(BarMenu(name))
+            }
+            (window, help) = (last(group.window), last(group.help))
+            between = (menus + book.groups.map { made(BarMenu($0)) }).filter { !$0.isEmpty }
+        }
+    }
+
+    private func fill(_ menu: NSMenu, with arranged: Arranged.Menu) {
+        for block in arranged.blocks {
+            startBlock(in: menu)
+            for command in block { add(command, to: menu) }
+        }
+        if !arranged.rest.isEmpty { startBlock(in: menu) }
+        list(arranged.rest, in: menu)
+        if !arranged.submenus.isEmpty { startBlock(in: menu) }
+        for submenu in arranged.submenus { add(title(of: submenu.title), to: menu) { fill($0, with: submenu) } }
+    }
+
+    /// A line between what is in the menu and what comes, where there is something.
+    private func startBlock(in menu: NSMenu) {
+        if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
     }
 
     private func title(of group: String) -> String { Command.Group.title(of: group, written: written) }
@@ -82,9 +153,7 @@ import AppKit
     private func list(_ commands: [Command], in menu: NSMenu) {
         let (ours, theirs) = (commands.filter(\.isLibrarys), commands.filter { !$0.isLibrarys })
         for command in ours {
-            if Standard.afterALine.contains(command.id), menu.items.last?.isSeparatorItem == false {
-                menu.addItem(.separator())
-            }
+            if Standard.afterALine.contains(command.id) { startBlock(in: menu) }
             add(command, to: menu)
         }
         if !ours.isEmpty, !theirs.isEmpty { menu.addItem(.separator()) }
@@ -121,12 +190,14 @@ import AppKit
         }
     }
 
-    @discardableResult private func add(_ title: String, _ fill: (NSMenu) -> Void) -> NSMenu {
+    /// A menu of the bar, or a submenu of `parent`. The bar shows the title of the menu, and a line its own.
+    @discardableResult private func add(_ title: String, to parent: NSMenu? = nil, _ fill: (NSMenu) -> Void) -> NSMenu {
         let item = NSMenuItem()
         let menu = NSMenu(title: title)
         fill(menu)
         item.submenu = menu
-        bar.addItem(item)
+        if parent != nil { item.title = title }
+        (parent ?? bar).addItem(item)
         return menu
     }
 

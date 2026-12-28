@@ -99,7 +99,7 @@ An app owns its windows, commands, theme and menu bar. It quits when its last wi
 | **Whole screen** | A further window can cover the whole screen with one thing to look at, such as a video. Escape closes it. |
 | **Small** | A window can be small for as long as the app says so, such as on a start page: as high as its content, and not remembered. |
 | **Frame** | The system's, or one drawn by Mullion with square corners. The theme decides, and both do the same things. |
-| **Menu bar** | The system's own, built from the app's commands. |
+| **Menu bar** | The system's own, built from the app's commands: a menu for each group, or the menus and submenus the app arranges. |
 | **Settings** | One readable file, `settings.json`. A file that cannot be read is set aside, and the app starts with its defaults. |
 
 ## 5. Layout

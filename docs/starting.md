@@ -151,6 +151,7 @@ An app gives `window`. Everything else has a default.
 | `var window: Window` | The first window. | required |
 | `var windows: [Window]` | [Further windows](windows-and-workspaces.md). One with a `shown` value is open while that value is true. | none |
 | `var commands: [Command]` | The app's [commands](commands.md). | none of its own |
+| `var menuBar: [BarMenu]` | The app's own [arrangement of the menu bar](commands.md#the-menu-bar). | a menu for each group |
 | `var searchRows: [SearchRow]` | Rows of its own in command search, under the commands. | none |
 | `var shortcutSets: [ShortcutSet]` | Shortcut sets the app ships. | none |
 | `var tokens: TokenSet { get throws }` | The [tokens and themes](tokens-and-themes.md) it can wear. If this throws, the app writes the problem to the error output and ends. | `try TokenSet.bundled()` |

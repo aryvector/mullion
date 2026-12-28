@@ -256,8 +256,10 @@ import AppKit
 
     /// The menu bar, from the commands. The system is told again which menu lists the windows and which has
     /// its help search each time the bar is filled.
-    func showMenus(in application: NSApplication) {
-        let menus = Menus(book: commands, appName: Self.appName, written: { [look] in look.written($0) })
+    /// - Parameter arranged: The app's menus (`App.menuBar`).
+    func showMenus(in application: NSApplication, arranged: @escaping @MainActor () -> [BarMenu] = { [] }) {
+        let menus = Menus(
+            book: commands, appName: Self.appName, written: { [look] in look.written($0) }, arranged: arranged)
         let tell = { [weak menus, weak application] in
             application?.windowsMenu = menus?.windowMenu
             application?.helpMenu = menus?.helpMenu
@@ -424,7 +426,7 @@ import AppKit
         ready(program)
 
         application.delegate = program
-        program.showMenus(in: application)
+        program.showMenus(in: application) { app.menuBar }
         program.takeKeptKeys()
         program.watchPresses()
         // A window of parts has no tabs of the system's kind.

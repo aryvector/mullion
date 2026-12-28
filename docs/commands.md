@@ -142,6 +142,27 @@ The menu bar at the top of the screen is the system's, and Mullion fills it from
 
 A command that is off is greyed out. A command with `on` shows a tick.
 
+An app with many groups gives the bar fewer menus of its own with `menuBar`, and puts the others into submenus:
+
+```swift
+var menuBar: [BarMenu] {
+    [
+        BarMenu("file", lines: [["file.new", "file.open"], ["export.start"]], groups: ["Export", "Versions"]),
+        BarMenu("edit", groups: ["Nudge"]),
+        BarMenu("view", submenus: [BarMenu("Panels", lines: [["view.nextPanel", "view.previousPanel"]])]),
+        BarMenu("Clip", lines: [["clip.split"]], groups: ["Speed", "Colour"]),
+    ]
+}
+```
+
+- `lines` are ids of commands, in blocks with a line between them. "saved.*" stands for every id that begins with "saved."
+- `groups` become a submenu each. `submenus` are put together by hand, where a group is not the right cut.
+- Every command stays in the bar once. One that is named in `lines` is left out of its group.
+- A menu named after a group has the rest of that group as lines, unless a menu lists the group in `groups`. "edit" above has
+  undo, copy and paste.
+- A group in no menu gets a menu of its own after the others.
+- "window" and "help" are always last, and the app menu is always first.
+
 ## The library's own commands
 
 Every app has these. You can rename them, give them other keys or take them away.

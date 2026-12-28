@@ -187,6 +187,170 @@ import Testing
         #expect(try off(in: rows) == [Words.nextPanel, Words.previousPanel, Words.foldPanel])
     }
 
+    /// An app with more groups than the bar has room for.
+    private func many(_ more: @escaping @MainActor () -> [Command] = { [] }) -> CommandBook {
+        CommandBook {
+            [
+                Command("open", name: "Open…", key: .command("o"), group: "file") {},
+                Command("save", name: "Save", group: "file") {},
+                Command("out", name: "Export…", key: .command("e"), group: "export") {},
+                Command("out.small", name: "Export small", group: "export") {},
+                Command("clip.split", name: "Split", key: .command("k")) {},
+                Command("clip.trim", name: "Trim") {},
+                Command("speed.up", name: "Faster", key: .command("j")) {},
+                Command("speed.down", name: "Slower") {},
+                Command("mark.add", name: "Add a mark") {},
+                Command("help.keys", name: "Keys", group: "help") {},
+                Command("problem.next", name: "Next problem") {},
+            ] + more()
+        }
+    }
+
+    private func bar(_ menus: Menus) -> [String] { menus.bar.items.map { $0.submenu?.title ?? "" } }
+
+    @Test func anAppArrangesItsGroupsInMenusOfItsOwn() throws {
+        let menus = Menus(
+            book: many(), appName: "Tasks",
+            arranged: {
+                [
+                    BarMenu(
+                        "Clip", lines: [["clip.split", "gone"], ["gone"], ["mark.add"]],
+                        groups: ["speed", "clip"]),
+                    BarMenu("file", lines: [["save"], ["out"]], groups: ["export"]),
+                    BarMenu("edit", lines: [["edit.selectAll"]]),
+                ]
+            })
+        // In the app's order, and what has no place there after them.
+        #expect(bar(menus) == ["", "Clip", "File", "Edit", "View", "problem", "Window", "Help"])
+        // Blocks, then a submenu for each group. An id that no command has leaves no line and no empty block.
+        #expect(titles(menu("Clip", in: menus)) == ["Split", "-", "Add a mark", "-", "speed", "clip"])
+        let clip = try #require(menu("Clip", in: menus)).items
+        #expect(titles(clip[4].submenu) == ["Faster", "Slower"] && titles(clip[5].submenu) == ["Trim"])
+        // A menu has the rest of the group it is named after as lines.
+        #expect(titles(menu("File", in: menus)) == ["Save", "-", "Export…", "-", "Open…", "-", "export"])
+        #expect(titles(menu("File", in: menus)?.items.last?.submenu) == ["Export small"])
+        #expect(
+            titles(menu("Edit", in: menus)) == [
+                "Select All", "-", "Undo", "Redo", "-", "Cut", "Copy", "Paste", "-", "Move Up", "Move Down", "-",
+                "Open the Menu for This",
+            ])
+        #expect(titles(menu("problem", in: menus)) == ["Next problem"] && titles(menu("Help", in: menus)) == ["Keys"])
+    }
+
+    @Test func theWindowAndTheHelpMenuKeepTheirPlaceAndWhatIsInThem() throws {
+        let menus = Menus(
+            book: many(), appName: "Tasks",
+            arranged: {
+                [
+                    BarMenu("help", lines: [["mark.add"]]), BarMenu("window", groups: ["problem"]),
+                    BarMenu("Clip", groups: ["clip", "speed", "file", "edit", "view", "export"]),
+                ]
+            })
+        #expect(bar(menus) == ["", "Clip", "Window", "Help"])
+        #expect(menus.windowMenu === menu("Window", in: menus) && menus.helpMenu === menu("Help", in: menus))
+        #expect(
+            titles(menus.windowMenu) == [
+                "Minimise", "Zoom", "Enter or Exit Full Screen", "-", "Close Window", "-", "problem", "-",
+                "Bring All to Front",
+            ])
+        #expect(titles(menus.helpMenu) == ["Add a mark", "-", "Keys"])
+        let appMenu = titles(menus.bar.items.first?.submenu)
+        #expect(appMenu.contains("Settings…"))
+    }
+
+    // Whatever the app names twice, or in the wrong place, each command that is listed is in the bar once.
+    @Test func everyCommandIsInTheBarOnceHoweverItIsNamed() throws {
+        let book = many { [Command("quiet", name: "Not listed", group: "file", listed: false) {}] }
+        func ids(_ menu: NSMenu) -> [String] {
+            menu.items.flatMap { item -> [String] in
+                if let inside = item.submenu { return ids(inside) }
+                return item.isHidden ? [] : [item.representedObject as? String].compactMap { $0 }
+            }
+        }
+        let listed = book.listed.map(\.id).sorted()
+        let ways: [[BarMenu]] = [
+            [],
+            [
+                BarMenu(
+                    "one", lines: [["open", "open"], ["quiet", "app.quit"]],
+                    submenus: [
+                        BarMenu("three", lines: [["save", "open", "view.*"]]), BarMenu("speed", lines: [["*.*"]]),
+                    ],
+                    groups: ["file", "file", "none", "app"]),
+                BarMenu("two", lines: [["open", "clip.trim", "window.close"]], groups: ["file", "clip"]),
+                BarMenu("window", groups: ["help"]), BarMenu("window", groups: ["speed"]), BarMenu("app"),
+            ],
+        ]
+        for way in ways {
+            let menus = Menus(book: book, appName: "Tasks", arranged: { way })
+            #expect(ids(menus.bar).sorted() == listed)
+        }
+    }
+
+    // A group can be parted by hand, and commands that come and go are named by how they begin.
+    @Test func aSubmenuTakesCommandsByTheirIds() throws {
+        let saved = ListValue<String>(["one"])
+        let book = many { Command.each(saved) { name in Command("clip.saved.\(name)", name: name) {} } }
+        let menus = Menus(
+            book: book, appName: "Tasks",
+            arranged: {
+                [
+                    BarMenu(
+                        "Clip", lines: [["clip.split"]],
+                        submenus: [
+                            BarMenu("Saved", lines: [["clip.saved.*"], ["speed.*"]]),
+                            BarMenu("None", lines: [["none.*"]]),
+                        ], groups: ["clip"]),
+                    BarMenu("Fast", lines: [["speed.up"]], groups: ["speed"]),
+                ]
+            })
+        let clip = { titles(menu("Clip", in: menus)) }
+        let inSaved = { titles(menu("Clip", in: menus)?.items.first { $0.title == "Saved" }?.submenu) }
+        #expect(clip() == ["Split", "-", "Saved", "clip"] && inSaved() == ["one", "-", "Slower"])
+        #expect(titles(menu("Clip", in: menus)?.items.last?.submenu) == ["Trim"])
+        // Named in full wins over how it begins, and a group with nothing left has no submenu.
+        #expect(titles(menu("Fast", in: menus)) == ["Faster"])
+        saved.set(["one", "two"])
+        #expect(inSaved() == ["one", "two", "-", "Slower"])
+        saved.set([])
+        #expect(inSaved() == ["Slower"])
+    }
+
+    // A key works while its menu is closed, as deep as its line lies.
+    @Test func aLineInASubmenuHasItsKeyItsTickAndRuns() throws {
+        var ran = 0
+        let on = Value(false)
+        let can = Value(false)
+        let book = CommandBook {
+            [Command("speed.up", name: "Faster", key: .command("j"), when: can, on: on) { ran += 1 }]
+        }
+        let menus = Menus(book: book, appName: "Tasks", arranged: { [BarMenu("Clip", groups: ["speed"])] })
+        let line = try #require(menu("Clip", in: menus)?.items.first?.submenu?.items.first)
+        #expect(line.keyEquivalent == "j" && line.keyEquivalentModifierMask == .command)
+        #expect(!menus.validateMenuItem(line))
+        (can.value, on.value) = (true, true)
+        #expect(menus.validateMenuItem(line) && line.state == .on)
+        let press = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0, context: nil,
+                characters: "j", charactersIgnoringModifiers: "j", isARepeat: false, keyCode: 38))
+        #expect(menus.bar.performKeyEquivalent(with: press) && ran == 1)
+    }
+
+    @Test func aGroupThatComesLaterIsInItsSubmenuAtOnce() throws {
+        let timelines = ListValue<String>([])
+        let book = many { Command.each(timelines) { name in Command("timeline.\(name)", name: name) {} } }
+        let menus = Menus(
+            book: book, appName: "Tasks",
+            arranged: { [BarMenu("Timeline", lines: [["mark.add"]], groups: ["timeline"])] })
+        #expect(titles(menu("Timeline", in: menus)) == ["Add a mark"])
+        timelines.set(["one", "two"])
+        #expect(titles(menu("Timeline", in: menus)) == ["Add a mark", "-", "timeline"])
+        #expect(titles(menu("Timeline", in: menus)?.items.last?.submenu) == ["one", "two"])
+        timelines.set([])
+        #expect(titles(menu("Timeline", in: menus)) == ["Add a mark"])
+    }
+
     @Test func theBarFollowsTheCommands() throws {
         let arrangements = ListValue(["wide"])
         let book = CommandBook {
