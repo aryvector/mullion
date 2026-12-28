@@ -246,6 +246,21 @@ public struct Button: BuiltIn {
         return new
     }
 
+    /// Whether the main button takes return from the rest of its panel and window, as it does unless this says no. A field that
+    /// takes what was typed hands return on: leave it alone where the button does more than close what the fields are for.
+    /// With the keyboard on the button, return presses it all the same.
+    ///
+    /// ```swift
+    /// Button("Export", style: .main) { export() }.takesReturn(false)
+    /// ```
+    ///
+    /// Cost: as a button.
+    public func takesReturn(_ takes: Bool) -> Button {
+        var new = self
+        new.takesReturn = takes
+        return new
+    }
+
     /// The button gives way in a row that has too little room, with a word that stays the same.
     ///
     /// ```swift

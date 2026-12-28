@@ -322,6 +322,30 @@ import Testing
         #expect(surface.keyPressed(.return) && surface.keyPressed(.command("n")) && ran.value == ["new", "new"])
     }
 
+    // Finding 200: a field commits its number with return and hands the key on. The main button of another panel, made from an
+    // action of the app's own, ran with it: an export began.
+    @Test(arguments: [true, false]) func returnInAFieldLeavesAButtonThatDoesNotTakeIt(takes: Bool) throws {
+        let (runs, wide) = (Value(0), Value(10.0))
+        let button = Button("Export", style: .main) { runs.value += 1 }
+        let surface = show(
+            Window("app") {
+                Row {
+                    Panel("Size") { NumberField("Width", number: wide, range: 0...100, step: 1) }
+                    Panel("File") { takes ? button : button.takesReturn(false) }
+                }
+            })
+        let field = try #require(find(NumberFieldNode.self, in: surface.root))
+        let export = try #require(find(ButtonNode.self, in: surface.root))
+        surface.focus(field)
+        _ = surface.keyPressed(.return)
+        #expect(runs.value == (takes ? 1 : 0))
+        #expect(export.items.first?.isDefault == takes)
+        // With the keyboard on it, return is its own as for every button.
+        surface.focus(export)
+        runs.value = 0
+        #expect(surface.keyPressed(.return) && runs.value == 1)
+    }
+
     // MARK: A title that runs a command
 
     @Test func aTitleRunsItsCommandAndTheRestOfTheBarMovesTheWindow() throws {

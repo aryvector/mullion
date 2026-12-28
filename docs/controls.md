@@ -146,6 +146,10 @@ press the button.
 Where return belongs to another command, as "open" beside a list of files, leave it that key:
 `Button(command: "file.new", style: .main, takesReturn: false)`. A screen reader then says no "default".
 
+A field that has taken its text hands return on. Where the main button does something large, such as an export, leave return
+alone on any button: `Button("Export", style: .main) { export() }.takesReturn(false)`. With the keyboard on the button, return
+still presses it.
+
 **Work that takes time.** Give `running:` a reading that is true while the work runs, and `stop:` what a press does then:
 
 ```swift

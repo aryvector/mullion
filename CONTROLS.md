@@ -281,8 +281,8 @@ window frame ("Title bar", below). What a user must know:
   One made from a command shows the command's key at rest, and can stop its work also while the command itself is off.
 - **Keys:** return presses it while the focus is inside the panel or workspace that shows it, unless a text area
   has focus. With the keyboard elsewhere in the window it does too, where nothing nearer has a use for return: the part with
-  the keyboard, the main button of its panel, a command of its panel. One made from a command can
-  leave return to another command (`takesReturn`). While it reads "stop",
+  the keyboard, the main button of its panel, a command of its panel. Any of them can
+  leave return alone (`takesReturn`), until the keyboard is on the button itself. While it reads "stop",
   escape presses it only when it has focus. Elsewhere in the window escape already cancels a drag or closes a menu.
 - **Spoken:** "export, default button". While running: "stop, button".
 </details>

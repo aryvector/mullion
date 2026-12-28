@@ -67,6 +67,7 @@ Button.init(icon:name:style:key:when:action:): @MainActor init(icon: Icon.Name, 
 Button.init(icon:name:style:menu:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, menu: Menu)
 Button.short(_:): @MainActor func short(_ word: Reading<String>) -> Button
 Button.short(_:): @MainActor func short(_ word: String) -> Button
+Button.takesReturn(_:): @MainActor func takesReturn(_ takes: Bool) -> Button
 Button: @MainActor struct Button
 CellEdit.init(text:take:): init(text: @escaping @MainActor @Sendable (T) -> String, take: @escaping @MainActor @Sendable (T, String) -> T?)
 CellEdit: struct CellEdit<T>
