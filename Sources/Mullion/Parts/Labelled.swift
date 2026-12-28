@@ -105,6 +105,20 @@ extension TextField {
         field.showsLabel = false
         return beside(label, when: enabled, field)
     }
+
+    /// The field without its label drawn, for a row whose name stands before it already. A screen reader still
+    /// hears the label.
+    ///
+    /// ```swift
+    /// TextField("Search in", text: folder).unlabelled()
+    /// ```
+    ///
+    /// Cost: a line of text less than the field itself.
+    public func unlabelled() -> any Part {
+        var field = self
+        field.showsLabel = false
+        return field
+    }
 }
 
 extension NumberField {
@@ -121,6 +135,20 @@ extension NumberField {
         var field = self
         field.showsLabel = false
         return beside(label, when: enabled, field)
+    }
+
+    /// The field without its label drawn, for a row whose name stands before it already. A screen reader still
+    /// hears the label.
+    ///
+    /// ```swift
+    /// NumberField("Height", number: height, unit: "px").unlabelled()
+    /// ```
+    ///
+    /// Cost: a line of text less than the field itself.
+    public func unlabelled() -> any Part {
+        var field = self
+        field.showsLabel = false
+        return field
     }
 }
 
@@ -139,6 +167,20 @@ extension Select {
         field.showsLabel = false
         return beside(label, when: enabled, field)
     }
+
+    /// The select without its label drawn, for a row whose name stands before it already. A screen reader still
+    /// hears the label.
+    ///
+    /// ```swift
+    /// Select("Own layout", options: names, selected: layout).unlabelled()
+    /// ```
+    ///
+    /// Cost: a line of text less than the select itself.
+    public func unlabelled() -> any Part {
+        var field = self
+        field.showsLabel = false
+        return field
+    }
 }
 
 extension ColorField {
@@ -155,6 +197,20 @@ extension ColorField {
         var field = self
         field.showsLabel = false
         return beside(label, when: enabled, field)
+    }
+
+    /// The field without its label drawn, for a row whose name stands before it already. A screen reader still
+    /// hears the label.
+    ///
+    /// ```swift
+    /// ColorField("Second color", color: second).unlabelled()
+    /// ```
+    ///
+    /// Cost: a line of text less than the field itself.
+    public func unlabelled() -> any Part {
+        var field = self
+        field.showsLabel = false
+        return field
     }
 }
 

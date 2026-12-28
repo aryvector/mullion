@@ -21,7 +21,8 @@ List(rows, selected: row, named: "Sections") { Text($0, verbatim: true) }
 
 **A label for a slider, a meter, a choice or a key field.** These say their name but do not draw it. `labelled()`
 draws the name before the control, and `labelled(above: true)` draws it above. On a field or a select, which draw their
-label over the box, it moves the label before the box. The drawn name is not spoken, so a
+label over the box, it moves the label before the box. Where the row has its name already, `unlabelled()` leaves the
+label of such a field or select out, and it is still spoken. The drawn name is not spoken, so a
 screen reader says it once. If you put a `Text` of the same name beside the control, it is heard twice.
 
 **Units in words.** Give a number field `unitSpoken:` ("points" for "pt") and a meter `speaks:` ("minus 6 decibels"

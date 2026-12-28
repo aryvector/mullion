@@ -141,7 +141,7 @@ public struct Select: BuiltIn {
 
     /// Beside its label it fills where the line of the two was given a width.
     override func ownWish() -> Pair<Wish.Kind> {
-        guard !select.showsLabel, let line = parent as? LineNode, let given = line.wish.width, given != .hug else {
+        guard let line = parent as? LineNode, line.isLabelled, let given = line.wish.width, given != .hug else {
             return super.ownWish()
         }
         return Pair(width: .fill, height: .hug)

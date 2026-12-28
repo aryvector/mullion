@@ -78,6 +78,7 @@ ColorField.Pick.token(_:): case token(Token<Color>)
 ColorField.Pick: enum Pick
 ColorField.init(_:color:tokens:mixed:when:refused:): @MainActor init(_ label: String, color: Value<ColorField.Pick>, tokens: [Token<Color>]? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil)
 ColorField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+ColorField.unlabelled(): @MainActor func unlabelled() -> any Part
 ColorField: @MainActor struct ColorField
 Column.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .start, @Parts _ parts: () -> [any Part])
 Column: @MainActor struct Column
@@ -260,6 +261,7 @@ Mover.init(_:box:draw:): @MainActor init<T>(_ reading: Reading<T>, box: @escapin
 Mover: @MainActor struct Mover
 NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:reads:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil, reads: (@MainActor @Sendable (String) -> Double?)? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+NumberField.unlabelled(): @MainActor func unlabelled() -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
 Painter.clipped(to:_:): @MainActor func clipped(to box: CGRect, _ draw: () -> Void)
@@ -343,6 +345,7 @@ SearchRow.init(_:group:action:): @MainActor init(_ name: String, group: String, 
 SearchRow: @MainActor struct SearchRow
 Select.init(_:options:selected:mixed:when:): @MainActor init(_ label: String, options: [String], selected: Value<Int>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
 Select.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+Select.unlabelled(): @MainActor func unlabelled() -> any Part
 Select: @MainActor struct Select
 ShortcutSet.init(_:keys:): init(_ name: String, keys: [String : [Key]])
 ShortcutSet: struct ShortcutSet
@@ -399,6 +402,7 @@ TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
 TextField.init(_:text:placeholder:align:commit:mixed:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+TextField.unlabelled(): @MainActor func unlabelled() -> any Part
 TextField: @MainActor struct TextField
 Theme.color(named:): func color(named name: String) -> Color?
 Theme.font(_:face:bold:): @MainActor func font(_ size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> NSFont

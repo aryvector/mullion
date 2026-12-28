@@ -119,6 +119,36 @@ import Testing
         #expect(field.frame.minY >= panel.frame.minY && field.frame.maxY <= panel.frame.minY + look.theme[.sizeHead])
     }
 
+    // Two controls in one row under one name: neither draws its own, no room is kept for it, and each is spoken with it.
+    @Test func anUnlabelledFieldSaysItsLabelAndDoesNotDrawIt() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let surface = Surface(look: look, size: CGSize(width: 900, height: 200))
+        let root = Row {
+            TextField("Search in", text: Value("")).unlabelled()
+            NumberField("Height", number: Value(3.0)).unlabelled()
+            Select("Own layout", options: ["None", "Wide"], selected: Value(0)).unlabelled()
+            ColorField("Second color", color: Value(.token(.accent))).unlabelled()
+        }.width(.fill).build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let nodes = all(root)
+        let target: CGFloat = look.theme[.sizeTarget]
+        for name in ["Search in", "Height", "Own layout", "Second color"] {
+            let field = try #require(nodes.first { $0 is ControlNode && $0.items.first?.name == name })
+            #expect(field.frame.height == target, "no room is kept for the label \(name)")
+            #expect(!nodes.contains { ($0 as? TextNode)?.written == name })
+        }
+        // A row that fills does not widen a select, as it does the one that stands beside its own label.
+        let select = try #require(nodes.compactMap { $0 as? SelectNode }.first)
+        let column = Column { Select("Own layout", options: ["None", "Wide"], selected: Value(0)).unlabelled() }.build()
+        let other = Surface(look: look, size: CGSize(width: 900, height: 200))
+        other.adopt(column)
+        other.layoutSubtreeIfNeeded()
+        let alone = try #require(all(column).compactMap { $0 as? SelectNode }.first)
+        #expect(select.frame.width == alone.frame.width)
+    }
+
     // SPEC 5, "Form": "the names stand in one column, as wide as the widest of them, and the fields start one under the
     // other."
     @Test(arguments: [false, true]) func theNamesOfAFormLineUp(mirrored: Bool) throws {
