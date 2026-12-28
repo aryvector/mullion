@@ -44,8 +44,8 @@ public struct Button: BuiltIn {
     private(set) var icon: Icon.Name?
     private(set) var key: Key?
     let enabled: Reading<Bool>?
-    let running: Reading<Bool>?
-    let stop: (@MainActor () -> Void)?
+    private(set) var running: Reading<Bool>?
+    private(set) var stop: (@MainActor () -> Void)?
     private(set) var action: @MainActor () -> Void
     /// The id of the command it is made from: its name, key and action are that command's.
     private(set) var command: String?
@@ -58,6 +58,8 @@ public struct Button: BuiltIn {
     /// What is shown in place of the name: a shorter word, or nothing beside the icon.
     private(set) var label: String?
     var isIconOnly: Bool { label?.isEmpty == true }
+    /// The word it shows where its row has too little room for its name.
+    private(set) var brief: Reading<String>?
 
     /// A button with a name and what it does.
     /// - Parameters:
@@ -111,6 +113,22 @@ public struct Button: BuiltIn {
         command = id
         self.takesReturn = takesReturn
         self.label = label.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// A button of a command whose work takes time. While `running` reads true it reads "stop", and a press calls `stop`,
+    /// also while the command itself is off. The command's key stays the command's, and may start one more meanwhile.
+    ///
+    /// ```swift
+    /// Button(command: "file.export", style: .main, running: export.isRunning) { export.cancel() }
+    /// ```
+    ///
+    /// Cost: as a button; it watches the app's commands.
+    public init(
+        command id: String, style: Style = .plain, icon: Icon.Name? = nil, label: String? = nil,
+        takesReturn: Bool = true, running: Reading<Bool>, stop: @escaping @MainActor () -> Void
+    ) {
+        self.init(command: id, style: style, icon: icon, label: label, takesReturn: takesReturn)
+        (self.running, self.stop) = (running, stop)
     }
 
     /// A button that shows an icon and no word. Its name is spoken, and stands in its tooltip with its key.
@@ -201,6 +219,34 @@ public struct Button: BuiltIn {
         label = ""
     }
 
+    /// The button gives way in a row that has too little room: first it leaves its key out, and then it shows this shorter
+    /// word. A screen reader and the tooltip still say its name and its key.
+    ///
+    /// ```swift
+    /// Row {
+    ///     Button(command: "play.toggle", label: "Play").short("Play")
+    ///     Button(quality.map { "Preview: \($0)" }, menu: sizes).short(quality)
+    /// }
+    /// ```
+    ///
+    /// The word follows its value. With the word it shows already, only the key goes.
+    ///
+    /// Cost: as a button, with one or two more measures of a word in a layout.
+    public func short(_ word: Reading<String>) -> Button {
+        var new = self
+        new.brief = word
+        return new
+    }
+
+    /// The button gives way in a row that has too little room, with a word that stays the same.
+    ///
+    /// ```swift
+    /// Button("Add at the end", key: .command("e")) { add() }.short("Add")
+    /// ```
+    ///
+    /// Cost: as a button, with one or two more measures of a word in a layout.
+    public func short(_ word: String) -> Button { short(Reading(word)) }
+
     /// The same button as its command is now.
     func made(from found: Command, key: Key?, run: @escaping @MainActor () -> Void) -> Button {
         var new = self
@@ -214,10 +260,13 @@ public struct Button: BuiltIn {
 @MainActor final class ButtonNode: ControlNode {
     private var button: Button
     private var bound: Watch?
-    private var named: Watch?
+    private var watching: [Watch] = []
+    private var canWatch: [Watch] = []
     /// The name as it is spoken and as it is shown, and the height of the drawn box, from the last layout.
     private var written = ""
     private var shown = ""
+    /// How it may be drawn, the widest first: with its key, without it, and with its shorter word.
+    private var forms: [(shown: String, hasKey: Bool, wide: Double)] = []
     private var stopShown = ""
     private var tall = 0.0
     /// False for a main button that return does not press, as a dialog's that destroys something: it is then no
@@ -229,9 +278,12 @@ public struct Button: BuiltIn {
         super.init(when: button.enabled)
         returnPresses = button.takesReturn
         if let running = button.running { follow(running) }
-        named = button.naming?.watch { [weak self] in
-            self?.resized()
-            self?.valueChanged()
+        for word in [button.naming, button.brief].compactMap(\.self) {
+            watching.append(
+                word.watch { [weak self] in
+                    self?.resized()
+                    self?.valueChanged()
+                })
         }
     }
 
@@ -249,7 +301,7 @@ public struct Button: BuiltIn {
                 surface?.commands?.run(id, on: surface)
             }
             (hintLine, offHintLine) = (found.hint, found.offHint)
-            obey(found.enabled)
+            obey(found.enabled.map(canPress) ?? found.enabled)
         } else {
             obey(Reading(false))
         }
@@ -257,10 +309,22 @@ public struct Button: BuiltIn {
         changed()
     }
 
+    /// A command may be off while its work runs: that work can be stopped all the same.
+    private func canPress(_ enabled: Reading<Bool>) -> Reading<Bool> {
+        guard let running = button.running else { return enabled }
+        let either = Reading(enabled.value || running.value)
+        canWatch = [enabled, running].map {
+            $0.watch { [weak either] in either?.take(enabled.value || running.value) }
+        }
+        return either
+    }
+
     override func told(at point: CGPoint?) -> Told? {
         var told = super.told(at: point)
         // What the button does not show in full is read here.
-        if told == nil, button.label != nil { told = Told(name: spoken, key: nil, line: "") }
+        if told == nil, button.label != nil || forms.first.map({ fitting.wide < $0.wide }) == true {
+            told = Told(name: spoken, key: nil, line: "")
+        }
         told?.key = button.key
         return told
     }
@@ -335,19 +399,45 @@ public struct Button: BuiltIn {
             let size = CGSize(width: side, height: max(tall, theme[.sizeTarget]))
             return Request(least: size, wanted: size)
         }
-        var wide = width(shown, theme, bold: isMain)
-        if button.icon != nil { wide += theme[.sizeIcon] + theme[.space3] }
-        if let key = button.key { wide += theme[.space4] + width(key.onButton(look), theme, size: .textSmall) }
-        if hasArrow { wide += theme[.space3] + theme[.sizeIcon] }
-        if button.running != nil {
-            // As wide as the wider of its two names, so that nothing moves when the action starts or ends.
-            stopShown = look.shown(Words.stop)
-            let escape = theme[.space4] + width(Key.escape.onButton(look), theme, size: .textSmall)
-            wide = max(wide, width(stopShown, theme, bold: true) + escape)
+        if button.running != nil { stopShown = look.shown(Words.stop) }
+        func form(_ shown: String, _ key: Key?) -> (shown: String, hasKey: Bool, wide: Double) {
+            var wide = width(shown, theme, bold: isMain)
+            if button.icon != nil { wide += theme[.sizeIcon] + theme[.space3] }
+            if let key { wide += theme[.space4] + width(key.onButton(look), theme, size: .textSmall) }
+            if hasArrow { wide += theme[.space3] + theme[.sizeIcon] }
+            if button.running != nil {
+                // As wide as the wider of its two names, so that nothing moves when the action starts or ends.
+                let escape = theme[.space4] + width(Key.escape.onButton(look), theme, size: .textSmall)
+                wide = max(wide, width(stopShown, theme, bold: true) + escape)
+            }
+            return (shown, key != nil, max(wide + 2 * theme[.space6], theme[.sizeTarget]))
         }
-        wide += 2 * theme[.space6]
-        let size = CGSize(width: max(wide, theme[.sizeTarget]), height: max(tall, theme[.sizeTarget]))
-        return Request(least: size, wanted: size)
+        forms = [form(shown, button.key)]
+        if let brief = button.brief {
+            forms += [form(shown, nil), form(look.shown(look.written(brief.value)), nil)]
+        }
+        let high = max(tall, theme[.sizeTarget])
+        return Request(
+            least: CGSize(width: narrow, height: high), wanted: CGSize(width: forms[0].wide, height: high))
+    }
+
+    private var narrow: Double { forms.map(\.wide).min() ?? 0 }
+
+    /// The widest form that has room. A point less is only an edge that went to a whole pixel.
+    private var fitting: (shown: String, hasKey: Bool, wide: Double) {
+        forms.first { $0.wide <= frame.width + 1 } ?? forms.last ?? (shown, true, 0)
+    }
+
+    #if DEBUG
+        /// What it draws at rest, for the tests.
+        var drawnForm: String {
+            let key = fitting.hasKey ? surface.flatMap { button.key?.onButton($0.look) } : nil
+            return [fitting.shown, key].compactMap(\.self).joined(separator: " ")
+        }
+    #endif
+
+    override func narrowest(_ theme: Theme) -> Double {
+        button.brief != nil && held.width == .hug ? narrow : super.narrowest(theme)
     }
 
     /// The box that is drawn: as tall as the theme makes a control, in the middle of the click area.
@@ -388,7 +478,9 @@ public struct Button: BuiltIn {
                 in: CGRect(x: box.midX - side / 2, y: middle - side / 2, width: side, height: side), ink)
             return
         }
-        let (shown, key, isBold) = (running ? stopShown : shown, shownKey, running || isMain)
+        let form = fitting
+        let key = running || form.hasKey ? shownKey : nil
+        let (shown, isBold) = (running ? stopShown : form.shown, running || isMain)
         if !running, let icon = button.icon {
             let side = theme[.sizeIcon]
             painter.stroke(

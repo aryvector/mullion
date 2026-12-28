@@ -255,6 +255,8 @@ window frame ("Title bar", below). What a user must know:
 - **Use it for** an action. For on and off use a toggle button, a tick box or a switch.
 - **Properties:** a name and a block; or a command id, which gives the name, key, hint and on/off state;
   `style`: `.plain`, `.main`, `.bare` (no outline, for a title bar or a tool strip); `icon`; `key`.
+- **In a narrow row** a button keeps its width, unless it is given a shorter word with `short`: it then leaves out its key
+  first, and shows the word when that is not enough. Its name and its key are still spoken, and stand in the tooltip.
 - **States:** rest, pointer over, pressed, focus, off, running (see main button).
 - **Keys:** space or return presses it. Its own key presses it from anywhere in the window. The key is shown after the name
   in the system's signs; escape and return alone are shown as "esc" and "return".
@@ -273,6 +275,7 @@ window frame ("Title bar", below). What a user must know:
 - **Look:** filled with `color.solid`, text in `color.on-solid`, bold, `size.main` tall.
 - **Running:** while its action runs, the same button becomes "stop", in the same spot and at the same size.
   The action's progress shows next to it. When the run ends or is stopped, it is the main button again.
+  One made from a command shows the command's key at rest, and can stop its work also while the command itself is off.
 - **Keys:** return presses it while the focus is inside the panel or workspace that shows it, unless a text area
   has focus. With the keyboard elsewhere in the window it does too, where nothing nearer has a use for return: the part with
   the keyboard, the main button of its panel, a command of its panel. One made from a command can

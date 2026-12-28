@@ -52,9 +52,12 @@ Button.init(_:style:icon:key:when:running:stop:action:): @MainActor init(_ name:
 Button.init(_:style:icon:menu:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(command:style:icon:label:takesReturn:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil, takesReturn: Bool = true)
+Button.init(command:style:icon:label:takesReturn:running:stop:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil, takesReturn: Bool = true, running: Reading<Bool>, stop: @escaping @MainActor @Sendable () -> Void)
 Button.init(icon:command:style:): @MainActor init(icon: Icon.Name, command id: String, style: Button.Style = .plain)
 Button.init(icon:name:style:key:when:action:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(icon:name:style:menu:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, menu: Menu)
+Button.short(_:): @MainActor func short(_ word: Reading<String>) -> Button
+Button.short(_:): @MainActor func short(_ word: String) -> Button
 Button: @MainActor struct Button
 CellEdit.init(text:take:): init(text: @escaping @MainActor @Sendable (T) -> String, take: @escaping @MainActor @Sendable (T, String) -> T?)
 CellEdit: struct CellEdit<T>

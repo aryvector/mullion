@@ -22,6 +22,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `SearchField(short:)` for a title bar: an icon that opens to the field when it gets the keyboard.
 - New: `unlabelled()` on `TextField`, `NumberField`, `Select` and `ColorField`: the label is spoken and not drawn, for a row that
   has its name already.
+- New: `Button.short(_:)`: in a row with too little room the button leaves out its key, and then shows a shorter word.
+- New: `Button(command:running:stop:)`: a command's button that becomes "stop" while the command's work runs.
 - Changed: a press on a button or a toggle button leaves the keyboard where it was in the same panel. What was typed there is
   taken first. In another panel, and on a button that opens a menu or can be stopped, the press takes the keyboard as before.
 - Fixed: a `hint` written after `labelled()` reaches the control: the status line shows it for the keyboard, and a screen reader

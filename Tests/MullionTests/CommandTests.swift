@@ -65,6 +65,73 @@ import os
         #expect(long.told(at: nil) == nil)
     }
 
+    // A row with too little room: a button that may give way leaves out its key first, and then shows its shorter word. Its
+    // name and its key are spoken all the same, and stand in the tooltip.
+    @Test func aButtonGivesWayInANarrowRow() throws {
+        let quality = Value("Auto")
+        let room = Value(600.0)
+        let commands = { @MainActor @Sendable in [Command("view.fit", name: "Zoom to Fit", key: .command("0")) {}] }
+        let surface = show(commands) {
+            Switcher(room) { room in
+                Row {
+                    Button("Loop", key: .command("l")) {}
+                    Button(command: "view.fit").short("Zoom to Fit")
+                    Button(quality.map { "Preview: \($0)" }, menu: Menu(["view.fit"])).short(quality)
+                }.width(.fixed(room))
+            }
+        }
+        func buttons() -> [ButtonNode] { nodes(ButtonNode.self, in: surface) }
+        func wide() -> [Double] { buttons().map { $0.frame.width } }
+        let whole = wide()
+        let gaps = 2 * look.theme[.space4]
+        #expect(buttons().map(\.drawnForm) == ["loop ⌘L", "zoom to fit ⌘0", "preview: auto"])
+        #expect(buttons()[1].told(at: nil) == nil)
+        // A little less than they need, and then much less.
+        room.value = whole.reduce(gaps - 10, +)
+        surface.layoutSubtreeIfNeeded()
+        #expect(buttons().map(\.drawnForm) == ["loop ⌘L", "zoom to fit ⌘0", "auto"])
+        room.value = whole.reduce(gaps - 80, +)
+        surface.layoutSubtreeIfNeeded()
+        #expect(buttons().map(\.drawnForm) == ["loop ⌘L", "zoom to fit", "auto"])
+        #expect(wide()[0] == whole[0] && wide().reduce(gaps, +) <= room.value + 1)
+        #expect(buttons()[1].told(at: nil) == Told(name: "Zoom to Fit", key: .command("0"), line: ""))
+        #expect(buttons()[2].told(at: nil) == Told(name: "Preview: Auto", key: nil, line: ""))
+        #expect(buttons().map { $0.items.first?.name } == ["Loop", "Zoom to Fit", "Preview: Auto"])
+        #expect(buttons()[1].items.first?.value == Key.command("0").spoken)
+        quality.value = "Half"
+        surface.layoutSubtreeIfNeeded()
+        #expect(buttons()[2].drawnForm == "half")
+    }
+
+    // The button of a command whose work takes time: it has the command's key at rest, becomes "stop" in the same spot, and
+    // stops also what its command could not start now.
+    @Test func aCommandsButtonStopsWhatItStarted() throws {
+        let running = Value(false)
+        var calls: [String] = []
+        let commands = { @MainActor @Sendable in
+            [
+                Command("file.export", name: "Export", key: .command("e"), when: running.map { !$0 }) {
+                    running.value = true
+                }
+            ]
+        }
+        let surface = show(commands) {
+            Button(command: "file.export", style: .main, running: running) {
+                calls.append("stop")
+                running.value = false
+            }
+        }
+        let button = nodes(ButtonNode.self, in: surface)[0]
+        let frame = button.frame
+        #expect(button.drawnForm == "export ⌘E" && button.items.first?.name == "Export")
+        button.act()
+        surface.layoutSubtreeIfNeeded()
+        #expect(running.value && button.items.first?.name == "Stop" && button.shownKey == nil)
+        #expect(!button.isOff && button.frame == frame)
+        button.act()
+        #expect(calls == ["stop"] && !running.value && !button.isOff)
+    }
+
     @Test func theNameOfAButtonFollowsAValue() throws {
         let count = Value(1)
         let none = { @MainActor @Sendable in [Command]() }
