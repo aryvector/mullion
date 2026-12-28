@@ -163,6 +163,31 @@ import Testing
         #expect(level.pointer == .upAndDown && level.frame.midY == 50.5 && level.frame.width == 401)
     }
 
+    // The areas end on whole pixels, as every part does, and the line fills the room between them. It lay up to half a pixel
+    // beside it: soft over three pixels instead of two sharp ones.
+    @Test(arguments: [Axis.across, .down], [false, true]) func theLineLiesOnWholePixelsBetweenItsAreas(
+        axis: Axis, mirrored: Bool
+    ) throws {
+        let (surface, split, line) = try show(axis, mirrored: mirrored) {
+            Area("one", share: 0.37) { Text("one") }
+            Area("two", share: 0.63) { Text("two") }
+        }
+        for more in stride(from: 0.0, to: 40, by: 1) {
+            surface.setFrameSize(CGSize(width: 401 + more, height: 101 + more))
+            surface.layoutSubtreeIfNeeded()
+            let (rule, areas) = (line.rule, split.holders.map(\.frame))
+            for edge in [rule.minX, rule.maxX, rule.minY, rule.maxY] {
+                #expect(edge * surface.scale == (edge * surface.scale).rounded(), "\(rule)")
+            }
+            let (first, last) = mirrored && axis == .across ? (areas[1], areas[0]) : (areas[0], areas[1])
+            if axis == .across {
+                #expect(rule.minX == first.maxX && rule.maxX == last.minX)
+            } else {
+                #expect(rule.minY == first.maxY && rule.maxY == last.minY)
+            }
+        }
+    }
+
     @Test func aDragMovesTheLineAsFarAsTheSmallestSizesAllow() throws {
         let (surface, split, line) = try show {
             Area("kinds", smallest: 100) {}

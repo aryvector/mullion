@@ -45,6 +45,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a size that grows with the text is a whole number of points, rounded up. A select could cut its longest name by a
   tenth of a point.
 - New: `.shape(_:)` keeps a part, such as a viewer, in the ratio of two sides: as wide as its room and as tall as that makes it.
+- Fixed: the line between two areas of a split lies on whole pixels. It could be drawn soft over three of them.
 - Changed: a part with `.width(.fill)` among a panel's actions gives way to the title or the tabs, down to its least width.
 - New: `Window(padded: false)`: the content reaches from the title bar to the status line and from side to side.
 - New: a press of the key of a command that is off says its name and its `offHint` in the status line's `Hint()`.

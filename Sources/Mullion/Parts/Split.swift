@@ -323,7 +323,12 @@ enum Least: Equatable, Sendable {
             // Thin to look at, and `size.target` wide to grab, as far as the split reaches.
             let grab = (axis == .across ? rule.insetBy(dx: -reach, dy: 0) : rule.insetBy(dx: 0, dy: -reach))
                 .intersection(whole)
-            lines[index].rule = rule.laid(in: frame, mirrored: pass.mirrored)
+            // On the pixels where the areas beside it end, as they are rounded too, and never thinner than one.
+            let own = rule.laid(in: frame, mirrored: pass.mirrored)
+            let (left, top) = (pass.onPixels(own.minX), pass.onPixels(own.minY))
+            lines[index].rule = CGRect(
+                x: left, y: top, width: max(pass.onPixels(own.maxX) - left, 1 / pass.scale),
+                height: max(pass.onPixels(own.maxY) - top, 1 / pass.scale))
             lines[index].place(in: grab.laid(in: frame, mirrored: pass.mirrored), pass)
             along += thin
         }
