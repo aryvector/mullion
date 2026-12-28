@@ -37,6 +37,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: parts that go, as in a `Switcher` or a list that gets shorter, leave nothing of themselves on the screen, and one that
   comes back to its old place is drawn.
 - Fixed: the focus ring of a part beside a scrolled area, such as the line between two areas, is whole.
+- Fixed: the focus ring of a custom part leaves no line behind when it moves with a change that names an area of the part.
 - New: the test driver's `stale` compares the screen with the window drawn anew, and `shot` shows what is on the screen.
 - Changed: plain text in JetBrains Mono is drawn in the medium weight in dark themes, so it reads as strong there as in light ones.
 - New: `App.textScale` names the text size the app calls 100%. The user's four steps go from there.

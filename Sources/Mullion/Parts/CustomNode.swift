@@ -183,6 +183,8 @@ enum Gesture: Equatable {
         ringKept = nil
         if let area = follow.area {
             if let surface { surface.redraw(within(area(frame.size, surface.look.theme)), of: self) }
+            // The ring lies outside the part, where no area reaches.
+            if surface?.focused === self { surface?.ringMoved() }
             // The area says what is drawn, not what the part says of itself.
             surface?.shownChanged(on: self)
         } else {

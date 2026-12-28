@@ -699,6 +699,37 @@ struct Strip: CustomPart {
         #expect(now == [bytes(.onSolid), bytes(.onSolid)] && !now.contains(ground))
     }
 
+    // The ring lies round the part's box, outside what the part draws: when what the part follows moves the ring, its old
+    // place is drawn again too, also where the change names an area of the part.
+    @Test func theRingLeavesNothingBehindWhereAChangeNamesAnArea() throws {
+        struct Boxes: CustomPart {
+            let chosen: Value<Int?>
+            func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 200, height: 40) }
+            func draw(_ painter: Painter, in size: CGSize) { painter.fill(CGRect(origin: .zero, size: size), .card) }
+            func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool { false }
+            func takesKeys(in size: CGSize, _ theme: Theme) -> Bool { true }
+            func keyBox(in size: CGSize, _ theme: Theme) -> CGRect? {
+                chosen.value.map { CGRect(x: Double($0) * 50, y: 0, width: 50, height: size.height) }
+            }
+            func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "boxes") }
+            var follows: [Follow] { [Follow(chosen) { size, _ in CGRect(origin: .zero, size: size) }] }
+        }
+        let chosen = Value<Int?>(nil)
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 120))
+        surface.show(
+            Column(gap: .space0) {
+                Spacer().height(.fixed(30))
+                Boxes(chosen: chosen)
+            })
+        surface.keyPressed(.tab)
+        surface.drawNow()
+        #expect(surface.focused is CustomNode)
+        for next in [1, 3, nil, 0] {
+            chosen.value = next
+            #expect(try #require(surface.stale()).isEmpty, "the ring on \(String(describing: next))")
+        }
+    }
+
     // The ring is drawn with every layer: the part is asked for its items once after a change, and by no layer.
     @Test func theLayersAreDrawnWithoutAskingThePartForItsItems() throws {
         @MainActor final class Asked { var times = 0 }
