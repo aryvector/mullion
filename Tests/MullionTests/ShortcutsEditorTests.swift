@@ -301,27 +301,39 @@ import Testing
         #expect(shown.book.keys(of: "clip.join") == [.command("k")])
     }
 
-    // SPEC 10 cuts a text that does not fit: here the name of a command is cut last. The other columns are no wider than
-    // what they show, and that of the clashes is as wide as its title while nothing clashes.
+    // SPEC 10 cuts a text that does not fit: here the name of a command is cut last. The other columns give it what they do
+    // not need, that of the clashes first, and no more than the name takes.
     @Test func theNameOfACommandHasTheRoomTheOtherColumnsDoNotNeed() throws {
-        let shown = try show()
-        let table = try #require(all(TableNode.self, in: shown.editor).first)
-        let (theme, columns) = (look.theme, table.columns)
+        let theme = look.theme
+        let target = theme[.sizeTarget]
         func wide(_ text: String) -> Double {
             look.fonts.width(of: text, family: theme[.fontMono], size: theme[.textBody], bold: false)
                 + 2 * theme[RowNode.inset]
         }
-        #expect(columns.width(of: 4) == wide("clashes with") && columns.width(of: 3) == wide("second key"))
-        #expect(columns.width(of: 0) < 5 * theme[.sizeTarget])
-        #expect(columns.total == columns.room)
-        // While two clash, the column of the clashes has its whole width; when they no longer do, the name has it back.
+        func widths(named name: String, _ set: ShortcutSet? = nil) throws -> [Double] {
+            let commands = Self.commands() + [Command("a", name: name) {}]
+            let shown = try show(set.map { [$0] } ?? [], active: set?.name, of: commands)
+            let columns = try #require(all(TableNode.self, in: shown.editor).first).columns
+            #expect(columns.total == columns.room)
+            return (0..<5).map(columns.width)
+        }
+        // With room for every name the columns are as they were.
+        let before = try widths(named: "Short")
+        #expect([before[0], before[2], before[3], before[4]] == [5, 4, 5, 7].map { $0 * target })
+        // A name a little too long takes its room from the clashes alone: none is there.
+        var long = "n"
+        while wide(long) <= before[1] { long += "n" }
+        let some = try widths(named: long)
+        #expect(abs(some[1] - wide(long)) < 0.01, "\(some), and \(before) before")
+        #expect(some[4] < before[4] && some[0] == before[0] && some[3] == before[3])
+        // One that is cut in any case has all that the others do not need.
+        let longest = String(repeating: "n", count: 200)
+        let cut = try widths(named: longest)
+        #expect(cut[4] == wide("clashes with") && cut[3] == wide("second key") && cut[2] == before[2])
+        #expect(cut[0] < before[0] && cut[0] >= wide("clip"))
+        // While two commands clash, that column keeps its width.
         let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
-        let clashing = try show([both], active: "Both")
-        let its = try #require(all(TableNode.self, in: clashing.editor).first).columns
-        #expect(its.width(of: 4) == 7 * theme[.sizeTarget] && its.width(of: 1) < columns.width(of: 1))
-        try select("Trim clip", clashing)
-        try record(Key("t"), clashing)
-        #expect(its.width(of: 4) == columns.width(of: 4) && its.width(of: 1) == columns.width(of: 1))
+        #expect(try widths(named: longest, both)[4] == before[4])
     }
 
     @Test func aClashShowsOnBothRowsWithTheOtherCommandsName() throws {

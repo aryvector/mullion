@@ -35,11 +35,10 @@ import CoreGraphics
     private(set) var hidden: Set<Int> = []
     /// The widths the user gave by dragging an edge, or by the keyboard.
     private var dragged: [Int: Double] = [:]
-    /// The words a column shows, where whoever made the table knows them all: it is as wide as the widest of them and its
-    /// title, and never wider than its fixed width, which it has while this is nil. The room it leaves is that of the columns that
-    /// share.
+    /// The words a column shows, where whoever made the table knows them all. Where the column that shares the room would
+    /// cut its own, the others give it what they do not need, the last first. Nil for one that gives nothing now.
     var words: [Int: @MainActor (Look) -> [String]?] = [:]
-    /// How wide that is, measured by the heading row with each layout.
+    /// How wide the widest of them and the title are, measured by the heading row with each layout.
     var needs: [Int: Double] = [:]
     private(set) var boxes: [Box] = []
     /// How far the columns are moved sideways, from nought to what of them the table has no room for.
@@ -72,15 +71,24 @@ import CoreGraphics
         var widths: [Double?] = shown.map { column in
             if let width = dragged[column] { return max(width, least(column, theme)) }
             switch all[column].width {
-            case .points(let points): return max(min(points, needs[column] ?? points), least(column, theme))
+            case .points(let points): return max(points, least(column, theme))
             case .token(let token): return max(theme[token], least(column, theme))
             case .hug, .fill, .stretch: return nil
             }
         }
         let sharing = widths.filter { $0 == nil }.count
-        let spare = width - widths.compactMap { $0 }.reduce(0, +)
+        let spare = { width - widths.compactMap { $0 }.reduce(0, +) }
+        // What the words of the sharing columns lack, from the others.
+        var short = zip(shown, widths).reduce(0) { $0 + ($1.1 == nil ? needs[$1.0] ?? 0 : 0) } - spare()
+        for (place, column) in shown.enumerated().reversed() where short > 0 && dragged[column] == nil {
+            guard let now = widths[place], let need = needs[column] else { continue }
+            let given = min(max(now - max(need, least(column, theme)), 0), short)
+            widths[place] = now - given
+            short -= given
+        }
+        let each = max(spare(), 0) / Double(max(sharing, 1))
         for (place, column) in shown.enumerated() where widths[place] == nil {
-            widths[place] = max(spare / Double(max(sharing, 1)), least(column, theme))
+            widths[place] = max(each, least(column, theme))
         }
         (room, total) = (width, widths.compactMap { $0 }.reduce(0, +))
         shift = min(max(shift, 0), max(total - room, 0))

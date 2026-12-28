@@ -64,12 +64,15 @@ public struct ShortcutsEditor: BuiltIn {
     private weak var setPlace: Node?
     private weak var keysPlace: Node?
 
-    /// The groups there are and the second keys that are given, for the widths of their columns.
+    /// The groups there are, the longest name and the second keys that are given, for the widths of their columns.
+    // shortcut: the longest name is the one of the most letters, not the widest; measure them all, once for each change of
+    // the book, when the theme's face for controls is no longer one with letters of one width.
     private var groups: Set<String> = []
+    private var longest = ""
     private var seconds: Set<String> = []
     private var hasClash = false
 
-    /// The widths of the columns, in targets. All but that of the one key are the most a column takes.
+    /// The widths of the columns, in targets.
     private enum Wide {
         static let group = 5.0
         static let key = 4.0
@@ -134,9 +137,10 @@ public struct ShortcutsEditor: BuiltIn {
                     })
             ) { [weak self] in
                 $0.ownMenu = { self?.menu() ?? [] }
-                // The name of a command is cut last: the columns beside it are no wider than what they show.
+                // The name of a command is cut last: the columns beside it give it what they do not need.
                 ($0 as? TableNode)?.columns.words = [
                     0: { look in self?.groups.map(look.shown) },
+                    1: { look in self.map { [look.shown($0.longest)] } },
                     3: { _ in self.map { Array($0.seconds) } },
                     4: { _ in self?.hasClash == true ? nil : [] },
                 ]
@@ -226,6 +230,7 @@ public struct ShortcutsEditor: BuiltIn {
         changes = shortcuts.changes(among: book.all)
         let written = { [surface] name in surface?.look.written(name) ?? name }
         groups = Set(Set(book.listed.map(\.group)).map { Command.Group.title(of: $0, written: written) })
+        longest = book.listed.map { $0.named(by: written) }.max { $0.count < $1.count } ?? ""
         seconds = Set(book.listed.compactMap { book.keys(of: $0.id).dropFirst().first?.signs })
         hasClash = !book.resolved.clashes.isEmpty || !book.resolved.taken.isEmpty
         hasChanges.value = !changes.isEmpty
