@@ -53,8 +53,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: a part with `.width(.fill)` among a panel's actions gives way to the title or the tabs, down to its least width.
 - New: `Window(padded: false)`: the content reaches from the title bar to the status line and from side to side.
 - New: a press of the key of a command that is off says its name and its `offHint` in the status line's `Hint()`.
-- Changed: the theme picker's selects for the day and the night theme are there only while the app follows the system. They
-  were grey else, and did not say why.
+- Changed: the theme picker's selects for the day and the night theme say why they are off while the app wears one theme.
 - New: the driver's `--text-scale` starts an app with another text size as its 100%.
 - Changed: "hide names" of a tool strip is its words alone, without a dash before them.
 - New: `resets(_:)` on `NumberField` and `TextField`: a double click on the field's name puts back its default.

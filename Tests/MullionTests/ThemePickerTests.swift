@@ -109,12 +109,14 @@ import Testing
         try click(row: 1 + (try #require(names.firstIndex(of: "light"))), surface, picker)
         #expect(look.choice == .pinned("light") && look.theme.name == "light")
         #expect(try selected(surface, picker) == ["light"])
-        // The two selects are away while a theme is pinned, and nothing under them moves when they come.
+        // The two selects are off while a theme is pinned and say why, and nothing under them moves when they are on.
         func under() -> [CGRect] {
             all(ChoiceNode.self, in: picker).map(\.frame) + all(SwitchNode.self, in: picker).map(\.frame)
         }
         let before = under()
-        #expect(before.count == 2 && all(SelectNode.self, in: picker).isEmpty)
+        let off = all(SelectNode.self, in: picker)
+        #expect(before.count == 2 && off.count == 2 && off.allSatisfy { $0.isOff && !$0.takesFocus })
+        #expect(off.map { $0.told(at: nil)?.line } == [Words.dayNightOff, Words.dayNightOff])
         try click(row: 0, surface, picker)
         #expect(look.choice == .followSystem(day: "light", night: "dark") && look.theme.name == "dark")
         let selects = all(SelectNode.self, in: picker)

@@ -723,6 +723,16 @@
         }
       }
     },
+    "Choose \"Follow the system\" to set a day and a night theme." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose \"Follow the system\" to set a day and a night theme."
+          }
+        }
+      }
+    },
     "Chooses the set of keys in use." : {
       "localizations" : {
         "en" : {

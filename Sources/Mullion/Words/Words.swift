@@ -550,6 +550,7 @@ extension Words {
     static var moreContrast: String { text("More contrast") }
     static var dayThemeHint: String { text("Chooses the theme for the system's light look.") }
     static var nightThemeHint: String { text("Chooses the theme for the system's dark look.") }
+    static var dayNightOff: String { text("Choose \"Follow the system\" to set a day and a night theme.") }
     static var textSizeHint: String { text("Makes every text of the app smaller or larger.") }
     static var moreContrastHint: String { text("Makes texts and lines stand out more.") }
     static var useByDay: String { text("Use as day theme") }
