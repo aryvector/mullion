@@ -238,7 +238,8 @@ List(clips, selected: picked, named: "Clips", onMove: { places, gap in project.m
 ### Drops
 
 Rows of a list or a table can be dragged onto a part that takes them, with `reorder: true` or with `dragsOut: true`, which
-allows only this. A drag that starts on one of several selected rows takes them all.
+allows only this. A drag that starts on one of several selected rows takes them all. With `dragsOut: true` alone the part can
+be in another row of the same list, such as a folder, and the list scrolls while the rows rest at its edge.
 
 An `EmptyState` takes rows like this:
 

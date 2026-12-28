@@ -67,14 +67,14 @@ extension RowsNode {
         let isUnderWay = drag.gap != nil || surface.carried != nil
         let distance = hypot(point.x - drag.start.x, point.y - drag.start.y)
         let isFar = isUnderWay || distance >= surface.look.theme[.space2]
+        let hasGone = isInside ? isUnderWay || abs(point.y - drag.start.y) >= surface.look.theme[.space2] : isFar
         // The row under the press is dragged, with the selected ones only where it is one of them.
-        if isInside ? isUnderWay || abs(point.y - drag.start.y) >= surface.look.theme[.space2] : isFar,
-            let place = pressedOne
-        {
+        if hasGone, let place = pressedOne {
             pressedOne = nil
             if !picked.rows.contains(place) { pick(place, []) }
         }
-        if !isInside, isFar, !picked.rows.isEmpty, let held = picked.held {
+        // Inside the list they go to a gap. Where they have none, what a row holds may take them, such as a folder.
+        if hasGone, !isInside || source.moves == nil, !picked.rows.isEmpty, let held = picked.held {
             let places = carriedRows ?? held(picked.rows)
             carriedRows = places
             isTaken = surface.carry(.rows(places, of: name), to: spot, scrolls: false)

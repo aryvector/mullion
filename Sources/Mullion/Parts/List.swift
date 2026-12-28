@@ -36,7 +36,8 @@ public struct List<T: Equatable>: BuiltIn {
     ///     places of the rows and the gap they go to, named by the place of the row after it now, from 0 to the count.
     ///     The list is left as it is. The user can move rows then, with `reorder` or without.
     ///   - dragsOut: true lets the user drag rows onto a part that takes them (`Part.takesDrops`,
-    ///     `CustomPart.dropHint`, `EmptyState.takesRows`). Rows that can be moved can be dragged out too.
+    ///     `CustomPart.dropHint`, `EmptyState.takesRows`), also one that another row of the list holds, such as a folder.
+    ///     Rows that can be moved can be dragged out of the list too.
     ///   - row: the parts of one row.
     ///   - empty: what shows while the list holds nothing.
     public init(

@@ -54,6 +54,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Window(padded: false)`: the content reaches from the title bar to the status line and from side to side.
 - New: a press of the key of a command that is off says its name and its `offHint` in the status line's `Hint()`.
 - Changed: the theme picker's selects for the day and the night theme say why they are off while the app wears one theme.
+- New: rows of a list with `dragsOut: true` and no moves can be dropped on what another row of the same list holds, such as a
+  folder.
 - New: the driver's `--text-scale` starts an app with another text size as its 100%.
 - Changed: "hide names" of a tool strip is its words alone, without a dash before them.
 - New: `resets(_:)` on `NumberField` and `TextField`: a double click on the field's name puts back its default.

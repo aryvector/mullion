@@ -276,6 +276,59 @@ struct Track: CustomPart {
         }
     }
 
+    // A folder is a row of the same list as the files that go into it: what it holds is handed the rows. Where the rows can
+    // be moved they go to a gap of the list, and the folder takes nothing. A list with more to show scrolls meanwhile.
+    @Test(arguments: [false, true]) func aRowIsDroppedOnWhatAnotherRowOfTheListHolds(reorder: Bool) throws {
+        var taken: [Dragged] = []
+        let (list, selected) = (ListValue((0..<40).map(String.init)), Value<IndexSet>([]))
+        let collection = List(list, selected: selected, named: "Files", reorder: reorder, dragsOut: true) { name in
+            if ["2", "9"].contains(name) {
+                Row {
+                    Text(name, verbatim: true)
+                    Spacer()
+                }.takesDrops {
+                    if case .rows = $0 { "Into \(name)." } else { nil }
+                } drop: {
+                    taken.append($0)
+                }
+            } else {
+                Text(name, verbatim: true)
+            }
+        }
+        let (surface, hint, _) = try show(collection, Track(log: log))
+        let root = try #require(surface.root)
+        let rows = try #require(find(RowsNode.self, in: root))
+        func row(_ place: Double) -> CGPoint { CGPoint(x: 20, y: rows.frame.minY + (place + 0.5) * pitch) }
+        surface.pointerDown(at: row(0))
+        // A press that barely moves is a click.
+        surface.pointerDragged(to: CGPoint(x: 20, y: row(0).y + 2))
+        #expect(surface.carried == nil)
+        surface.pointerDragged(to: row(2))
+        #expect((surface.carried?.hint == "Into 2.") == !reorder && (hint.shown.line == "Into 2.") == !reorder)
+        #expect((surface.dropBox != nil) == !reorder && (rows.drag?.gap != nil) == reorder)
+        // A row that takes nothing: nothing is outlined, and letting go there drops nothing.
+        surface.pointerDragged(to: row(1))
+        #expect(surface.dropBox == nil)
+        guard !reorder else { return surface.pointerUp(at: row(2)) }
+        surface.pointerDragged(to: row(2))
+        surface.pointerUp(at: row(2))
+        #expect(taken == [.rows([0], of: "Files")] && list.rows.count == 40 && surface.carried == nil)
+        surface.pointerDown(at: row(0))
+        surface.pointerDragged(to: row(1))
+        surface.pointerUp(at: row(1))
+        #expect(taken.count == 1)
+        // The folder further down is reached: by the edge the list scrolls, and the part that comes there is asked.
+        surface.pointerDown(at: row(0))
+        surface.pointerDragged(to: row(1))
+        let edge = CGPoint(x: 20, y: rows.frame.maxY - 2)
+        surface.pointerDragged(to: edge)
+        for _ in 0..<40 where surface.carried?.hint != "Into 9." {
+            surface.beats.fireNow(try #require(surface.atEdge?.next))
+        }
+        surface.pointerUp(at: edge)
+        #expect(taken == [.rows([0], of: "Files"), .rows([0], of: "Files")] && rows.offset > 0)
+    }
+
     // `ListValue` places, whatever the table shows; a sorted table's rows can be dragged out, and not moved.
     @Test func aSortedTableGivesThePlacesOfTheList() throws {
         let columns = [TableColumn<String>("Letter", sorts: { $0 < $1 }, cell: { Text($0, verbatim: true) })]

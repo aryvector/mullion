@@ -799,7 +799,8 @@ There is no toast (`SPEC.md` section 14).
   area is the same whatever the texts say.
 - **As built:** what is dragged is rows of a collection that allows it, something out of a custom part, or files of
   another app. Any part takes them with `takesDrops(hint:drop:)`, and its whole box is outlined meanwhile. A custom
-  part shows the place itself. `takesRows(hint:_:)` makes an empty state take rows; the hint says what letting go will do, and the app is told the
+  part shows the place itself. Rows that can be dragged out and not moved go to what another row of their list holds
+  too, such as a folder. `takesRows(hint:_:)` makes an empty state take rows; the hint says what letting go will do, and the app is told the
   collection's name and the rows' places. A drag is never the only way: the area keeps its button.
 </details>
 
