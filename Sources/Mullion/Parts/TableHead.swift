@@ -69,7 +69,9 @@ import CoreGraphics
                 func wide(_ text: String) -> Double {
                     look.fonts.width(of: text, family: theme[.fontMono], size: theme[.textBody], bold: false)
                 }
-                columns.needs[column] = words(look).map {
+                let words = words(look)
+                if words?.isEmpty == true { columns.bare.insert(column) } else { columns.bare.remove(column) }
+                columns.needs[column] = words.map {
                     2 * theme[RowNode.inset] + max(wide(titles[column].shown) + arrow, $0.map(wide).max() ?? 0)
                 }
             }

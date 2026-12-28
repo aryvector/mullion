@@ -36,10 +36,14 @@ import CoreGraphics
     /// The widths the user gave by dragging an edge, or by the keyboard.
     private var dragged: [Int: Double] = [:]
     /// The words a column shows, where whoever made the table knows them all. Where the column that shares the room would
-    /// cut its own, the others give it what they do not need, the last first. Nil for one that gives nothing now.
+    /// cut its own, the others give it what they do not need, the last first, and one without a word goes until there is
+    /// room for it. What is left over goes to those that are cut. Nil for one that gives nothing now.
     var words: [Int: @MainActor (Look) -> [String]?] = [:]
     /// How wide the widest of them and the title are, measured by the heading row with each layout.
     var needs: [Int: Double] = [:]
+    /// The columns that have no word to show now, and those of them that gave their room to a name.
+    var bare: Set<Int> = []
+    private var gone: Set<Int> = []
     private(set) var boxes: [Box] = []
     /// How far the columns are moved sideways, from nought to what of them the table has no room for.
     private(set) var shift = 0.0
@@ -57,7 +61,7 @@ import CoreGraphics
         order = Array(all.indices)
     }
 
-    var shown: [Int] { order.filter { !hidden.contains($0) } }
+    var shown: [Int] { order.filter { !hidden.contains($0) && !gone.contains($0) } }
     var kept: Kept { Kept(order: order, hidden: hidden, dragged: dragged) }
 
     func least(_ column: Int, _ theme: Theme) -> Double { max(all[column].smallest ?? 0, theme[.sizeTarget]) }
@@ -67,6 +71,7 @@ import CoreGraphics
     /// Columns that need more than the table's width are moved sideways by `shift`.
     func settle(width: Double, left: Double, _ pass: LayoutPass) {
         let theme = pass.theme
+        gone = []
         let shown = shown
         var widths: [Double?] = shown.map { column in
             if let width = dragged[column] { return max(width, least(column, theme)) }
@@ -86,6 +91,19 @@ import CoreGraphics
             widths[place] = now - given
             short -= given
         }
+        for (place, column) in shown.enumerated().reversed()
+        where short > 0 && bare.contains(column) && dragged[column] == nil {
+            short -= widths[place] ?? 0
+            widths[place] = 0
+            gone.insert(column)
+        }
+        var over = max(-short, 0)
+        for (place, column) in shown.enumerated() where over > 0 && dragged[column] == nil {
+            guard let now = widths[place], now > 0, let need = needs[column], need > now else { continue }
+            let given = min(need - now, over)
+            widths[place] = now + given
+            over -= given
+        }
         let each = max(spare(), 0) / Double(max(sharing, 1))
         for (place, column) in shown.enumerated() where widths[place] == nil {
             widths[place] = max(each, least(column, theme))
@@ -93,8 +111,8 @@ import CoreGraphics
         (room, total) = (width, widths.compactMap { $0 }.reduce(0, +))
         shift = min(max(shift, 0), max(total - room, 0))
         var start = -shift
-        boxes = zip(shown, widths).map { column, width in
-            let width = width ?? 0
+        boxes = zip(shown, widths).compactMap { column, width in
+            guard let width, !gone.contains(column) else { return nil }
             defer { start += width }
             // In a language that is read from the right the first column stands at the right.
             return Box(column: column, start: pass.mirrored ? room - start - width : start, width: width)
@@ -160,7 +178,12 @@ import CoreGraphics
 
     /// Shows a column that is hidden, or hides one that shows. The last column that shows stays.
     func toggle(_ column: Int) {
-        if hidden.contains(column) {
+        if gone.contains(column) {
+            // The user wants it all the same: from here on it keeps its room.
+            words[column] = nil
+            needs[column] = nil
+            bare.remove(column)
+        } else if hidden.contains(column) {
             hidden.remove(column)
         } else if shown.count > 1 {
             hidden.insert(column)

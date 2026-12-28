@@ -120,7 +120,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   day or by night, change or reset the key of a command.
 - New: `Theme.width(of:)` measures a text before it is drawn, for a custom part that is as wide as its words.
 - Fixed: a panel whose area had folded for want of room opens when the layout menu or the app asks for it.
-- Fixed: the shortcuts editor cuts the name of a command last. Its other columns give the name what they do not need.
+- Fixed: the shortcuts editor cuts the name of a command last. Its other columns give the name what they do not need, and the
+  empty one of the clashes all of its room.
 - Fixed: with the pointer on the name beside a field, the hint says the name too, as it does on the field.
 - Fixed: tabs of a stack that share one `folded` ask for nothing while the first of them is told that it is open.
 - Fixed: an area with `hugs` keeps no empty room when its window is made narrower.

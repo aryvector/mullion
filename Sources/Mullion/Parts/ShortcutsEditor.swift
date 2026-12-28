@@ -64,11 +64,12 @@ public struct ShortcutsEditor: BuiltIn {
     private weak var setPlace: Node?
     private weak var keysPlace: Node?
 
-    /// The groups there are, the longest name and the second keys that are given, for the widths of their columns.
+    /// The groups there are, the longest name and the keys that are given, for the widths of their columns.
     // shortcut: the longest name is the one of the most letters, not the widest; measure them all, once for each change of
     // the book, when the theme's face for controls is no longer one with letters of one width.
     private var groups: Set<String> = []
     private var longest = ""
+    private var firsts: Set<String> = []
     private var seconds: Set<String> = []
     private var hasClash = false
 
@@ -141,6 +142,7 @@ public struct ShortcutsEditor: BuiltIn {
                 ($0 as? TableNode)?.columns.words = [
                     0: { look in self?.groups.map(look.shown) },
                     1: { look in self.map { [look.shown($0.longest)] } },
+                    2: { _ in self.map { Array($0.firsts) } },
                     3: { _ in self.map { Array($0.seconds) } },
                     4: { _ in self?.hasClash == true ? nil : [] },
                 ]
@@ -231,7 +233,9 @@ public struct ShortcutsEditor: BuiltIn {
         let written = { [surface] name in surface?.look.written(name) ?? name }
         groups = Set(Set(book.listed.map(\.group)).map { Command.Group.title(of: $0, written: written) })
         longest = book.listed.map { $0.named(by: written) }.max { $0.count < $1.count } ?? ""
-        seconds = Set(book.listed.compactMap { book.keys(of: $0.id).dropFirst().first?.signs })
+        let keys = book.listed.map { book.keys(of: $0.id) }
+        firsts = Set(keys.compactMap { $0.first?.signs })
+        seconds = Set(keys.compactMap { $0.dropFirst().first?.signs })
         hasClash = !book.resolved.clashes.isEmpty || !book.resolved.taken.isEmpty
         hasChanges.value = !changes.isEmpty
         // With nothing changed there is nothing to list alone: every command shows again.

@@ -320,6 +320,11 @@ import Testing
         // With room for every name the columns are as they were.
         let before = try widths(named: "Short")
         #expect([before[0], before[2], before[3], before[4]] == [5, 4, 5, 7].map { $0 * target })
+        // A long group is whole where the names leave room for it.
+        let group = "Pictures and their colours"
+        let grouped = try show(of: Self.commands() + [Command("a", name: "Short", group: group) {}])
+        let first = try #require(all(TableNode.self, in: grouped.editor).first).columns
+        #expect(before[0] < wide(group) && abs(first.width(of: 0) - wide(group)) < 0.01)
         // A name a little too long takes its room from the clashes alone: none is there.
         var long = "n"
         while wide(long) <= before[1] { long += "n" }
@@ -329,11 +334,31 @@ import Testing
         // One that is cut in any case has all that the others do not need.
         let longest = String(repeating: "n", count: 200)
         let cut = try widths(named: longest)
-        #expect(cut[4] == wide("clashes with") && cut[3] == wide("second key") && cut[2] == before[2])
+        // The column of the clashes has nothing to say: it is gone, and the name has its room.
+        #expect(cut[4] == 0 && cut[3] == wide("second key") && cut[2] < before[2] && cut[2] >= wide("key"))
         #expect(cut[0] < before[0] && cut[0] >= wide("clip"))
         // While two commands clash, that column keeps its width.
         let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
         #expect(try widths(named: longest, both)[4] == before[4])
+    }
+
+    // It comes back with the first clash, and where the user asks for it.
+    @Test func theColumnOfTheClashesComesBackWhenThereIsOne() throws {
+        let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
+        let commands = Self.commands() + [Command("a", name: String(repeating: "n", count: 200)) {}]
+        let shown = try show([both], active: "Both", of: commands)
+        let table = try #require(all(TableNode.self, in: shown.editor).first)
+        #expect(table.columns.shown == [0, 1, 2, 3, 4])
+        #expect(table.rows.items.first?.name == "clip, Split clip, command K, Trim clip")
+        try select("Trim clip", shown)
+        try record(Key("t"), shown)
+        shown.surface.drawNow()
+        #expect(table.columns.shown == [0, 1, 2, 3] && table.columns.boxes.count == 4)
+        #expect(table.columns.total == table.columns.room)
+        #expect(try #require(shown.surface.stale()).isEmpty)
+        table.columns.toggle(4)
+        shown.surface.drawNow()
+        #expect(table.columns.shown == [0, 1, 2, 3, 4] && table.columns.width(of: 4) == 7 * look.theme[.sizeTarget])
     }
 
     @Test func aClashShowsOnBothRowsWithTheOtherCommandsName() throws {

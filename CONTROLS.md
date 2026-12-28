@@ -878,7 +878,7 @@ There is no toast (`SPEC.md` section 14).
 - A line over the table counts the commands, those with a key and, in a set of the user's own, those the user
   changed. "Show changed" lists only these. "Duplicate", beside the select, makes a copy of the set in use and uses it.
 - As built: the name of a command is cut last. Where one would be cut, the other columns give it what they do not need,
-  and that of the clashes down to its title while nothing clashes.
+  and that of the clashes is not there while nothing clashes. It comes with the first clash, or from the menu of the columns.
 - As built: a command counts as changed when its keys are others than in the set the user's own was copied from, also
   when it lost a key to another command. With nothing changed, "show changed" is off.
 - As built: the menu of a command goes to its key field or puts its first keys back.
