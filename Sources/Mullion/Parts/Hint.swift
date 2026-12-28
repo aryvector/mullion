@@ -16,10 +16,15 @@ extension Part {
     /// Button("add") { add() }.hint("puts a new task at the end of the list")
     /// ```
     ///
-    /// A part made from a command has the command's hint without this.
+    /// A part made from a command has the command's hint without this. After `labelled()` the line is the control's too.
     ///
     /// Cost: the line itself. Nothing is drawn or measured for it until the pointer rests on the part.
-    public func hint(_ line: String) -> any Part { Shaped(part: self) { $0.hintLine = line } }
+    public func hint(_ line: String) -> any Part {
+        Shaped(part: self) {
+            $0.hintLine = line
+            $0.control.hintLine = line
+        }
+    }
 }
 
 /// The hint of a status line (spec section 14; CONTROLS, "Hint").

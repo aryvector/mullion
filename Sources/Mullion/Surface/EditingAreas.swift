@@ -36,6 +36,7 @@ extension Surface {
         self.editor = editor
         editing = node
         editor.setAccessibilityLabel(label)
+        editor.setAccessibilityHelp(node.hintLine.isEmpty ? nil : look.written(node.hintLine))
         // The text first, which forgets the steps the view held, then the area's own steps.
         editor.string = kept.text
         editor.steps = steps

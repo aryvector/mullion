@@ -13,15 +13,22 @@
 {
     if above {
         // Muted, as the label over a field is.
-        return Column {
-            drawn(name, rank: .muted, when: enabled)
+        return named(
+            Column {
+                drawn(name, rank: .muted, when: enabled)
+                part
+            })
+    }
+    return named(
+        Row {
+            drawn(name, when: enabled)
             part
-        }
-    }
-    return Row {
-        drawn(name, when: enabled)
-        part
-    }
+        })
+}
+
+/// The line of a name and its control, so that what is said of the line is said of the control.
+@MainActor private func named(_ line: any Part) -> any Part {
+    Shaped(part: line) { ($0 as? LineNode)?.isLabelled = true }
 }
 
 extension Slider {
@@ -76,10 +83,11 @@ extension KeyField {
 
 /// A field that is typed in or opens a menu, its label beside its box. The label stays there while a problem shows under the box.
 @MainActor private func beside(_ label: String, when enabled: Reading<Bool>?, _ field: any Part) -> any Part {
-    Row(align: .start) {
-        Row { drawn(label, when: enabled) }.height(.fixed(.sizeTarget))
-        field
-    }
+    named(
+        Row(align: .start) {
+            Row { drawn(label, when: enabled) }.height(.fixed(.sizeTarget))
+            field
+        })
 }
 
 extension TextField {

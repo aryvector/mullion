@@ -174,6 +174,10 @@ public struct Rule: BuiltIn {
     /// around it.
     var leavesNoGap = false
 
+    /// True for a control with its name drawn beside it or over it: the control is the last of its parts.
+    var isLabelled = false
+    override var control: Node { isLabelled ? children.last ?? self : self }
+
     /// True for a form: the texts its rows start with are all as wide as the widest.
     var linesUpNames = false
     /// How wide a form's names are, where the app says it.

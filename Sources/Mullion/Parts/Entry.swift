@@ -485,7 +485,11 @@ import CoreGraphics
     // "Text that does not fit is cut … The full text is in the tooltip" (spec section 10): the text in the box, where
     // the pointer is on it, or else the label over it. The keyboard has no point: it is told of the label first.
     override func told(at point: CGPoint?) -> Told? {
-        if let told = super.told(at: point) { return told }
+        if var told = super.told(at: point) {
+            // Its own name, also while the text view speaks for it and is no item of its.
+            told.name = label.written
+            return told
+        }
         guard let look = surface?.look else { return nil }
         let theme = look.theme
         func cutText() -> String? {

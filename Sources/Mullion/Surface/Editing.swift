@@ -321,6 +321,7 @@ extension Surface {
         _ = host.put(in: .zero, showing: .infinite)
         editor.setAccessibilitySubrole(search ? .searchField : nil)
         editor.setAccessibilityLabel(label)
+        editor.setAccessibilityHelp(node.hintLine.isEmpty ? nil : look.written(node.hintLine))
         addSubview(host)
         self.editor = editor
         editing = node

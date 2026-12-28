@@ -178,6 +178,9 @@ enum Pointer: Equatable {
     /// One line on what the part will do, as the app wrote it: `hint(_:)`, or the hint of its command.
     var hintLine = ""
 
+    /// The control a line says something of: the node itself, or the control beside its drawn name.
+    var control: Node { self }
+
     /// What the part says of itself at a point of its box, or as a whole when it has the focus (CONTROLS,
     /// "Hint"). Nil for a part that says nothing.
     func told(at point: CGPoint?) -> Told? {

@@ -280,6 +280,22 @@ import Testing
         #expect(children.map { $0.accessibilityHelp() ?? "" } == ["takes the selected task off the list", ""])
     }
 
+    // A hint written after the name beside the control is the control's: for the keyboard, the pointer and a screen
+    // reader, with a width before it or after it.
+    @Test func aHintAfterTheLabelIsTheControls() throws {
+        let surface = show {
+            NumberField("Speed", number: Value(50.0)).labelled().width(.fixed(200)).hint("how fast it plays")
+            Slider("Opacity", number: Value(0.5)).labelled(above: true).hint("how much shows through").width(.fill)
+        }
+        let children = try #require(surface.accessibilityChildren() as? [NSAccessibilityElement])
+        let help = children.map { $0.accessibilityHelp() ?? "" }.filter { !$0.isEmpty }
+        #expect(help == ["how fast it plays", "how much shows through"])
+        let field = try find(NumberFieldNode.self, in: surface)
+        surface.focus(field)
+        #expect(surface.toldNow == Told(name: "Speed", key: nil, line: "how fast it plays"))
+        #expect(surface.editor?.accessibilityHelp() == "how fast it plays", "also while it is typed in")
+    }
+
     // "It shows … the name of the control under the pointer or with focus, and then what it will do." A key
     // that changes what the control under the pointer will do changes the hint: space unfolds the panel under
     // the pointer, which then says it folds.
