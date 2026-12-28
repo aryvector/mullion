@@ -32,7 +32,10 @@ import AppKit
         self.source = source
         self.shortcuts = shortcuts
         searchRows = rows
-        shortcuts.changed = { [weak self] in self?.reload() }
+        shortcuts.changed = { [weak self] in
+            self?.giveKeys()
+            self?.watchers.tell(())
+        }
         load()
     }
 
@@ -64,7 +67,6 @@ import AppKit
         }
         all = []
         places = [:]
-        byKey = [:]
         for command in listed where !removed.contains(command.id) {
             // An id written twice is a mistake in the app's list: the first stands.
             guard places[command.id] == nil else {
@@ -74,7 +76,18 @@ import AppKit
             places[command.id] = all.count
             all.append(command)
         }
-        let promised = changes.mapValues { $0.keys ?? [] }.merging(shortcuts.current?.keys ?? [:]) { $1 }
+        (changedKeys, self.removed) = (changes.mapValues { $0.keys ?? [] }, removed)
+        giveKeys()
+    }
+
+    /// The keys the app gave commands that are not there yet, and the commands it took out, for the next `giveKeys`.
+    private var (changedKeys, removed): ([String: [Key]], Set<String>) = ([:], [])
+
+    /// Works out which command has which key. With other shortcuts this is all that changes: the app is not asked for its
+    /// commands again.
+    private func giveKeys() {
+        byKey = [:]
+        let promised = changedKeys.merging(shortcuts.current?.keys ?? [:]) { $1 }
         let toCome = promised.filter { Desk.brings($0.key) && places[$0.key] == nil && !removed.contains($0.key) }
         keysToCome = Set(toCome.flatMap(\.value))
         resolved = shortcuts.resolve(all)

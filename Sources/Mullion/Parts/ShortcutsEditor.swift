@@ -198,13 +198,8 @@ public struct ShortcutsEditor: BuiltIn {
         // A search changes no key: what is counted is read again only when the book or a set changed.
         if !searched { count(book) }
         let only = onlyChanged.value ? changes : nil
-        let rows = book.lines(finding: typed.value, keeping: searched ? nil : chosen, only: only) { key in
-            if let word = wrote.words[key] { return word }
-            let word = surface.look.written(key)
-            wrote.words[key] = word
-            return word
-        }
-        if rows != lines.rows { lines.set(rows) }
+        let rows = book.lines(finding: typed.value, keeping: searched ? nil : chosen, only: only, written: written)
+        show(rows)
         // The selected command stays selected wherever its row is now. One that the search hides is let go.
         selected.value = chosen.flatMap { id in rows.firstIndex { $0.id == id } }
         if selected.value == nil { chosen = nil }
@@ -227,16 +222,47 @@ public struct ShortcutsEditor: BuiltIn {
         (first.value, second.value) = (keys.first, keys.dropFirst().first)
     }
 
+    /// A key that is given changes the row of its command and that of the command which had it: the table makes these
+    /// anew, and all of them only where more changed.
+    private func show(_ rows: [ShortcutLine]) {
+        guard rows.count == lines.rows.count else { return lines.set(rows) }
+        let new = zip(rows, lines.rows).enumerated().filter { $0.element.0 != $0.element.1 }.map(\.offset)
+        guard new.count <= Self.mostReplaced else { return lines.set(rows) }
+        for place in new { lines.replace(at: place, with: rows[place]) }
+    }
+
+    private static let mostReplaced = 8
+
+    /// What the app's own table says for a key, asked once for each.
+    private func written(_ key: String) -> String {
+        if let word = wrote.words[key] { return word }
+        let word = surface?.look.written(key) ?? key
+        wrote.words[key] = word
+        return word
+    }
+
     private func count(_ book: CommandBook) {
         let shortcuts = book.shortcuts
         changes = shortcuts.changes(among: book.all)
-        let written = { [surface] name in surface?.look.written(name) ?? name }
         let before = (groups, longest, firsts, seconds, hasClash)
-        groups = Set(Set(book.listed.map(\.group)).map { Command.Group.title(of: $0, written: written) })
-        longest = book.listed.map { $0.named(by: written) }.max { $0.count < $1.count } ?? ""
-        let keys = book.listed.map { book.keys(of: $0.id) }
-        firsts = Set(keys.compactMap { $0.first?.signs })
-        seconds = Set(keys.compactMap { $0.dropFirst().first?.signs })
+        // In one pass over the commands themselves: `listed` is a copy of them (2,000, on every key given).
+        var (areIn, keys, others): (Set<String>, Set<Key>, Set<Key>) = ([], [], [])
+        var (most, listed, keyed) = (0, 0, 0)
+        longest = ""
+        for command in book.all where command.isListed {
+            listed += 1
+            areIn.insert(command.group)
+            let name = command.named(by: written)
+            // No name has more letters than bytes, and only the letters take long to count.
+            if name.utf8.count > most, name.count > most { (longest, most) = (name, name.count) }
+            let own = book.keys(of: command.id)
+            guard let first = own.first else { continue }
+            keyed += 1
+            keys.insert(first)
+            if own.count > 1 { others.insert(own[1]) }
+        }
+        groups = Set(areIn.map { Command.Group.title(of: $0, written: written) })
+        (firsts, seconds) = (Set(keys.map(\.signs)), Set(others.map(\.signs)))
         hasClash = !book.resolved.clashes.isEmpty || !book.resolved.taken.isEmpty
         // The columns are as wide as these want, and the one of the clashes comes with the first.
         if before != (groups, longest, firsts, seconds, hasClash) { resized() }
@@ -244,7 +270,7 @@ public struct ShortcutsEditor: BuiltIn {
         // With nothing changed there is nothing to list alone: every command shows again.
         if changes.isEmpty { onlyChanged.value = false }
         counts.value = Words.commandCounts(
-            book.listed.count, keyed: book.listed.count { !book.keys(of: $0.id).isEmpty },
+            listed, keyed: keyed,
             changed: shortcuts.own.contains { $0.name == shortcuts.active } ? changes.count : nil)
         hasRoom.value = shortcuts.hasRoom
     }

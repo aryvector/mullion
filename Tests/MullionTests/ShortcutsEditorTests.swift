@@ -361,6 +361,33 @@ import Testing
         #expect(table.columns.shown == [0, 1, 2, 3, 4] && table.columns.width(of: 4) == 7 * look.theme[.sizeTarget])
     }
 
+    // Over 2,000 commands a key is given in 4 ms (`CommandBudgetTests`): only what it changes is worked out and made anew.
+    @Test func aKeyThatIsGivenChangesTheRowsItIsAboutAlone() throws {
+        var asked = 0
+        let book = CommandBook(shortcuts: Shortcuts(system: Self.system)) {
+            asked += 1
+            return Self.commands()
+        }
+        let surface = Surface(look: look, size: CGSize(width: 900, height: 500))
+        surface.commands = book
+        let root = Column { ShortcutsEditor() }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let shown = Shown(
+            surface: surface, editor: try #require(all(ShortcutsEditorNode.self, in: root).first), book: book)
+        let before = asked
+        var told: [ListChange] = []
+        let watch = shown.editor.lines.watch { told.append($0) }
+        try select("Join clips", shown)
+        // The key of another command, taken over with return: that one loses it.
+        try record(Key("t"), shown)
+        surface.keyPressed(.return)
+        withExtendedLifetime(watch) {}
+        #expect(rows(shown) == ["Split clip ⌘K", "Slip clip Y ⌘Y", "Trim clip", "Join clips T", "Export ⌘E"])
+        #expect(told == [.replaced(2), .replaced(3)] && asked == before)
+        #expect(book.command(for: Key("t"))?.name == "Join clips")
+    }
+
     // So does one that begins on the open page, with a set that is chosen there. The titles move with the columns.
     @Test func aClashThatBeginsOnTheOpenPageBringsItsColumn() throws {
         let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])

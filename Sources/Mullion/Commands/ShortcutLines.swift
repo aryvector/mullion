@@ -30,7 +30,8 @@ extension CommandBook {
         }
         let match = NameMatch(typed)
         let phrase = typed.lowercased().split(separator: " ").joined(separator: " ")
-        return listed.compactMap { command in
+        return all.compactMap { command in
+            guard command.isListed else { return nil }
             if let only, command.id != kept, !only.contains(command.id) { return nil }
             let name = command.named(by: written)
             let keys = keys(of: command.id)

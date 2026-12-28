@@ -234,7 +234,7 @@ import Foundation
         guard let set = own.first(where: { $0.name == active }) else { return [] }
         let base = find(set.from)
         return Set(
-            commands.filter { (set.keys[$0.id] ?? $0.keys) != (base?.keys[$0.id] ?? $0.keys) }.map(\.id))
+            commands.lazy.filter { (set.keys[$0.id] ?? $0.keys) != (base?.keys[$0.id] ?? $0.keys) }.map(\.id))
     }
 
     /// True while there is room for one more set of the user's own.
