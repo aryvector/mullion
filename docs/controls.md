@@ -441,6 +441,8 @@ while dragging.
 - `unitSpoken`: what a screen reader says for the unit.
 - `dragged`: a `Value<Bool>` that the field sets: true from the start of a drag until it ends, also while the pointer rests. An app
   that keeps its own undo ([`Undo.own`](values.md#undo)) makes one step of the numbers it gets meanwhile.
+- `.resets { scale.value = 100 }`: what a double click on the field's name does, as to put back the default. Write it before
+  `labelled()`. A `TextField` has it too. The name does not show it, so say it in the hint and give a menu or a button as well.
 
 Spoken: "height, 30 points, stepper".
 

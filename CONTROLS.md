@@ -453,7 +453,7 @@ window frame ("Title bar", below). What a user must know:
   2. Up and down arrows change it by one step. With shift: ten steps. With option: a tenth of a step.
   3. Drag sideways on the field. The pointer shape shows that it will drag. Shift and option work as above.
 - **Pointer:** the click that brings the keyboard selects the whole number, so typing replaces it. A click after that places
-  the cursor.
+  the cursor. A double click on its name puts back what the app says, where it says so (`resets`); so for a text field.
 - **Return** keeps the keyboard in the field. Inside a part with `leavesOnReturn` a text that is taken gives it back to the
   part that had it before, for every field of one line.
 - **States:** rest, focus, dragging, problem (out of range: the message names the range), off.

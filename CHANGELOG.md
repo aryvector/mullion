@@ -33,6 +33,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: after a click on a panel's title, its arrow or a tab, space, return, left and right are for the commands of that panel.
   They folded the panel or changed the tab. Reached with the tab key the title and the tabs keep them.
 - Changed: "hide names" of a tool strip is its words alone, without a dash before them.
+- New: `resets(_:)` on `NumberField` and `TextField`: a double click on the field's name puts back its default.
 - New: `ToolStrip(hasNamesItem:)`: a second strip over the same `selected` and `showsNames` leaves out "hide names".
 - Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
 - New: the shortcuts editor counts the commands, those with a key and those the user changed, lists only the changed ones
