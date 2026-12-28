@@ -99,7 +99,7 @@ public struct SearchField: BuiltIn {
     }
 
     private var shutWide = 0.0
-    override var gives: Double { field.short ? request.wanted.width - shutWide : 0 }
+    override var gives: Double { field.short ? request.wanted.width - shutWide : super.gives }
     override func narrowest(_ theme: Theme) -> Double { field.short ? shutWide : super.narrowest(theme) }
 
     // Its label shows nowhere while it is an icon.

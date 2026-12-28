@@ -201,7 +201,7 @@ public struct Panel: BuiltIn {
         wide > 0 ? theme[.space7] + wide + theme[.space3] : 0
     }
 
-    /// What the actions can do without: a search field that is open there makes the panel no wider.
+    /// What the actions can do without: a search field that is open there, or a part that fills, makes the panel no wider.
     private var spare: Double { Self.spare(actions) }
     private static func spare(_ actions: LineNode?) -> Double { actions?.children.reduce(0) { $0 + $1.gives } ?? 0 }
 
@@ -283,12 +283,13 @@ public struct Panel: BuiltIn {
         if let actions {
             let inset = pass.theme[.space2]
             let size = actions.request.wanted
-            // An open search field takes what the title or the tabs leave.
+            // An open search field and a part that fills take what the title or the tabs leave.
             let said = (bar as? TabBarNode)?.tabsEnd(top.width, pass.theme) ?? bar.request.least.width
             let room = max(top.width - bar.led - said, size.width - spare + 2 * inset)
             taken = min(size.width + 2 * inset, top.width, spare > 0 ? room : .infinity)
-            // Where that is not half of what it asks for, it lies over them until it shuts.
-            if spare > 0, leading == nil, taken < size.width - spare / 2 + 2 * inset {
+            // Where that is not half of what the field asks for, it lies over them until it shuts.
+            let open = actions.children.reduce(0) { $0 + (($1 as? SearchFieldNode)?.gives ?? 0) }
+            if open > 0, leading == nil, taken < size.width - spare + open / 2 + 2 * inset {
                 covered = min(size.width + 2 * inset, max(top.width - bar.arrowRoom, taken))
             }
             let wide = max(taken, covered)

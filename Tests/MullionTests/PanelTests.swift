@@ -176,6 +176,46 @@ import Testing
         #expect(bar.told(at: CGPoint(x: cut.midX, y: 10))?.line == "10 steps · 9 kb · saved")
     }
 
+    // Editor's finding 180: a slider that fills gives its room to the names, down to its least width, and never lies over
+    // them as an open search field does.
+    @Test(arguments: [false, true]) func anActionThatFillsGivesWayToTheNames(stacked: Bool) throws {
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
+        surface.commands = CommandBook { [] }
+        let timeline = Panel("timeline") {
+            Text("a")
+        } actions: {
+            Button("one") {}
+            Slider("Zoom", number: Value(0.5)).width(.fill).largest(width: 172)
+        }
+        let stack = Tabs {
+            timeline
+            Panel("mixer") { Text("b") }
+        }
+        surface.adopt((stacked ? stack as any Part : timeline).build())
+        surface.layoutSubtreeIfNeeded()
+        let panel = try #require(find(PanelNode.self, in: surface.root))
+        let slider = try #require(find(SliderNode.self, in: surface.root))
+        let button = try #require(find(ButtonNode.self, in: surface.root))
+        let (wanted, least) = (slider.request.wanted.width, slider.request.least.width)
+        #expect(slider.frame.width == wanted && least < wanted)
+        /// How wide the name in front is drawn.
+        func name() -> Double {
+            (panel.bar as? TabBarNode)?.boxes.first.map { Double($0.width) }
+                ?? Double(panel.frame.width) - panel.bar.taken - panel.bar.arrowBox.maxX
+        }
+        let whole = stacked ? name() : Double(panel.bar.request.least.width) - panel.bar.arrowBox.maxX
+        var widths: Set<Double> = []
+        for width in stride(from: 700.0, through: Double(panel.request.least.width), by: -5) {
+            surface.setFrameSize(CGSize(width: width, height: 300))
+            surface.layoutSubtreeIfNeeded()
+            widths.insert(slider.frame.width)
+            #expect(slider.frame.width >= least && button.frame.width == button.request.wanted.width)
+            #expect(name() >= whole || slider.frame.width == least, "\(width)")
+            #expect(panel.bar.covered == 0 && panel.frame.contains(slider.frame))
+        }
+        #expect(widths.min() == least && widths.count > 5)
+    }
+
     // In a stack they stand after the names, and the note stays at the bar's end, before the actions.
     @Test func leadingPartsOfAStackFollowItsTabs() throws {
         let surface = Surface(look: look, size: CGSize(width: 700, height: 300))

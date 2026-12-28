@@ -580,8 +580,9 @@ enum Pointer: Equatable {
     /// The width that the folded panels in it had while they were open: a split keeps it for them where it has the room.
     var keptWidth: Double { 0 }
 
-    /// How much of the width it asks for it can do without: a panel's title bar gives it that from its free room only.
-    var gives: Double { 0 }
+    /// How much of the width it asks for it can do without: a panel's title bar gives it that from its free room only. A part
+    /// that fills goes down to its least width there.
+    var gives: Double { held.width.fills ? request.wanted.width - request.least.width : 0 }
 
     /// The least width it is given in a line that has not even the room its parts ask for, as in a row of a list. A
     /// text of one line is cut there; every other part keeps what it asks for, and is clipped.
