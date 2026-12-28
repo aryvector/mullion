@@ -31,6 +31,14 @@ import Testing
         try app.ok("wait")
     }
 
+    /// Clicks the tab "stage", goes one part on and comes back: the bar has its keys only when a key brought the keyboard.
+    private func reachStageByKey(in app: DrivenApp) throws {
+        try click(try box("AXRadioButton/AXTabButton", "stage", in: app), in: app)
+        try app.ok("key tab")
+        try app.ok("key ⇧tab")
+        #expect(try line("AXRadioButton/AXTabButton", "stage", in: app).states.isSuperset(of: ["selected", "focused"]))
+    }
+
     /// The lines of the menu that is open: each with its name and what is said of it besides its place.
     private func menu(of app: DrivenApp) throws -> [String] {
         try app.tree().filter { $0.role == "AXMenuItem" }.map { line in
@@ -249,7 +257,7 @@ import Testing
         func focused() throws -> [String] {
             try app.tree().filter { $0.states.contains("focused") && $0.depth > 0 }.map(\.name)
         }
-        try click(try box("AXRadioButton/AXTabButton", "stage", in: app), in: app)
+        try reachStageByKey(in: app)
         let first = try main()
         try click(try box("AXButton", "Add", in: app), in: app)
         try app.ok("key →")
@@ -283,7 +291,7 @@ import Testing
             return app
         }
         var app = try start()
-        try click(try box("AXRadioButton/AXTabButton", "stage", in: app), in: app)
+        try reachStageByKey(in: app)
         let title = try box("AXGroup", "kinds", in: app)
         let place = "\(Int(title.minX) + 40) \(Int(title.minY) + 14)"
         if way == "a drag" {
@@ -363,7 +371,7 @@ import Testing
         }
         try app.ok("click \(title()) right")
         try click(try box("AXMenuItem", "Float", in: app), in: app)
-        try click(try box("AXRadioButton/AXTabButton", "stage", in: app), in: app)
+        try reachStageByKey(in: app)
         try app.ok("window kinds")
         try app.ok("click \(title()) right")
         #expect(try !menu(of: app).isEmpty)
