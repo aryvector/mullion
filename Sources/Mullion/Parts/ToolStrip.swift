@@ -244,13 +244,21 @@ public struct ToolStrip: BuiltIn {
         return Request(least: size, wanted: size)
     }
 
+    // A strip that is given more width than its names need has its rows from edge to edge, as a list has.
+    override func arrange(_ pass: LayoutPass) {
+        guard strip.axis == .down else { return }
+        for place in boxes.indices { boxes[place].size.width = frame.width }
+    }
+
     override var ringBox: CGRect {
         boxes.indices.contains(at) ? boxes[at] : CGRect(origin: .zero, size: frame.size)
     }
 
     private func draw(_ icon: Icon.Name, in box: CGRect, named: Bool, _ ink: Token<Color>, _ painter: Painter) {
         let (theme, side) = (painter.theme, painter.theme[.sizeIcon])
-        let x = named ? box.minX + theme[.space6] : box.midX - side / 2
+        // In rows that are wider than a picture needs, the pictures stay at the start.
+        let bare = min(box.width, max(side + 2 * theme[.space2], theme[.sizeTarget]))
+        let x = box.minX + (named ? theme[.space6] : (bare - side) / 2)
         painter.stroke(
             icon.strokes, grid: IconShapes.grid, in: CGRect(x: x, y: box.midY - side / 2, width: side, height: side),
             ink)
@@ -299,7 +307,15 @@ public struct ToolStrip: BuiltIn {
                     size: .textSmall, tool.isOff ? .off : (active ? .onSolid : .muted))
             }
         }
-        painter.outline(CGRect(origin: .zero, size: frame.size), .edge)
+        if !liesOnPanelsEdge { painter.outline(CGRect(origin: .zero, size: frame.size), .edge) }
+    }
+
+    /// True where it runs down a panel without room round its parts (`Panel(padding:)`), from side to side: the panel's
+    /// outline is there.
+    var liesOnPanelsEdge: Bool {
+        guard strip.axis == .down else { return false }
+        let panel = sequence(first: self as Node, next: \.parent).lazy.compactMap { $0 as? PanelNode }.first
+        return panel.map { frame.minX <= $0.frame.minX && frame.maxX >= $0.frame.maxX } ?? false
     }
 
     override func toldBox(at point: CGPoint?) -> CGRect {

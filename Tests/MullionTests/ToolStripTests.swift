@@ -77,6 +77,30 @@ import Testing
         #expect(names.accessibilityRole() == .button && names.accessibilityLabel() == "Hide names")
     }
 
+    // As wide as its panel, a strip that runs down has its rows from edge to edge: the fill, the key and the click.
+    @Test func theRowsOfAWideStripReachItsEnd() throws {
+        let tool = Value("tool.select")
+        let names = Value(true)
+        let surface = show(three { _ in }) {
+            Panel("Tools", padding: .space0) {
+                ToolStrip(Self.ids, selected: tool, showsNames: names).width(.fill)
+            }
+        }
+        let strip = try strip(in: surface)
+        for shown in [true, false] {
+            names.value = shown
+            surface.layoutSubtreeIfNeeded()
+            #expect(strip.frame.width > 500 && strip.items.allSatisfy { $0.box.width == strip.frame.width })
+            #expect(strip.liesOnPanelsEdge, "the panel's outline is there already")
+        }
+        surface.pointerDown(at: CGPoint(x: strip.frame.maxX - 8, y: strip.frame.minY + strip.items[1].box.midY))
+        surface.pointerUp(at: CGPoint(x: strip.frame.maxX - 8, y: strip.frame.minY + strip.items[1].box.midY))
+        #expect(tool.value == "tool.split")
+
+        let alone = show(three { _ in }) { ToolStrip(Self.ids, selected: tool, showsNames: names) }
+        #expect(try !self.strip(in: alone).liesOnPanelsEdge)
+    }
+
     @Test func aClickSelectsAToolAndRunsItsCommandOnce() throws {
         var ran: [String] = []
         let tool = Value("tool.select")

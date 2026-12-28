@@ -209,6 +209,9 @@ The last item hides the names, and shows them again in the same spot. `showsName
 the app keeps if the choice should last. Hidden names stay in the tooltips and in what is spoken. A strip that runs across
 keeps the length it has with its names shown.
 
+With `.width(.fill)` the rows of a strip that runs down are as wide as the strip, and the icons stay at the start. In a
+`Panel(padding: .space0)` the rows then go from edge to edge, and the strip leaves its own outline to the panel.
+
 Spoken: "tools, group", then "split, 2 of 3, not selected, C".
 
 Full form: `ToolStrip(_ tools: [String], selected: Value<String>, showsNames: Value<Bool>, _ axis: Axis = .down)`.
