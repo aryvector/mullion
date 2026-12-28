@@ -117,6 +117,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   day or by night, change or reset the key of a command.
 - New: `Theme.width(of:)` measures a text before it is drawn, for a custom part that is as wide as its words.
 - Fixed: a panel whose area had folded for want of room opens when the layout menu or the app asks for it.
+- Fixed: the shortcuts editor cuts the name of a command last. Its other columns are no wider than what they show.
 - Fixed: tabs of a stack that share one `folded` ask for nothing while the first of them is told that it is open.
 - Fixed: an area with `hugs` keeps no empty room when its window is made narrower.
 - New: `App.lookIsChanged` tells the app whether the user chose another theme, text size or contrast, and puts the first look back.

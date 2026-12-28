@@ -63,6 +63,16 @@ import CoreGraphics
                 let written = look.written($0.title)
                 return (written, look.shown(written))
             }
+            let theme = pass.theme
+            for (column, words) in columns.words {
+                let arrow = columns.all[column].sorts ? theme[.space2] + theme[.sizeIcon] : 0
+                func wide(_ text: String) -> Double {
+                    look.fonts.width(of: text, family: theme[.fontMono], size: theme[.textBody], bold: false)
+                }
+                columns.needs[column] = words(look).map {
+                    2 * theme[RowNode.inset] + max(wide(titles[column].shown) + arrow, $0.map(wide).max() ?? 0)
+                }
+            }
         }
         // A heading is pressed: it is never lower than the smallest target.
         let target = pass.theme[.sizeTarget]

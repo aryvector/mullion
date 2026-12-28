@@ -301,6 +301,29 @@ import Testing
         #expect(shown.book.keys(of: "clip.join") == [.command("k")])
     }
 
+    // SPEC 10 cuts a text that does not fit: here the name of a command is cut last. The other columns are no wider than
+    // what they show, and that of the clashes is as wide as its title while nothing clashes.
+    @Test func theNameOfACommandHasTheRoomTheOtherColumnsDoNotNeed() throws {
+        let shown = try show()
+        let table = try #require(all(TableNode.self, in: shown.editor).first)
+        let (theme, columns) = (look.theme, table.columns)
+        func wide(_ text: String) -> Double {
+            look.fonts.width(of: text, family: theme[.fontMono], size: theme[.textBody], bold: false)
+                + 2 * theme[RowNode.inset]
+        }
+        #expect(columns.width(of: 4) == wide("clashes with") && columns.width(of: 3) == wide("second key"))
+        #expect(columns.width(of: 0) < 5 * theme[.sizeTarget])
+        #expect(columns.total == columns.room)
+        // While two clash, the column of the clashes has its whole width; when they no longer do, the name has it back.
+        let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
+        let clashing = try show([both], active: "Both")
+        let its = try #require(all(TableNode.self, in: clashing.editor).first).columns
+        #expect(its.width(of: 4) == 7 * theme[.sizeTarget] && its.width(of: 1) < columns.width(of: 1))
+        try select("Trim clip", clashing)
+        try record(Key("t"), clashing)
+        #expect(its.width(of: 4) == columns.width(of: 4) && its.width(of: 1) == columns.width(of: 1))
+    }
+
     @Test func aClashShowsOnBothRowsWithTheOtherCommandsName() throws {
         let both = ShortcutSet("Both", keys: ["clip.trim": [.command("k")], "clip.split": [.command("k")]])
         let shown = try show([both], active: "Both")

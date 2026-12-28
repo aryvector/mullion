@@ -64,7 +64,12 @@ public struct ShortcutsEditor: BuiltIn {
     private weak var setPlace: Node?
     private weak var keysPlace: Node?
 
-    /// The widths of the columns, in targets.
+    /// The groups there are and the second keys that are given, for the widths of their columns.
+    private var groups: Set<String> = []
+    private var seconds: Set<String> = []
+    private var hasClash = false
+
+    /// The widths of the columns, in targets. All but that of the one key are the most a column takes.
     private enum Wide {
         static let group = 5.0
         static let key = 4.0
@@ -127,7 +132,15 @@ public struct ShortcutsEditor: BuiltIn {
                             Button(Words.clearSearch) { [typed] in typed.value = "" }
                         }
                     })
-            ) { [weak self] in $0.ownMenu = { self?.menu() ?? [] } }
+            ) { [weak self] in
+                $0.ownMenu = { self?.menu() ?? [] }
+                // The name of a command is cut last: the columns beside it are no wider than what they show.
+                ($0 as? TableNode)?.columns.words = [
+                    0: { look in self?.groups.map(look.shown) },
+                    3: { _ in self.map { Array($0.seconds) } },
+                    4: { _ in self?.hasClash == true ? nil : [] },
+                ]
+            }
         }
         adopt([content.build()])
         // A panel of the system's, put on a window that shows none, could be neither seen nor answered, and as a
@@ -211,6 +224,10 @@ public struct ShortcutsEditor: BuiltIn {
     private func count(_ book: CommandBook) {
         let shortcuts = book.shortcuts
         changes = shortcuts.changes(among: book.all)
+        let written = { [surface] name in surface?.look.written(name) ?? name }
+        groups = Set(Set(book.listed.map(\.group)).map { Command.Group.title(of: $0, written: written) })
+        seconds = Set(book.listed.compactMap { book.keys(of: $0.id).dropFirst().first?.signs })
+        hasClash = !book.resolved.clashes.isEmpty || !book.resolved.taken.isEmpty
         hasChanges.value = !changes.isEmpty
         // With nothing changed there is nothing to list alone: every command shows again.
         if changes.isEmpty { onlyChanged.value = false }

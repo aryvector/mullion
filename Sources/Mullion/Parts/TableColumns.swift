@@ -35,6 +35,12 @@ import CoreGraphics
     private(set) var hidden: Set<Int> = []
     /// The widths the user gave by dragging an edge, or by the keyboard.
     private var dragged: [Int: Double] = [:]
+    /// The words a column shows, where whoever made the table knows them all: it is as wide as the widest of them and its
+    /// title, and never wider than its fixed width, which it has while this is nil. The room it leaves is that of the columns that
+    /// share.
+    var words: [Int: @MainActor (Look) -> [String]?] = [:]
+    /// How wide that is, measured by the heading row with each layout.
+    var needs: [Int: Double] = [:]
     private(set) var boxes: [Box] = []
     /// How far the columns are moved sideways, from nought to what of them the table has no room for.
     private(set) var shift = 0.0
@@ -66,7 +72,7 @@ import CoreGraphics
         var widths: [Double?] = shown.map { column in
             if let width = dragged[column] { return max(width, least(column, theme)) }
             switch all[column].width {
-            case .points(let points): return max(points, least(column, theme))
+            case .points(let points): return max(min(points, needs[column] ?? points), least(column, theme))
             case .token(let token): return max(theme[token], least(column, theme))
             case .hug, .fill, .stretch: return nil
             }
