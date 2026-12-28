@@ -512,14 +512,24 @@ extension Words {
     static func secondKeyFor(_ command: String) -> String { text("Second key for \(command)") }
     static var resetKey: String { text("Reset this key") }
     static var resetAll: String { text("Reset all") }
+    static var showChanged: String { text("Show changed") }
+    static var duplicateSet: String { text("Duplicate") }
     static var exportSet: String { text("Export…") }
     static var importSet: String { text("Import…") }
     static var keyFieldHint: String { text("Click or press space, then press the new keys.") }
     static var resetKeyHint: String { text("Puts back the keys this command had at first.") }
     static var resetAllHint: String { text("Puts back the keys every command had at first.") }
+    static var showChangedHint: String { text("Lists only the commands whose keys you changed.") }
+    static var duplicateSetHint: String { text("Makes a copy of this set of keys and uses the copy.") }
     static var exportSetHint: String { text("Saves this set of keys as a file.") }
     static var importSetHint: String { text("Reads a set of keys from a file.") }
     static var shortcutSetHint: String { text("Chooses the set of keys in use.") }
+    /// How many commands there are and how many have a key, and for a set of the user's own how many were changed. The
+    /// table gives each language its own forms.
+    static func commandCounts(_ all: Int, keyed: Int, changed: Int?) -> String {
+        let counts = listed(text("\(all) commands"), text("\(keyed) with a key"))
+        return changed.map { listed(counts, text("\($0) changed")) } ?? counts
+    }
     static func setNotSaved(_ reason: String) -> String {
         text("The shortcut set could not be saved. \(reason) Choose another folder and export it again.")
     }

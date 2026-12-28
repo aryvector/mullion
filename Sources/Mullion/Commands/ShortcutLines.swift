@@ -13,8 +13,11 @@ extension CommandBook {
     /// Every command as a row, in the commands' order. With something typed, only those it finds: by a name
     /// that holds the typed letters side by side, or by a key as it is shown, such as "⌘K". Command search
     /// also finds letters that stand apart, and puts those last; a table has no last. The command `kept` is
-    /// listed whatever is typed. `written` looks a name up in the app's strings table.
-    func lines(finding typed: String, keeping kept: String? = nil, written: (String) -> String) -> [ShortcutLine] {
+    /// listed whatever is typed. With `only`, the commands of these ids alone are looked through. `written` looks a
+    /// name up in the app's strings table.
+    func lines(
+        finding typed: String, keeping kept: String? = nil, only: Set<String>? = nil, written: (String) -> String
+    ) -> [ShortcutLine] {
         let wanted = typed.lowercased().filter { $0 != " " }
         // A keyboard types no ⌘: a key is found by its words, in any order, "cmd shift p" as "shift cmd p",
         // and by some of them, "opt". Its signs are its words in any order too, "⌘⇧P" as "⇧⌘P".
@@ -28,6 +31,7 @@ extension CommandBook {
         let match = NameMatch(typed)
         let phrase = typed.lowercased().split(separator: " ").joined(separator: " ")
         return all.compactMap { command in
+            if let only, command.id != kept, !only.contains(command.id) { return nil }
             let name = command.named(by: written)
             let keys = keys(of: command.id)
             guard

@@ -141,8 +141,8 @@ import Testing
         let shown = try show()
         let controls: [Node] =
             all(ButtonNode.self, in: shown.editor) + all(SelectNode.self, in: shown.editor)
-            + all(KeyFieldNode.self, in: shown.editor)
-        #expect(controls.count == 7)
+            + all(KeyFieldNode.self, in: shown.editor) + all(SwitchNode.self, in: shown.editor)
+        #expect(controls.count == 9)
         #expect(controls.allSatisfy { !$0.hintLine.isEmpty })
     }
 
@@ -438,7 +438,7 @@ import Testing
         let shown = try show()
         func places() throws -> [Double] {
             shown.surface.layoutSubtreeIfNeeded()
-            return try ["Reset this key", "Reset all", "Export…", "Import…"].map {
+            return try ["Reset this key", "Reset all", "Duplicate", "Export…", "Import…"].map {
                 let button = try button($0, shown)
                 return button.frame.minY + button.ringBox.minY
             }
@@ -447,7 +447,7 @@ import Testing
         try select("Trim clip", shown)
         let field = try #require(fields(shown).first)
         let box = field.frame.minY + field.ringBox.minY
-        for (name, place) in zip(["Reset this key", "Reset all", "Export…", "Import…"], try places()) {
+        for (name, place) in zip(["Reset this key", "Reset all", "Duplicate", "Export…", "Import…"], try places()) {
             #expect(abs(place - box) < 0.01, "\(name)")
         }
         #expect(try places() == before)
@@ -491,6 +491,58 @@ import Testing
         #expect(try button("Reset this key", shown).takesFocus && button("Reset all", shown).takesFocus)
         try select("Join clips", shown)
         #expect(try !button("Reset this key", shown).takesFocus && button("Reset all", shown).takesFocus)
+    }
+
+    /// The line that says how many commands there are.
+    private func counts(_ shown: Shown) -> String? {
+        shown.surface.layoutSubtreeIfNeeded()
+        return all(TextNode.self, in: shown.editor).map(\.written).first { $0.contains(" with a key") }
+    }
+
+    // A line says how many commands there are, how many have a key and how many the user changed, and "show changed"
+    // lists only those.
+    @Test func theLineOverTheTableCountsTheCommandsAndShowChangedListsWhatTheUserChanged() throws {
+        let shown = try show()
+        let toggle = try #require(all(SwitchNode.self, in: shown.editor).first)
+        #expect(counts(shown) == "5 commands, 4 with a key" && !toggle.takesFocus)
+        // The key of Split clip goes to Join clips: both commands are changed.
+        shown.shortcuts.assign([.command("k")], to: "clip.join", among: shown.book.all, shown.book.resolved)
+        #expect(counts(shown) == "5 commands, 4 with a key, 2 changed" && toggle.takesFocus)
+        click(toggle, in: shown.surface)
+        #expect(rows(shown) == ["Split clip", "Join clips ⌘K"])
+        try type("join", into: shown)
+        #expect(rows(shown) == ["Join clips ⌘K"] && counts(shown) == "5 commands, 4 with a key, 2 changed")
+        click(try button("Reset all", shown), in: shown.surface)
+        #expect(counts(shown) == "5 commands, 4 with a key, 0 changed" && !toggle.takesFocus)
+        try type(" ", into: shown)
+        // With nothing changed every command is looked through again.
+        #expect(rows(shown) == ["Join clips"])
+        shown.shortcuts.choose(nil)
+        #expect(counts(shown) == "5 commands, 4 with a key")
+    }
+
+    @Test func duplicateMakesACopyOfTheSetInUseThatGoesBackToTheSameSet() throws {
+        let left = ShortcutSet("Left hand", keys: ["clip.split": [Key("s")]])
+        let shown = try show([left], active: "Left hand")
+        shown.surface.history = History(.builtIn)
+        click(try button("Duplicate", shown), in: shown.surface)
+        #expect(shown.shortcuts.active == "Yours" && shown.shortcuts.own.first?.from == "Left hand")
+        #expect(rows(shown)[0] == "Split clip S" && counts(shown) == "5 commands, 4 with a key, 0 changed")
+        shown.shortcuts.assign([Key("j")], to: "clip.join", among: shown.book.all, shown.book.resolved)
+        click(try button("Duplicate", shown), in: shown.surface)
+        #expect(shown.shortcuts.active == "Yours 2" && counts(shown) == "5 commands, 5 with a key, 1 changed")
+        // A change of the copy leaves the set it was made from alone, and undo takes the copy away.
+        click(try button("Reset all", shown), in: shown.surface)
+        #expect(shown.shortcuts.own.map { $0.keys["clip.join"] } == [[Key("j")], nil])
+        shown.surface.undo(nil)
+        shown.surface.undo(nil)
+        #expect(shown.shortcuts.active == "Yours" && shown.shortcuts.own.map(\.name) == ["Yours"])
+        // With no room for one more set the button is off.
+        while shown.shortcuts.hasRoom { shown.shortcuts.duplicate() }
+        #expect(shown.shortcuts.own.count == Shortcuts.mostOwn)
+        #expect(try !button("Duplicate", shown).takesFocus)
+        shown.shortcuts.duplicate()
+        #expect(shown.shortcuts.own.count == Shortcuts.mostOwn)
     }
 
     // "Reset this key" puts back what the change of this command's key did: a key it took from another

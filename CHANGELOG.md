@@ -27,6 +27,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Switch(command:)`: a switch with the name, the state, the key and the hint of a command that toggles.
 - New: `spoken(_:)` on `TextField` and `NumberField`: a screen reader hears this name in place of a short label.
 - Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
+- New: the shortcuts editor counts the commands, those with a key and those the user changed, lists only the changed ones
+  with "Show changed", and copies the set in use with "Duplicate".
 - New: `Workspaces(swipes:)`: while it reads false, a swipe on the title bar brings no other workspace.
 - Changed: the layout menu says of a panel that floats that it is "in its own window", and choosing it brings that window to the
   front. It hid it before.

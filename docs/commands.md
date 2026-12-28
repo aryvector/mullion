@@ -228,7 +228,10 @@ Window("shortcuts") {
 - a key field for each key of the selected command
 - a select for the shortcut set in use
 - "Reset this key" and "Reset all"
+- "Duplicate", for a copy of the set in use, which is then the one in use
 - "Export…" and "Import…", for the set as a readable text file
+- a line with the number of commands, how many have a key, and how many you changed in a set of your own
+- "Show changed", which lists only those
 
 **Changing a key.** The change goes into the user's own copy of the set, which is kept in the settings. Each change is one
 step of undo. A key macOS keeps is refused. A key that another command has in the same place is taken only after a question.
@@ -259,7 +262,7 @@ what choosing it does. Mullion asks for the rows each time command search opens.
 ## What commands cost
 
 A command is a few words of memory, and a key press finds its command in a table by key. With 2,000 commands, command search
-opens within 0.05 s and filters within a frame per key press. The shortcuts editor holds only the rows in view and eight
+opens within 0.05 s and filters within a frame per key press. The shortcuts editor holds only the rows in view and ten
 controls.
 
 ## A whole program

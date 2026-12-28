@@ -229,6 +229,27 @@ import Foundation
         return set.keys != find(set.from)?.keys ?? [:]
     }
 
+    /// The ids of the commands whose keys the user's own set in use has otherwise than the set it was copied from.
+    func changes(among commands: [Command]) -> Set<String> {
+        guard let set = own.first(where: { $0.name == active }) else { return [] }
+        let base = find(set.from)
+        return Set(
+            commands.filter { (set.keys[$0.id] ?? $0.keys) != (base?.keys[$0.id] ?? $0.keys) }.map(\.id))
+    }
+
+    /// True while there is room for one more set of the user's own.
+    var hasRoom: Bool { own.count < Self.mostOwn }
+
+    /// "Duplicate": a copy of the set in use as one of the user's own, which is then the set in use. A copy of a set
+    /// of the user's own goes back to what that one goes back to, so its changes stay changes.
+    func duplicate() {
+        guard hasRoom else { return }
+        let source = own.first { $0.name == active }
+        var copy = ShortcutSet(freeName(source?.name ?? Words.yourSet), keys: current?.keys ?? [:])
+        copy.from = source == nil ? active : source?.from
+        state.value = State(active: copy.name, own: own + [copy])
+    }
+
     /// True while "reset this key" has something to put back for this command.
     func canReset(_ id: String, among commands: [Command], _ resolved: Resolved) -> Bool {
         guard let set = own.first(where: { $0.name == active }) else { return false }
@@ -249,7 +270,7 @@ import Foundation
     /// Takes a set from a file's text as one of the user's own, under a name no other set has, and uses it.
     /// Answers a line for each key of the file that names none.
     @discardableResult func take(file data: Data) throws(SetProblem) -> [String] {
-        guard own.count < Self.mostOwn else { throw .tooMany }
+        guard hasRoom else { throw .tooMany }
         var (set, notes) = try SetFile.read(data).read()
         set.name = freeName(set.name)
         // A set from elsewhere goes back to nothing here: the set it was copied from may not be on this Mac.

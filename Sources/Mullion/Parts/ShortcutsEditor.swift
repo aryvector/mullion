@@ -12,10 +12,12 @@ import Foundation
 /// The command that is selected in the table has a key field for each of its two keys: a new key goes into
 /// the user's own set, which is a copy of the set in use the first time; a key that another command has in
 /// the same place, the window or one panel, is taken over only when the user says so, and a key macOS keeps is refused. "Reset this key" and "Reset all"
-/// put back what the set had. "Export…" writes the set in use to a file and "Import…" reads one. The fields
-/// and the buttons stand over the table, so none of them moves when a message shows.
+/// put back what the set had. "Duplicate" makes a copy of the set in use. "Export…" writes the set in use to a file
+/// and "Import…" reads one. A line over the table says how many commands there are, how many have a key and how many
+/// the user changed, and "Show changed" lists only those. The fields and the buttons stand over the table, so none
+/// of them moves when a message shows.
 ///
-/// Cost: one table, which holds only the rows in view, and eight controls. A change of a key reads the keys
+/// Cost: one table, which holds only the rows in view, and ten controls. A change of a key reads the keys
 /// of every command once.
 public struct ShortcutsEditor: BuiltIn {
     /// An editor of the shortcuts of the app it is shown in.
@@ -39,6 +41,13 @@ public struct ShortcutsEditor: BuiltIn {
     private let hasRow = Value(false, undo: false)
     private let isOwn = Value(false, undo: false)
     private let canResetRow = Value(false, undo: false)
+    private let hasRoom = Value(true, undo: false)
+    /// How many commands there are, how many have a key, and how many the user changed.
+    private let counts = Value("", undo: false)
+    /// The commands whose keys the user changed, and whether only they are listed.
+    private var changes: Set<String> = []
+    private let hasChanges = Value(false, undo: false)
+    private let onlyChanged = Value(false, undo: false)
     /// The id of the command that is selected.
     private var chosen: String?
     /// The command the key fields were made for, and the sets the select was made for.
@@ -92,6 +101,8 @@ public struct ShortcutsEditor: BuiltIn {
                         Spacer()
                         Button(Words.resetAll, when: isOwn) { [weak self] in self?.reset(all: true) }
                             .hint(Words.resetAllHint)
+                        Button(Words.duplicateSet, when: hasRoom) { [weak self] in self?.duplicate() }
+                            .hint(Words.duplicateSetHint)
                         Button(Words.exportSet) { [weak self] in self?.export() }.hint(Words.exportSetHint)
                         Button(Words.importSet) { [weak self] in self?.take() }.hint(Words.importSetHint)
                     }
@@ -99,6 +110,11 @@ public struct ShortcutsEditor: BuiltIn {
                 .width(.fill)
             }
             Text(note, rank: .muted, lines: .wrap, verbatim: true)
+            Row {
+                Text(counts, rank: .muted, verbatim: true)
+                Spacer()
+                Switch(Words.showChanged, on: onlyChanged, when: hasChanges).hint(Words.showChangedHint)
+            }
             Table(
                 lines, columns: columns(surface.look.theme[.sizeTarget]), selected: selected, named: Words.shortcuts,
                 typeToJump: { $0.name },
@@ -121,6 +137,7 @@ public struct ShortcutsEditor: BuiltIn {
         watching = [
             book.watch { [weak self] in self?.fill() },
             typed.watch { [weak self] in self?.fill(searched: true) },
+            onlyChanged.watch { [weak self] in self?.fill(searched: true) },
             selected.watch { [weak self] in self?.rowChosen() },
             set.watch { [weak self] in self?.setChosen() },
             first.watch { [weak self] in self?.keysChanged() },
@@ -157,7 +174,10 @@ public struct ShortcutsEditor: BuiltIn {
         fills = true
         defer { fills = false }
         if wrote.count != book.all.count { wrote = (book.all.count, [:]) }
-        let rows = book.lines(finding: typed.value, keeping: searched ? nil : chosen) { key in
+        // A search changes no key: what is counted is read again only when the book or a set changed.
+        if !searched { count(book) }
+        let only = onlyChanged.value ? changes : nil
+        let rows = book.lines(finding: typed.value, keeping: searched ? nil : chosen, only: only) { key in
             if let word = wrote.words[key] { return word }
             let word = surface.look.written(key)
             wrote.words[key] = word
@@ -184,6 +204,18 @@ public struct ShortcutsEditor: BuiltIn {
         }
         let keys = chosen.map(book.keys(of:)) ?? []
         (first.value, second.value) = (keys.first, keys.dropFirst().first)
+    }
+
+    private func count(_ book: CommandBook) {
+        let shortcuts = book.shortcuts
+        changes = shortcuts.changes(among: book.all)
+        hasChanges.value = !changes.isEmpty
+        // With nothing changed there is nothing to list alone: every command shows again.
+        if changes.isEmpty { onlyChanged.value = false }
+        counts.value = Words.commandCounts(
+            book.all.count, keyed: book.all.count { !book.keys(of: $0.id).isEmpty },
+            changed: shortcuts.own.contains { $0.name == shortcuts.active } ? changes.count : nil)
+        hasRoom.value = shortcuts.hasRoom
     }
 
     /// A key field for each of the two keys. Their names say whose keys they are, so they are made again
@@ -270,6 +302,13 @@ public struct ShortcutsEditor: BuiltIn {
         }
         // Many keys change at once: what happened is said, and how to have them back.
         if all { tell(Words.keysReset(name)) }
+    }
+
+    private func duplicate() {
+        guard let shortcuts = surface?.commands?.shortcuts else { return }
+        step(Words.duplicateSet) { shortcuts.duplicate() }
+        // The select shows the copy already; a screen reader is told which set is in use.
+        surface?.say(Words.setInUse(shortcuts.active ?? Words.defaultSet))
     }
 
     /// Shows a line under the buttons and says it. An empty one takes the last away.

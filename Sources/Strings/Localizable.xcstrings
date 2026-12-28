@@ -251,6 +251,16 @@
         }
       }
     },
+    "%lld changed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld changed"
+          }
+        }
+      }
+    },
     "%lld columns" : {
       "localizations" : {
         "en" : {
@@ -266,6 +276,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld columns"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld commands" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld command"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commands"
                 }
               }
             }
@@ -941,6 +973,16 @@
         }
       }
     },
+    "Duplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "en" : {
@@ -1341,6 +1383,16 @@
         }
       }
     },
+    "Lists only the commands whose keys you changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lists only the commands whose keys you changed."
+          }
+        }
+      }
+    },
     "Lists the ones that have no room for their names here." : {
       "localizations" : {
         "en" : {
@@ -1367,6 +1419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Look"
+          }
+        }
+      }
+    },
+    "Makes a copy of this set of keys and uses the copy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes a copy of this set of keys and uses the copy."
           }
         }
       }
@@ -1987,6 +2049,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All"
+          }
+        }
+      }
+    },
+    "Show changed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show changed"
           }
         }
       }
@@ -3469,6 +3541,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "written as cubic-bezier(x1, y1, x2, y2), with x1 and x2 from 0 to 1"
+          }
+        }
+      }
+    },
+    "%lld with a key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld with a key"
           }
         }
       }
