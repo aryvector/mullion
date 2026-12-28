@@ -163,6 +163,23 @@ extension Theme {
     ) -> NSFont {
         FontBook().face(family: self[face.family], size: self[size], bold: bold, evenDigits: face.isData) as NSFont
     }
+
+    /// How wide the painter will draw a text, for a part of the app's own that is as wide as its words
+    /// (`CustomPart.size`).
+    ///
+    /// ```swift
+    /// func size(in room: CGSize, _ theme: Theme) -> CGSize {
+    ///     CGSize(width: theme.width(of: count.value), height: theme[.sizeRow])
+    /// }
+    /// ```
+    ///
+    /// Cost: the line is laid out each time. While it draws, a part asks its painter, which keeps it.
+    @MainActor public func width(
+        of text: String, size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false
+    ) -> Double {
+        FontBook().width(
+            of: text, family: self[face.family], size: self[size], bold: bold, evenDigits: face.isData, kept: false)
+    }
 }
 
 /// The title of a section inside a window or a panel (CONTROLS, "Heading").

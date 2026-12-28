@@ -77,6 +77,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
 - New: every control of the theme picker and the shortcuts editor has a hint, and the rows of both have a menu: use a theme by
   day or by night, change or reset the key of a command.
+- New: `Theme.width(of:)` measures a text before it is drawn, for a custom part that is as wide as its words.
 
 ## 0.6.0
 

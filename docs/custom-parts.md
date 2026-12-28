@@ -252,6 +252,7 @@ func draw(_ painter: Painter, in size: CGSize) {
 **Colours and sizes.** An app's own colours are tokens too: `painter.fill(box, Token<Color>("app.clip.voice"))`
 ([Tokens and themes](tokens-and-themes.md)). The shape of the part is yours, and you may give it in points. A size from a token,
 such as `theme[.sizeRow]` in `size(in:_:)`, grows with the user's text size; a typed number stays.
+A part as wide as its words asks the theme: `theme.width(of: name)` takes the size, the face and `bold` as the painter's does.
 
 **Pictures.** A picture keeps its shape, its edges lie on whole pixels, and nothing is drawn outside the box. With `.trueSize`,
 one pixel of the image is one point. The painter does not say where the picture landed. For `.fit`, scale the image by

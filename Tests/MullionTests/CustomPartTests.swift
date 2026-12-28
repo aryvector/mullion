@@ -1742,4 +1742,18 @@ struct Worked: CustomPart {
             plain == look.fonts.face(family: theme[.fontMono], size: theme[.textBody], bold: false, evenDigits: true)
                 as NSFont)
     }
+
+    // A part that is as wide as its words is asked for its size before it draws: the theme gives the width the painter has.
+    @Test func theThemeMeasuresATextAsThePainterDrawsIt() {
+        let (theme, fonts) = (look.theme, look.fonts)
+        #expect(theme.width(of: "") == 0)
+        #expect(
+            theme.width(of: "12 open")
+                == fonts.width(of: "12 open", family: theme[.fontMono], size: theme[.textBody], bold: false))
+        #expect(
+            theme.width(of: "Wide words", size: .textProse, face: .prose, bold: true)
+                == fonts.width(
+                    of: "Wide words", family: theme[.fontProse], size: theme[.textProse], bold: true, evenDigits: false)
+        )
+    }
 }

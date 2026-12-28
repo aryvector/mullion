@@ -424,6 +424,7 @@ Theme.subscript(_:_:_:): subscript(token: Token<Double>, file: StaticString = #f
 Theme.subscript(_:_:_:): subscript(token: Token<String>, file: StaticString = #fileID, line: UInt = #line) -> String { get }
 Theme.text(named:): func text(named name: String) -> String?
 Theme.textCase: let textCase: TextCase
+Theme.width(of:size:face:bold:): @MainActor func width(of text: String, size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> Double
 Theme.windowFrame: let windowFrame: WindowFrame
 Theme: struct Theme
 ThemeChoice.followSystem(day:night:): case followSystem(day: String = "light", night: String = "dark")
