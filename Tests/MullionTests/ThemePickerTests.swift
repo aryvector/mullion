@@ -51,6 +51,29 @@ import Testing
         }
     }
 
+    @Test func everyControlSaysWhatItDoesAndTheMenuOfAThemeMakesItTheThemeOfTheDayOrTheNight() throws {
+        let look = try look()
+        let (surface, picker) = try show(look)
+        let controls: [Node] =
+            all(SelectNode.self, in: picker) + all(ChoiceNode.self, in: picker) + all(SwitchNode.self, in: picker)
+        #expect(controls.count == 4 && controls.allSatisfy { !$0.hintLine.isEmpty })
+
+        func open(_ place: Int) throws -> MenuNode? {
+            let rows = try #require(all(RowsNode.self, in: picker).first)
+            surface.menuAsked(
+                at: CGPoint(x: rows.frame.midX, y: rows.frame.minY + (Double(place) + 0.5) * look.theme[.sizeRow]))
+            surface.layoutSubtreeIfNeeded()
+            return (surface.overlay as? MenuStack)?.menus.first
+        }
+        // "light" by night: the app follows the system from here on.
+        let menu = try #require(try open(2))
+        #expect(menu.items.map(\.name) == ["Use as day theme", "Use as night theme"])
+        menu.items[1].press?()
+        #expect(look.choice == .followSystem(day: "light", night: "light"))
+        surface.closeOverlay()
+        try #expect(open(0) == nil, "the two selects are for the first row")
+    }
+
     @Test func itListsFollowTheSystemAndEveryThemeFoundAndTheChoiceInUseIsSelected() throws {
         let look = try look()
         // Every theme, without the contrast twins: the switch is the control for those.

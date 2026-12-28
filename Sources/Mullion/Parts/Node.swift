@@ -297,14 +297,25 @@ enum Pointer: Equatable {
     /// The menu the app gave the part (`Part.menu`).
     var contextMenu: (@MainActor () -> Menu)?
 
+    /// The menu of a part inside one of the kit's own, whose lines are no commands of the app.
+    var ownMenu: (@MainActor () -> [MenuEntry])?
+
     /// True where a menu opens for a right click on it: its own, or that of a part around it.
-    final var opensMenu: Bool { sequence(first: self, next: \.parent).contains { $0.contextMenu != nil } }
+    final var opensMenu: Bool {
+        sequence(first: self, next: \.parent).contains { $0.contextMenu != nil || $0.ownMenu != nil }
+    }
 
     /// A press of the other button at this point of its box, or the keyboard's call for its menu (`byKey`), which
     /// then opens at this point. False when it has no menu to open there, and the part around it is asked.
     func menu(at point: CGPoint, byKey: Bool) -> Bool {
-        guard let menu = contextMenu?(), !menu.items.isEmpty, let surface else { return false }
-        surface.open(menu, at: onSurface(CGRect(origin: point, size: .zero)), for: self)
+        guard let surface else { return false }
+        let place = onSurface(CGRect(origin: point, size: .zero))
+        if let menu = contextMenu?(), !menu.items.isEmpty {
+            surface.open(menu, at: place, for: self)
+            return true
+        }
+        guard let lines = ownMenu?(), !lines.isEmpty else { return false }
+        surface.open(MenuStack(lines, at: place), for: self) { _, room in room }
         return true
     }
 

@@ -84,7 +84,7 @@ public struct ShortcutsEditor: BuiltIn {
         let content = Column {
             // The select has its name over it: the search stands in one line with the select's box.
             Row(align: .end) {
-                search
+                search.hint(Words.searchShortcutsHint)
                 Shaped(part: Row {}) { [weak self] in self?.setPlace = $0 }
                 Button(Words.duplicateSet, when: hasRoom) { [weak self] in self?.duplicate() }
                     .hint(Words.duplicateSetHint)
@@ -115,17 +115,19 @@ public struct ShortcutsEditor: BuiltIn {
                 Spacer()
                 Switch(Words.showChanged, on: onlyChanged, when: hasChanges).hint(Words.showChangedHint)
             }
-            Table(
-                lines, columns: columns(surface.look.theme[.sizeTarget]), selected: selected, named: Words.shortcuts,
-                typeToJump: { $0.name },
-                // Return on a row goes to its key: no trip back through the buttons.
-                onOpen: { [weak self] _ in self?.toKeys() },
-                empty: {
-                    // "Empty: an empty state": what is missing, what to do, and the button that does it.
-                    EmptyState(saying: typed.map(Words.noCommands), Words.searchOther) {
-                        Button(Words.clearSearch) { [typed] in typed.value = "" }
-                    }
-                })
+            Shaped(
+                part: Table(
+                    lines, columns: columns(surface.look.theme[.sizeTarget]), selected: selected,
+                    named: Words.shortcuts, typeToJump: { $0.name },
+                    // Return on a row goes to its key: no trip back through the buttons.
+                    onOpen: { [weak self] _ in self?.toKeys() },
+                    empty: {
+                        // "Empty: an empty state": what is missing, what to do, and the button that does it.
+                        EmptyState(saying: typed.map(Words.noCommands), Words.searchOther) {
+                            Button(Words.clearSearch) { [typed] in typed.value = "" }
+                        }
+                    })
+            ) { [weak self] in $0.ownMenu = { self?.menu() ?? [] } }
         }
         adopt([content.build()])
         // A panel of the system's, put on a window that shows none, could be neither seen nor answered, and as a
@@ -242,6 +244,17 @@ public struct ShortcutsEditor: BuiltIn {
                 Words.secondKeyColumn,
                 KeyField(
                     name.map(Words.secondKeyFor) ?? Words.secondKeyColumn, key: second, when: hasRow, clash: clash)),
+        ]
+    }
+
+    /// What can be done with the command that is selected.
+    private func menu() -> [MenuEntry] {
+        guard chosen != nil else { return [] }
+        return [
+            MenuEntry(row: MenuRow(name: Words.changeShortcut)) { [weak self] in self?.toKeys() },
+            MenuEntry(row: MenuRow(name: Words.resetKey, isOff: !canResetRow.value)) { [weak self] in
+                self?.reset(all: false)
+            },
         ]
     }
 

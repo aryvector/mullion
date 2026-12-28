@@ -75,6 +75,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a `Message` that says nothing still took a gap in the column it is in.
 - Fixed: the line between two areas took the clicks on the edge of a title bar beside it.
 - Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
+- New: every control of the theme picker and the shortcuts editor has a hint, and the rows of both have a menu: use a theme by
+  day or by night, change or reset the key of a command.
 
 ## 0.6.0
 

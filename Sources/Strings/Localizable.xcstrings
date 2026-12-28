@@ -733,6 +733,26 @@
         }
       }
     },
+    "Chooses the theme for the system's dark look." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chooses the theme for the system's dark look."
+          }
+        }
+      }
+    },
+    "Chooses the theme for the system's light look." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chooses the theme for the system's light look."
+          }
+        }
+      }
+    },
     "Clashes with" : {
       "localizations" : {
         "en" : {
@@ -1039,6 +1059,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finds a command by its name and runs it."
+          }
+        }
+      }
+    },
+    "Finds a command by its name or by its key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds a command by its name or by its key."
           }
         }
       }
@@ -1429,6 +1459,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Makes a copy of this set of keys and uses the copy."
+          }
+        }
+      }
+    },
+    "Makes every text of the app smaller or larger." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes every text of the app smaller or larger."
+          }
+        }
+      }
+    },
+    "Makes texts and lines stand out more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes texts and lines stand out more."
           }
         }
       }
@@ -2739,6 +2789,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unfold %@"
+          }
+        }
+      }
+    },
+    "Use as day theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use as day theme"
+          }
+        }
+      }
+    },
+    "Use as night theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use as night theme"
           }
         }
       }

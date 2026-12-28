@@ -89,10 +89,13 @@ struct ThemeLine: Equatable {
                         Spacer()
                         Text(line.fails > 0 ? Words.themeFails(line.fails) : "", rank: .muted, verbatim: true)
                     })
-            ) { [weak self] in self?.list = $0 }
+            ) { [weak self] in
+                self?.list = $0
+                $0.ownMenu = { [weak self] in self?.menu() ?? [] }
+            }
             Row {
-                Select(Words.dayTheme, options: names, selected: day, when: follows)
-                Select(Words.nightTheme, options: names, selected: night, when: follows)
+                Select(Words.dayTheme, options: names, selected: day, when: follows).hint(Words.dayThemeHint)
+                Select(Words.nightTheme, options: names, selected: night, when: follows).hint(Words.nightThemeHint)
             }
             Column(gap: .space2) {
                 // The choice says this name itself; drawn over it, it is not said twice.
@@ -100,8 +103,9 @@ struct ThemeLine: Equatable {
                     ($0 as? TextNode)?.isSpoken = false
                 }
                 Choice(Words.textSize, options: look.theme.textSteps.map(Words.factor), selected: step)
+                    .hint(Words.textSizeHint)
             }
-            Switch(Words.moreContrast, on: contrast)
+            Switch(Words.moreContrast, on: contrast).hint(Words.moreContrastHint)
             Text(note, rank: .muted, lines: .wrap, verbatim: true)
         }
         adopt([content.build()])
@@ -111,6 +115,22 @@ struct ThemeLine: Equatable {
             night.watch { [weak self] in self?.chose() },
             step.watch { [weak self] in self?.set { $0.setTextStep($1.step.value) } },
             contrast.watch { [weak self] in self?.set { $0.switchMoreContrast($1.contrast.value) } },
+        ]
+    }
+
+    /// What can be done with the theme that is selected. A press of the other button on a row wears its theme first, as
+    /// any press does. "Follow the system" has no menu: the two selects under the list are for it.
+    private func menu() -> [MenuEntry] {
+        guard let at = place.value, names.indices.contains(at - 1) else { return [] }
+        func line(_ name: String, _ choose: @escaping @MainActor (ThemePickerNode) -> Void) -> MenuEntry {
+            MenuEntry(row: MenuRow(name: name)) { [weak self] in
+                guard let self else { return }
+                choose(self)
+                place.value = 0
+            }
+        }
+        return [
+            line(Words.useByDay) { $0.day.value = at - 1 }, line(Words.useByNight) { $0.night.value = at - 1 },
         ]
     }
 

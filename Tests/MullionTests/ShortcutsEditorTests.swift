@@ -142,8 +142,26 @@ import Testing
         let controls: [Node] =
             all(ButtonNode.self, in: shown.editor) + all(SelectNode.self, in: shown.editor)
             + all(KeyFieldNode.self, in: shown.editor) + all(SwitchNode.self, in: shown.editor)
-        #expect(controls.count == 9)
+            + all(EntryNode.self, in: shown.editor)
+        #expect(controls.count == 10)
         #expect(controls.allSatisfy { !$0.hintLine.isEmpty })
+    }
+
+    // The other button on a command: its row is selected, and the menu goes to its key or puts its first keys back.
+    @Test func theMenuOfACommandGoesToItsKeyAndPutsItsFirstKeysBack() throws {
+        let shown = try show()
+        func open(_ place: Int) throws -> MenuNode {
+            let rows = try #require(all(TableNode.self, in: shown.editor).first).rows
+            shown.surface.menuAsked(
+                at: CGPoint(x: rows.frame.midX, y: rows.frame.minY + (Double(place) + 0.5) * look.theme[.sizeRow]))
+            shown.surface.layoutSubtreeIfNeeded()
+            return try #require((shown.surface.overlay as? MenuStack)?.menus.first)
+        }
+        let menu = try open(0)
+        #expect(menu.items.map(\.name) == ["Change shortcut", "Reset this key"])
+        #expect(menu.items.map(\.isOff) == [false, true], "no key of it was changed")
+        menu.items[0].press?()
+        #expect(shown.surface.focused is KeyFieldNode)
     }
 
     // SPEC 7: "A command added later … appears in the menu bar, command search and the shortcuts editor at

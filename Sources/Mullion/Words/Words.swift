@@ -501,6 +501,7 @@ extension Words {
 // The shortcuts editor.
 extension Words {
     static var searchShortcuts: String { text("Search shortcuts") }
+    static var searchShortcutsHint: String { text("Finds a command by its name or by its key.") }
     static var shortcutSet: String { text("Shortcut set") }
     static var shortcuts: String { text("Shortcuts") }
     static var groupColumn: String { text("Group") }
@@ -547,6 +548,12 @@ extension Words {
     static var nightTheme: String { text("Night theme") }
     static var textSize: String { text("Text size") }
     static var moreContrast: String { text("More contrast") }
+    static var dayThemeHint: String { text("Chooses the theme for the system's light look.") }
+    static var nightThemeHint: String { text("Chooses the theme for the system's dark look.") }
+    static var textSizeHint: String { text("Makes every text of the app smaller or larger.") }
+    static var moreContrastHint: String { text("Makes texts and lines stand out more.") }
+    static var useByDay: String { text("Use as day theme") }
+    static var useByNight: String { text("Use as night theme") }
     /// The table gives each language its own forms: "too little contrast in 1 colour pair", "… in 3 colour pairs".
     static func themeFails(_ pairs: Int) -> String { text("too little contrast in \(pairs) colour pairs") }
     static func pair(_ foreground: String, on background: String) -> String { text("\(foreground) on \(background)") }

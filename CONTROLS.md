@@ -873,6 +873,7 @@ There is no toast (`SPEC.md` section 14).
   changed. "Show changed" lists only these. "Duplicate", beside the select, makes a copy of the set in use and uses it.
 - As built: a command counts as changed when its keys are others than in the set the user's own was copied from, also
   when it lost a key to another command. With nothing changed, "show changed" is off.
+- As built: the menu of a command goes to its key field or puts its first keys back.
 - As built: in the search field, return goes to the key field of the selected row or the first
   found, and down to the table on that row, as command search takes the same keys. A row that is given a key the
   search no longer finds stays, with the keyboard on its field, until the search changes.
@@ -889,4 +890,6 @@ There is no toast (`SPEC.md` section 14).
 - A choice of "follow the system", with a select for the day theme and one for the night theme, and every theme
   found, each with a small sample of its colours. A choice of four text sizes (`text.steps`). A "more contrast"
   switch. A theme that fails the contrast floors is marked with a note that says which pairs fail.
+- As built: each control has its line for the status bar and the tooltip. The menu of a theme makes it the theme of the
+  day or of the night, and the app follows the system from then on.
 </details>
