@@ -200,16 +200,18 @@ Mover(
     draw: { painter, size in painter.fill(CGRect(origin: .zero, size: size), .accent) })
 ```
 
-`Mover(_ reading: Reading<T>, box: (T, CGSize, Theme) -> CGRect, draw: (Painter, CGSize) -> Void)` is something that moves over
-the part on a layer of its own, such as a playhead on a timeline.
+`Mover(_ reading: Reading<T>, redraws: Bool = false, box: (T, CGSize, Theme) -> CGRect, draw: (Painter, CGSize) -> Void)` is
+something that moves over the part on a layer of its own, such as a playhead on a timeline.
 
 - `box`: where it is inside the part for the value, given the part's size and the theme worn now. Take a line's width from
   the theme, so that a theme with another `line.focus` moves the edge too.
 - `draw`: what it looks like, in a box of the size it is given.
+- `redraws`: true for what looks different with each value, such as a number that changes four times a second. Mullion then
+  draws the mover again with each change, and still not the part under it.
 
-When the value changes, Mullion moves the layer. It draws neither the mover nor the part under it again, unless the mover's
-size changed. A scroll draws no mover again; a change of theme does. While a menu or a tooltip lies over the window, a mover is
-drawn with its part.
+When the value changes, Mullion moves the layer. Without `redraws` it draws neither the mover nor the part under it again,
+unless the mover's size changed. A scroll draws no mover again; a change of theme does. While a menu or a tooltip lies over
+the window, a mover is drawn with its part.
 
 A size from `size(in:_:)` or a mover's box must be finite, and at most 1,000,000,000 points on a side. Anything else is a mistake,
 and that part or mover is not drawn.

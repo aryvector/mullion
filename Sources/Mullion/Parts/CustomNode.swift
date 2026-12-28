@@ -198,6 +198,11 @@ enum Gesture: Equatable {
         guard boxes.indices.contains(place) else { return }
         let (old, new) = (boxes[place], box(of: place))
         boxes[place] = new
+        if movers[place].redraws {
+            // Also while it is drawn with its part: its layer has the new value when it shows again.
+            drawn[place] = nil
+            surface?.shownChanged(on: self)
+        }
         guard surface?.moversOnLayers == true else {
             surface?.redraw(within(old), of: self)
             surface?.redraw(within(new), of: self)

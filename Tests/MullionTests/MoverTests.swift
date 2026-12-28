@@ -119,6 +119,66 @@ import Testing
         #expect(log.areas.allSatisfy { CGRect(x: 20, y: 0, width: 2, height: 40).contains($0) }, "\(log.areas)")
     }
 
+    /// A number that changes where it stands, and beside it a mark that stands still for the same values.
+    struct Readout: CustomPart {
+        let number: Value<Double>
+        let log: Asks
+        final class Asks { var (drawn, marks): ([Double], Int) = ([], 0) }
+
+        func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 200, height: 40) }
+        func draw(_ painter: Painter, in size: CGSize) {}
+        func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "\(number.value)") }
+        var movers: [Mover] {
+            [
+                Mover(number.map { $0 }, redraws: true) { _, _, _ in
+                    CGRect(x: 0, y: 0, width: 60, height: 20)
+                } draw: { _, _ in
+                    log.drawn.append(number.value)
+                },
+                Mover(number.map { $0 }) { _, _, _ in
+                    CGRect(x: 100, y: 0, width: 60, height: 20)
+                } draw: { _, _ in
+                    log.marks += 1
+                },
+            ]
+        }
+    }
+
+    // Finding 198: a number that changes four times a second had eight layers of the window's grid drawn each time.
+    @Test func aMoverThatAsksIsDrawnWithItsValueAndNothingElseIs() throws {
+        let part = Readout(number: Value(1), log: Readout.Asks())
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 300))
+        surface.show(
+            Column(gap: .space0) {
+                part
+                Button("elsewhere") {}
+            })
+        func draw() throws {
+            surface.drawNow()
+            for layer in try #require(surface.lifted.sublayers?.last?.sublayers) { layer.displayIfNeeded() }
+        }
+        try draw()
+        let column = try #require(surface.root)
+        let node = try #require(column.children.first as? CustomNode)
+        #expect(part.log.drawn == [1] && part.log.marks == 1)
+        let (draws, parts) = (surface.counts.draws, node.drawCount)
+        part.number.value = 2
+        try draw()
+        #expect(part.log.drawn == [1, 2] && part.log.marks == 1)
+        #expect(surface.counts.draws == draws && node.drawCount == parts)
+
+        // Under a tooltip it is drawn with its part. What changed meanwhile is on its layer when the tooltip is gone.
+        let button = try #require(node.parent?.children.last)
+        surface.showTip(Told(name: "elsewhere", key: nil, line: ""), for: button)
+        try draw()
+        part.number.value = 3
+        try draw()
+        surface.endTip()
+        part.log.drawn = []
+        try draw()
+        #expect(part.log.drawn.contains(3) && node.moverDrawCount == 4, "\(part.log.drawn) \(node.moverDrawCount)")
+    }
+
     /// A part as wide as a timeline zoomed far in, with a selection over most of it.
     struct Wide: CustomPart {
         let at: Value<Double>

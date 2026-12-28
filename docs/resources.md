@@ -113,7 +113,7 @@ Each public type also says its cost in a `Cost:` line of its documentation.
 | `ShortcutsEditor` | One table that holds only the rows in view, and eight controls. |
 | `ThemePicker` | A row for each theme and four controls. |
 | `CustomPart` | One node. A followed value's change draws the area the part names, once a frame at most. |
-| `Mover` | One layer the size of its box; moving it draws nothing. |
+| `Mover` | One layer the size of its box; moving it draws nothing. With `redraws` each change draws that layer. |
 | `Hosted` | One node and the view; Mullion draws nothing in its box. |
 | `Block` | The marks of one drawing, a few hundred bytes a part; `draw` keeps nothing between calls. |
 | `TokenSet`, `Theme`, `Token` | About 60 values a theme. Reading a token is one lookup by name for an app's own name, none for Mullion's. |

@@ -328,25 +328,29 @@ public enum Input {
 /// ```
 ///
 /// When the value changes the layer is moved. Neither the mover nor the part under it is drawn again, unless
-/// the mover's size changed.
+/// the mover's size changed. With `redraws` the mover is drawn again with each change and the part under it is not: for a
+/// number or a graph that changes a few times a second.
 ///
-/// Cost: one layer the size of its box.
+/// Cost: one layer the size of its box. One that is drawn again and again keeps a second copy of itself.
 @MainActor public struct Mover {
     let watch: @MainActor (@escaping @MainActor () -> Void) -> Watch
+    let redraws: Bool
     let box: @MainActor (CGSize, Theme) -> CGRect
     let draw: @MainActor (Painter, CGSize) -> Void
 
     /// - Parameters:
     ///   - reading: the value it moves with.
+    ///   - redraws: true when it looks different with each value, not only stands elsewhere.
     ///   - box: where it is inside the part for that value, given the part's size and the theme worn now, for a
     ///     size of the look such as the width of a line.
     ///   - draw: what it looks like, inside a box of the size it is given.
     public init<T>(
-        _ reading: Reading<T>, box: @escaping @MainActor (T, CGSize, Theme) -> CGRect,
+        _ reading: Reading<T>, redraws: Bool = false, box: @escaping @MainActor (T, CGSize, Theme) -> CGRect,
         draw: @escaping @MainActor (Painter, CGSize) -> Void
     ) {
         watch = { reading.watch($0) }
         self.box = { box(reading.value, $0, $1) }
+        self.redraws = redraws
         self.draw = draw
     }
 }
