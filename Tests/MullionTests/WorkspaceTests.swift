@@ -1195,6 +1195,43 @@ import Testing
         #expect(shown(at: 600) == ["stage", "form"] && !isFolded.value && now(surface) == last)
     }
 
+    // SPEC 5, as above, with one `folded` for all tabs of a stack: the desk telling the one in front that it is open is no
+    // request for the others.
+    @Test func tabsThatShareTheirFoldedAskForNothingWhileTheyAreTold() throws {
+        let (areFolded, isFolded) = (Value(false), Value(false))
+        let surface = show(
+            Window("app") {
+                Workspace("edit") {
+                    Split {
+                        Area("cuts", smallest: 200, folds: true) {
+                            Tabs {
+                                Panel("map", folded: areFolded) { Text("map") }
+                                Panel("numbers", folded: areFolded) { Text("numbers") }
+                                Panel("record", folded: areFolded) { Text("record") }
+                            }
+                        }
+                        Area("stage", smallest: 300) { Panel("stage") { Text("picture") } }
+                        Area("form", smallest: 200, folds: true) { Panel("form", folded: isFolded) { Text("size") } }
+                    }
+                }
+            })
+        let desk = try #require(surface.desk?.desk)
+        func shown() -> [String] {
+            surface.setFrameSize(CGSize(width: 600, height: 500))
+            surface.layoutSubtreeIfNeeded()
+            return surface.desk?.panels.map(\.panel.id) ?? []
+        }
+        #expect(shown() == ["map", "stage"] && isFolded.value)
+        desk.change(focus: "form") { _ in }
+        #expect(shown() == ["stage", "form"] && desk.asked == "form" && areFolded.value && !isFolded.value)
+        // Built again while the stack has no room still.
+        surface.desk?.build()
+        #expect(shown() == ["stage", "form"] && desk.asked == "form" && areFolded.value)
+        // The app's own false is a request still.
+        areFolded.value = false
+        #expect(shown() == ["map", "stage"] && !areFolded.value && isFolded.value)
+    }
+
     // SPEC 8: "An area of a workspace with a share of 0 that may fold starts folded away, as in a split."
     @Test func anAreaOfAWorkspaceWithAShareOfNothingStartsFoldedAway() throws {
         let surface = show(

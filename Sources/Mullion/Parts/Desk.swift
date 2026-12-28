@@ -84,8 +84,8 @@ import CoreGraphics
     private var cramped: Set<String> = []
     /// What follows the `folded` and the `shown` of the panels.
     private var panelWatches: [Watch] = []
-    /// The panel whose `folded` is being told, and not asked.
-    private var telling: String?
+    /// The `folded` that is being told, and not asked. Several panels may share it.
+    private var telling: Value<Bool>?
     /// Opens a window that is open while its value says so: for a panel that floats.
     var follow: ((Window) -> Void)?
     /// The smallest width of each panel when it was last open: its place keeps that while it is folded.
@@ -415,14 +415,14 @@ import CoreGraphics
     func tell(_ panel: Panel?, folded: Bool) {
         guard let panel, let value = panel.folded, value.value != folded else { return }
         let before = telling
-        telling = panel.id
+        telling = value
         value.value = folded
         telling = before
     }
 
     private func foldWasSet(_ panel: Panel) {
         let id = panel.id
-        guard telling != id, panel.folded?.value == false, ask(forPanel: id) else { return }
+        guard panel.folded !== telling, panel.folded?.value == false, ask(forPanel: id) else { return }
         nameFronts(id)
         node?.build()
     }
