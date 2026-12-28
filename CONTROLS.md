@@ -675,8 +675,9 @@ True of all three:
 
 - **Use it for** panels that share one area. Only the front one is shown and only it does work.
 - **Look:** the fold arrow, then names in a row with a line between them. The front one is bold with a line of `color.accent`
-  under it. The names that have no room are in a menu after the others. The one in front always shows, and the count or the
-  note keeps its room before the other names do.
+  under it. Each name keeps its place whatever is in front. How many show follows from the width of the bar alone, beside the
+  widest actions of the panels in the stack; the others are in a menu after them. A front one that is not among the first takes
+  the place of the last. The count or the note is cut to the room that is left.
 - **Inside a panel** (`style: .row`) they are a boxed row, as a choice is, without an arrow: the panel around them folds. The
   row stands `space.6` from the edges, so that panel has no `padding` of its own.
 - **Keys:** left and right change the front tab; space folds the stack and opens it. **Pointer:** click to bring to front; drag a tab out to unstack.

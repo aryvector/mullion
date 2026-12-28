@@ -170,8 +170,9 @@ import CoreGraphics
 }
 
 /// The bar of panels stacked as tabs (CONTROLS, "Tabs"): the arrow that folds the stack, their names in a row, the
-/// front one in bold with a line of `color.accent` under it; then the count or the note of the front one. The names that
-/// have no room are in a menu after the others. The front one always shows, and is cut last, after the note.
+/// front one in bold with a line of `color.accent` under it; then the count or the note of the front one, cut to the
+/// room that is left. The names that have no room are in a menu after the others. Each name keeps its place whatever is in
+/// front, and only the width of the bar says how many show; the front one always does.
 /// Inside another panel (`Tabs(style: .row)`) it is a boxed row without the arrow, drawn as a choice is.
 @MainActor final class TabBarNode: PanelBarNode {
     private let ids: [String]
@@ -182,8 +183,9 @@ import CoreGraphics
     private(set) var boxes: [CGRect] = []
     /// The box of the sign that opens the menu of the others. Nil while all of them have room.
     private(set) var more: CGRect?
-    /// How wide the count or the note was when the tabs were placed.
-    private var noteWide = 0.0
+    /// The room that the leading parts and the actions take in the bar, of the stacked panel where they take the most.
+    var widestEnds = 0.0
+    private var arrow = 0.0
     private var after = FittedText()
 
     init(_ ids: [String], front: String, desk: Desk) {
@@ -271,7 +273,7 @@ import CoreGraphics
         }
         let target = theme[.sizeTarget]
         let tall = hasArrow ? theme[.sizeHead] : max(theme[.sizeControl], target)
-        let arrow = hasArrow ? max(tall, target) : 0
+        arrow = hasArrow ? max(tall, target) : 0
         // The one in front, and the sign of the menu that holds the others.
         return Request(
             least: CGSize(width: arrow + target * Double(min(names.count, 2)), height: tall),
@@ -281,28 +283,36 @@ import CoreGraphics
     /// The count or the note of the panel in front, as it is shown.
     private var note: String { surface.flatMap { owner?.head.afterTitle($0.look) } ?? "" }
 
-    // Another length may leave more names room, or fewer.
-    override func noteChanged() {
-        if let theme = surface?.look.theme, width(note, theme) != noteWide { resized() }
-        changed()
+    /// The tabs that show in a bar this wide: the first ones that fit beside the widest actions of the stack. A front one
+    /// that is not among them takes the place of the last.
+    private func fitting(_ width: Double, _ sign: Double) -> Range<Int> {
+        let free = width - arrow - widestEnds
+        guard names.reduce(0, { $0 + $1.wide }) > free else { return names.indices }
+        func fit(_ room: Double) -> Range<Int> {
+            var used = 0.0
+            return 0..<(names.firstIndex { name in
+                used += name.wide
+                return used > room
+            } ?? names.count)
+        }
+        let first = fit(free - sign)
+        return first.contains(frontPlace) ? first : fit(free - sign - names[frontPlace].wide)
+    }
+
+    /// How much of a bar this wide the arrow and the tabs take, with the sign of the menu.
+    func tabsEnd(_ width: Double, _ theme: Theme) -> Double {
+        guard names.indices.contains(frontPlace) else { return 0 }
+        let (shown, sign) = (fitting(width, theme[.sizeTarget]), theme[.sizeTarget])
+        let front = shown.contains(frontPlace) ? 0 : names[frontPlace].wide
+        return names[shown].reduce(arrow + front + (shown.count == names.count ? 0 : sign)) { $0 + $1.wide }
     }
 
     override func arrangeRest(_ pass: LayoutPass) {
+        guard names.indices.contains(frontPlace) else { return }
         let theme = pass.theme
         let room = max(frame.width - taken - led - arrowBox.maxX, 0)
-        noteWide = width(note, theme)
-        // The note keeps its room before the names behind the front one do.
-        let free = room - (noteWide > 0 ? noteWide + 2 * theme[.space3] : 0)
-        var shown = Set(names.indices)
         let sign = theme[.sizeTarget]
-        if names.reduce(0, { $0 + $1.wide }) > free {
-            shown = [frontPlace]
-            var used = names[frontPlace].wide + sign
-            for place in names.indices where place != frontPlace && used + names[place].wide <= free {
-                shown.insert(place)
-                used += names[place].wide
-            }
-        }
+        let shown = Set(fitting(frame.width, sign)).union([frontPlace])
         let all = shown.count == names.count
         var start = arrowBox.maxX
         let new = names.indices.map { place in

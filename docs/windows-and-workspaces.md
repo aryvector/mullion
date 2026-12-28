@@ -66,7 +66,8 @@ For a set of tools of which one is active, use a [`ToolStrip`](controls.md#tool-
 ## Tabs
 
 `Tabs(front: Value<String>? = nil, style: Style = .bar, _ panels)` puts panels in one area. Only the one in front shows and does
-work. The names that have no room are in a menu after the others.
+work. The names keep their places whatever is in front; those that have no room are in a menu after the others. How many show
+follows from the width alone, beside the widest `actions` of the stacked panels, so keep those short.
 
 Inside a panel, `style: .row` draws them as a boxed row without an arrow, `space.6` from the edges. Give the panel around them no
 padding: `Panel("inspector", padding: .space0) { Tabs(style: .row) { … } }`. Each tab has its own padding, and with `.space0` a

@@ -127,14 +127,8 @@ public struct Panel: BuiltIn {
         self.tabs = tabs
         head = PanelHeadNode(panel)
         bar = desk.flatMap { tabs.count > 1 || $0.inRow ? TabBarNode(tabs, front: panel.id, desk: $0) : nil } ?? head
-        func row(_ parts: [any Part]) -> LineNode? {
-            guard !parts.isEmpty else { return nil }
-            let row = LineNode(.across, gap: .space4, align: .center)
-            row.adopt(parts.build())
-            return row
-        }
-        leading = row(panel.leading)
-        actions = row(panel.actions)
+        leading = Self.row(panel.leading)
+        actions = Self.row(panel.actions)
         super.init()
         (head.owner, bar.owner, bar.desk) = (self, self, desk)
         if !folds || !(panel.folded?.value ?? folded) { body = made() }
@@ -143,6 +137,13 @@ public struct Panel: BuiltIn {
             guard let self, let folded = self.panel.folded?.value else { return }
             set(folded: folded)
         }
+    }
+
+    private static func row(_ parts: [any Part]) -> LineNode? {
+        guard !parts.isEmpty else { return nil }
+        let row = LineNode(.across, gap: .space4, align: .center)
+        row.adopt(parts.build())
+        return row
     }
 
     var isStacked: Bool { bar !== head }
@@ -201,13 +202,51 @@ public struct Panel: BuiltIn {
     }
 
     /// What the actions can do without: a search field that is open there makes the panel no wider.
-    private var spare: Double { actions?.children.reduce(0) { $0 + $1.gives } ?? 0 }
+    private var spare: Double { Self.spare(actions) }
+    private static func spare(_ actions: LineNode?) -> Double { actions?.children.reduce(0) { $0 + $1.gives } ?? 0 }
+
+    /// The room these measured actions take at the bar's end, with what stands free on both sides of them.
+    private static func taken(_ actions: LineNode?, _ theme: Theme) -> Double {
+        actions.map { $0.request.wanted.width - spare($0) + 2 * theme[.space2] } ?? 0
+    }
+
+    /// What the bar's ends take of the stacked panels that do not show, and the sizes they were measured with.
+    private var others: (measures: [String: TokenValue], wide: Double)?
+
+    /// The parts of those panels are built for this alone, once: so a click on a tab leaves the other tabs where they are,
+    /// also when its panel has wider actions.
+    private func widestOfOthers(_ pass: LayoutPass) -> Double {
+        let theme = pass.theme
+        if let others, others.measures == theme.measures { return others.wide }
+        // Nothing of the app's runs for a part that is never shown, and none of them asks for the keyboard.
+        func quiet(_ node: Node) {
+            (node.acting, node.askedByValue, node.menuAskedByValue) = ([], nil, nil)
+            node.children.forEach(quiet)
+        }
+        func measured(_ parts: [any Part]) -> LineNode? {
+            guard let row = Self.row(parts) else { return nil }
+            quiet(row)
+            row.surface = surface
+            _ = row.measure(pass)
+            row.surface = nil
+            return row
+        }
+        let wide = tabs.lazy.filter { $0 != self.panel.id }.compactMap { self.desk?.space?.panels[$0] }.map { panel in
+            self.led(measured(panel.leading).map { Double($0.request.wanted.width) } ?? 0, theme)
+                + Self.taken(measured(panel.actions), theme)
+        }.max() ?? 0
+        others = (theme.measures, wide)
+        return wide
+    }
 
     override func ask(_ pass: LayoutPass) -> Request {
         let offered = pass.room
         let around = around(pass.theme)
         bar.led = led(leading.map { Double($0.measure(pass).wanted.width) } ?? 0, pass.theme)
         let ends = (actions?.measure(pass).wanted.width ?? 0) + bar.led + 2 * around
+        if let bar = bar as? TabBarNode {
+            bar.widestEnds = max(bar.led + Self.taken(actions, pass.theme), widestOfOthers(pass))
+        }
         let top = bar.measure(pass)
         let tall = around + top.wanted.height
         var request = Request(
@@ -242,7 +281,9 @@ public struct Panel: BuiltIn {
         if let actions {
             let inset = pass.theme[.space2]
             let size = actions.request.wanted
-            let room = max(top.width - bar.led - bar.request.least.width, size.width - spare + 2 * inset)
+            // An open search field takes what the title or the tabs leave.
+            let said = (bar as? TabBarNode)?.tabsEnd(top.width, pass.theme) ?? bar.request.least.width
+            let room = max(top.width - bar.led - said, size.width - spare + 2 * inset)
             taken = min(size.width + 2 * inset, top.width, spare > 0 ? room : .infinity)
             let box = CGRect(
                 x: top.width - taken + inset, y: max(tall - size.height, 0) / 2, width: max(taken - 2 * inset, 0),

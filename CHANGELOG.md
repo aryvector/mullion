@@ -37,6 +37,10 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: tab and shift-tab reach a custom part's `take` first. A part that returns true for every key now keeps tab: return
   false for the keys it does not use.
 - Changed: the tooltip of an item of a custom part stands at that item. It stood beside the whole part.
+- Changed: the names in a bar of tabs keep their places whatever is in front, and only the width of the bar says how many show.
+  A long note no longer takes the room of a name.
+- Fixed: the key of a workspace with ⌥ held, such as ⌥⇧5, wrote a sign into the text field with the keyboard. It opens the
+  workspace, and the text is taken.
 - Fixed: `Painter.path` takes the ink of a selected row, as lines, texts and icons do.
 - New: `Workspaces(swipes:)`: while it reads false, a swipe on the title bar brings no other workspace.
 - Changed: the layout menu says of a panel that floats that it is "in its own window", and choosing it brings that window to the

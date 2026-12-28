@@ -1313,7 +1313,7 @@ import Testing
             #expect((bar.more == nil) == (shown.count == names.count))
             #expect((bar.more ?? bar.boxes[shown.last ?? 0]).maxX <= bar.frame.width)
             #expect(bar.items.count == names.count + 1, "a screen reader still meets every tab, and the arrow")
-            #expect(bar.cutNote == nil || shown.count == 1)
+            #expect(shown == Array(shown.indices), "the first ones that fit")
         }
         #expect(try show(700).bar.boxes.filter { !$0.isNull }.count < 5)
         // The menu lists those that do not show, and brings one to the front.
@@ -1330,12 +1330,65 @@ import Testing
         let after = try #require(find(TabBarNode.self, in: surface.root))
         #expect(after.owner?.panel.id == hidden.first)
         #expect(!after.boxes[names.firstIndex(of: hidden[0]) ?? 0].isNull)
-        // A longer note takes the room of a name at once.
+        // A longer note is cut to the room the names leave, and moves none of them.
         let (other, tabs) = try show(1200)
-        let before = tabs.boxes.filter(\.isNull).count
+        let before = tabs.boxes
         note.value = "a much longer note than the one before it was, by many words"
         other.layoutSubtreeIfNeeded()
-        #expect(tabs.boxes.filter(\.isNull).count > before)
+        #expect(tabs.boxes == before)
+    }
+
+    // CONTROLS, "Tabs": "Each name keeps its place whatever is in front, and only the width says how many show."
+    @Test func aTabThatComesToTheFrontMovesNoOther() throws {
+        let names = ["media", "elements", "text", "effects", "sound"]
+        let (front, shown) = (Value("media"), Value(0))
+        let asks = Value(true, undo: false)
+        for width in stride(from: 300.0, through: 1300, by: 100) {
+            front.value = "media"
+            let surface = Surface(look: look, size: CGSize(width: width, height: 300))
+            surface.commands = CommandBook { [] }
+            surface.adopt(
+                Split {
+                    Tabs(front: front) {
+                        Panel("media", note: Value("12 files")) { Text("media") }
+                        Panel("elements") {
+                            Text("elements")
+                        } actions: {
+                            Button("import from a folder") {}.onScreen { _ in shown.value += 1 }
+                            SearchField("find", text: Value(""), short: true).takesKeyboard(when: asks)
+                        }
+                        Panel("text") {
+                            Text("text")
+                        } leading: {
+                            Button("a") {}
+                        }
+                        Panel("effects") { Text("effects") }
+                        Panel("sound") { Text("sound") }
+                    }
+                }.build())
+            surface.layoutSubtreeIfNeeded()
+            #expect(asks.value && shown.value == 0, "the actions that do not show are only measured")
+            func boxes() throws -> [CGRect] { try #require(find(TabBarNode.self, in: surface.root)).boxes }
+            let first = try boxes()
+            #expect(!first[0].isNull)
+            for name in names where name != "elements" {
+                front.value = name
+                surface.layoutSubtreeIfNeeded()
+                let (now, place) = (try boxes(), try #require(names.firstIndex(of: name)))
+                #expect(!now[place].isNull)
+                for other in names.indices where other != place && !now[other].isNull {
+                    #expect(now[other] == first[other], "\(names[other]) at \(width) with \(name) in front")
+                }
+                if !first[place].isNull { #expect(now == first) }
+            }
+            front.value = "elements"
+            surface.layoutSubtreeIfNeeded()
+            let bar = try #require(find(TabBarNode.self, in: surface.root))
+            if !first[1].isNull { #expect(bar.boxes == first) }
+            let end = (bar.more ?? .zero).maxX
+            #expect(end + bar.taken <= bar.frame.width || width < 500)
+            (asks.value, shown.value) = (true, 0)
+        }
     }
 
     // CONTROLS, "Tabs": "Inside a panel, a boxed row as a choice is, without an arrow. The panel around them folds."
