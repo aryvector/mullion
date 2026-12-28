@@ -242,8 +242,12 @@ public enum Input {
     let press: (@MainActor () -> Void)?
     let adjust: (@MainActor (Int) -> Void)?
 
+    /// True for one that a screen reader has nothing to say of, and nothing to do with.
+    var saysNothing: Bool { name.isEmpty && value.isEmpty && items.isEmpty && press == nil && adjust == nil }
+
     /// - Parameters:
-    ///   - name: what it is called.
+    ///   - name: what it is called. With no name, no value, no items and nothing to press or adjust it is not told: for
+    ///     a part that only draws what is said beside it, such as a swatch.
     ///   - value: what it holds now, in words.
     ///   - hint: one line on what it will do, shown when the pointer rests on it.
     ///   - box: where it is inside the part. Nil for the part itself: its whole box.

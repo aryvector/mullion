@@ -356,6 +356,30 @@ struct Strip: CustomPart {
         #expect(log.pressed == 1)
     }
 
+    // SPEC 13: nothing is told without a name. A part that only draws what is said beside it says nothing; one that can be
+    // pressed is told in any case, so that the missing name is found.
+    @Test func aPartThatSaysNothingIsNotTold() throws {
+        struct Swatch: CustomPart {
+            var reads: ReaderItem
+            func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 10, height: 10) }
+            func draw(_ painter: Painter, in size: CGSize) {}
+            func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { reads }
+        }
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        func told(_ reads: ReaderItem) -> [String] {
+            let surface = Surface(look: look, size: CGSize(width: 100, height: 100))
+            surface.adopt(Swatch(reads: reads).build())
+            surface.layoutSubtreeIfNeeded()
+            let children = surface.accessibilityChildren() as? [NSAccessibilityElement] ?? []
+            return children.map { $0.accessibilityLabel() ?? "" }
+        }
+        #expect(told(ReaderItem(name: "")).isEmpty && told(ReaderItem(.text, name: "", value: "")).isEmpty)
+        let holds = ReaderItem(name: "", items: [ReaderItem(.text, name: ""), ReaderItem(.text, name: "blue")])
+        #expect(told(holds) == ["", "blue"])
+        #expect(told(ReaderItem(.button, name: "", press: {})) == [""])
+        #expect(told(ReaderItem(.text, name: "", value: "3 dB")).count == 1)
+    }
+
     // "What is under this point? Which of its own items was hit, if any." The item under the pointer says its
     // hint; a point on no item with a hint says nothing.
     @Test func theItemUnderAPointSaysItsHint() throws {

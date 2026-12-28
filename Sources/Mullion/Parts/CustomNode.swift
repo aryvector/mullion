@@ -242,7 +242,8 @@ enum Gesture: Equatable {
         let whole = CGRect(origin: .zero, size: frame.size)
         let read = self.read
         let onItem = surface?.focused === self && read.dropFirst().contains { $0.focused && $0.box != nil }
-        return read.enumerated().map { place, read in
+        return read.enumerated().compactMap { place, read in
+            if read.saysNothing { return nil }
             // What reaches past the part, as a clip of a timeline zoomed in, is told by the part of it that shows.
             let box = (read.box ?? whole).intersection(whole)
             var item = Item(read.role.item, name: read.name, value: read.value, box: box.isNull ? .zero : box)
