@@ -138,6 +138,9 @@ struct KeptReader {
                 reader.saved(value).flatMap { names.insert($0.name).inserted ? $0 : nil }
             }
         }
+        kept.widths = member(file, "widths") {
+            $0.group($1, most: Arrangement.mostPanels, fits: Arrangement.isId) { $1.length }
+        }
         return kept == Desk.Kept() && leftCount > before ? nil : kept
     }
 

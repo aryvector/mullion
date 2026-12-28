@@ -650,7 +650,7 @@ True of all three:
 - **Use it for** a titled area the user can fold, move and hide (`SPEC.md` section 8).
 - **Properties:** `id`; title; `count` or `note` *value*; `leading` (parts after the title and its count or
   note); `actions` (parts at the end of its title bar); content;
-  `folded` *value*; `smallest` size; `padding`: the room round its parts; a menu with move, float, hide and help.
+  `folded` *value*; `hidden`: it starts hidden; `smallest` size; `padding`: the room round its parts; a menu with move, float, hide and help.
 - **Title bar:** `size.head` tall. The fold arrow comes first and never moves.
 - **States:** open, folded (only its title bar; the arrow points along the reading direction), floating, hidden.
 - **Keys:** with focus on the title, space folds and unfolds. "Next panel" and "previous panel" are commands.

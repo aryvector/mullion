@@ -42,6 +42,7 @@ actions: () -> parts = { [] })`
 | `id` | The name a saved arrangement knows the panel by. Left out, it is the title. Two panels with one id in a workspace are a mistake. In different workspaces they may share one, and each keeps its own place. |
 | `count`, `note` | A number or a short text after the title, in the muted colour. With both, only the count shows. |
 | `folded` | A value of yours that folds the panel and follows it. |
+| `hidden` | True for a panel that starts hidden in its workspace. The layout menu lists it without a tick, and it comes back by that or by the `front` of its `Tabs`, in the area and at the share you gave it. |
 | `smallest` | The size in points an open panel is never under. |
 | `padding` | The room round its parts. Use `.space0` where a list, a table or `Tabs` goes from edge to edge. |
 | `help` | The id of a command that the panel's menu lists as its help. |
@@ -188,10 +189,10 @@ A screen reader says "layout, menu button", then "history, hidden", "notes, fold
 
 ### What is kept
 
-Each workspace keeps its arrangement in the settings file, by panel id. An id that no longer exists is skipped, and a new
-panel appears at its default place. Workspaces are kept by name for the app, so two windows with workspaces of one name share
-their arrangements. Each kept arrangement has a [command](commands.md#the-librarys-own-commands) that shows it, "Arrangement 1
-in edit".
+Each workspace keeps its arrangement in the settings file, by panel id. An id that no longer exists is skipped, and a new panel
+appears at its default place. A folded panel keeps the width it had when it was open, in the next run too. Workspaces are kept
+by name for the app, so two windows with workspaces of one name share their arrangements. Each kept arrangement has a
+[command](commands.md#the-librarys-own-commands) that shows it, "Arrangement 1 in edit".
 
 ## Further windows
 

@@ -47,7 +47,7 @@ public struct Workspaces: BuiltIn {
     init?(alone part: any Part) {
         switch part {
         case let space as Workspace: desk = Desk([space], current: nil)
-        case let tabs as Tabs: desk = Desk([Workspace("") { tabs }], current: nil)
+        case let tabs as Tabs: desk = Desk([Workspace("") { tabs.alone }], current: nil)
         default: return nil
         }
     }
@@ -171,7 +171,7 @@ public struct Tabs: BuiltIn {
         case row
     }
 
-    let panels: [Panel]
+    private(set) var panels: [Panel]
     let front: Value<String>?
     let style: Style
 
@@ -186,8 +186,15 @@ public struct Tabs: BuiltIn {
         }
     }
 
+    /// The same outside workspaces, where no menu brings a panel back: none starts hidden.
+    fileprivate var alone: Tabs {
+        var tabs = self
+        for index in tabs.panels.indices { tabs.panels[index].hidden = false }
+        return tabs
+    }
+
     func node() -> Node {
-        let desk = Desk([Workspace("") { self }], current: nil)
+        let desk = Desk([Workspace("") { alone }], current: nil)
         desk.inRow = style == .row
         return DeskNode(desk)
     }

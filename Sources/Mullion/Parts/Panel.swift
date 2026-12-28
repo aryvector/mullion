@@ -30,7 +30,9 @@ import CoreGraphics
 /// under. `padding` is the room round its parts: `.space0` where they go from edge to edge, as the rows of a list do.
 /// `help` is the id of a command that the panel's menu lists.
 ///
-/// Inside `Workspaces` the user moves the panel, stacks it on another as a tab, floats it and hides it.
+/// Inside `Workspaces` the user moves the panel, stacks it on another as a tab, floats it and hides it. With `hidden` it
+/// starts out of sight there, until the user ticks it in the layout menu or the `front` of its `Tabs` names it; "reset
+/// this workspace" hides it again. Anywhere else nothing would bring it back, and `hidden` changes nothing.
 ///
 /// Cost: one node for the title bar and the parts of the panel. Folded or hidden, only the title bar: its
 /// parts are let go of with what they watched, and built again when it opens.
@@ -42,6 +44,7 @@ public struct Panel: BuiltIn {
     let count: Reading<Int>?
     let note: Reading<String>?
     let folded: Value<Bool>?
+    var hidden: Bool
     let smallest: Double?
     let padding: Token<Double>
     let help: String?
@@ -53,7 +56,8 @@ public struct Panel: BuiltIn {
     /// those of `actions` at the bar's end.
     public init(
         _ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil,
-        folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil,
+        folded: Value<Bool>? = nil, hidden: Bool = false, smallest: Double? = nil,
+        padding: Token<Double> = .space6, help: String? = nil,
         @Parts _ content: () -> [any Part], @Parts leading: () -> [any Part] = { [] },
         @Parts actions: () -> [any Part] = { [] }
     ) {
@@ -63,6 +67,7 @@ public struct Panel: BuiltIn {
         self.count = count
         self.note = note
         self.folded = folded
+        self.hidden = hidden
         self.smallest = smallest
         self.padding = padding
         self.help = help
@@ -75,7 +80,8 @@ public struct Panel: BuiltIn {
     /// by its `id`, which stays. A title that finds no room is cut, and whole in its tooltip.
     public init(
         _ title: Reading<String>, id: String, count: Reading<Int>? = nil, note: Reading<String>? = nil,
-        folded: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil,
+        folded: Value<Bool>? = nil, hidden: Bool = false, smallest: Double? = nil,
+        padding: Token<Double> = .space6, help: String? = nil,
         @Parts _ content: () -> [any Part], @Parts leading: () -> [any Part] = { [] },
         @Parts actions: () -> [any Part] = { [] }
     ) {
@@ -85,6 +91,7 @@ public struct Panel: BuiltIn {
         self.count = count
         self.note = note
         self.folded = folded
+        self.hidden = hidden
         self.smallest = smallest
         self.padding = padding
         self.help = help

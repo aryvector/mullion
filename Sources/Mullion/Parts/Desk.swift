@@ -13,6 +13,9 @@ import CoreGraphics
     struct Kept: Encodable, Equatable, Sendable {
         var now: Arrangement?
         var saved: [Saved]?
+        /// How wide the folded panels were when they were last open, by id: their places keep that in the next run too.
+        /// Beside the arrangement and not in it, so that two arrangements are the same whatever fitted into them.
+        var widths: [String: Double]?
 
         static let mostSaved = 32
 
@@ -21,6 +24,7 @@ import CoreGraphics
             // A name is a line of the layout menu: one that is empty, hides or breaks a line, or is given
             // twice was not written here.
             return saved.count <= Self.mostSaved && now?.isSound != false
+                && (widths ?? [:]).allSatisfy { Arrangement.isId($0) && Arrangement.isLength($1) }
                 && saved.allSatisfy { $0.arrangement.isSound && isName($0.name) }
                 && Set(saved.map(\.name)).count == saved.count
         }
@@ -131,7 +135,8 @@ import CoreGraphics
             for panel in new {
                 panels[panel.id] = panel
             }
-            let first = new.first { $0.id == front?.value } ?? new.first
+            start.hidden.formUnion(new.filter(\.hidden).map(\.id))
+            let first = new.first { $0.id == front?.value } ?? new.first { !$0.hidden } ?? new.first
             if let front, !new.isEmpty { fronts.append((new.map(\.id), front)) }
             // A stack starts as the panel in front says.
             if first?.folded?.value == true { start.folded.formUnion(new.map(\.id)) }
@@ -416,6 +421,8 @@ import CoreGraphics
         let kept = new.read()
         for (place, space) in spaces.enumerated() where !space.name.isEmpty && space.page == nil {
             guard let read = kept.spaces[space.name], read.isSound else { continue }
+            // What was measured before the settings were read is the start of a panel that is folded in them.
+            openWidths.merge((read.widths ?? [:]).filter { space.panels[$0.key] != nil }) { _, kept in kept }
             if var now = read.now?.fitted(to: space.start) {
                 // Where no layout button is, nothing brings a panel back: none is hidden or floats there
                 // but those the app wrote so, whatever the file says.
@@ -440,8 +447,10 @@ import CoreGraphics
         for space in spaces where !space.name.isEmpty && space.page == nil {
             // A workspace as the app wrote it is not kept: the app may write it anew.
             let list = changed[space.name] ?? filed[space.name]?.saved ?? []
+            let widths = openWidths.filter { space.now.folded.contains($0.key) }
             kept[space.name] = Kept(
-                now: space.now == space.start ? nil : space.now, saved: list.isEmpty ? nil : list)
+                now: space.now == space.start ? nil : space.now, saved: list.isEmpty ? nil : list,
+                widths: widths.isEmpty ? nil : widths)
         }
         store.write(current.value, kept)
     }

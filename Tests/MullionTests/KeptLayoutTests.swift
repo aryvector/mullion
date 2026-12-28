@@ -148,6 +148,47 @@ import os
         #expect(read.problems.isEmpty && read.kept.workspaces?["edit"] == kept)
     }
 
+    // "A panel that is folded beside others keeps its width", in the next run too: the panel was not open there yet.
+    @Test func aFoldedPanelIsAsWideInTheNextRunAsItWasOpen() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        /// The panel was widened by what it held; at the start of a run it holds less.
+        func app(_ smallest: Double) -> Window {
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split {
+                            Area("side", share: 0.01) { Panel("tools", smallest: smallest) { Text("a tool") } }
+                            Panel("stage") { Text("the stage") }
+                        }
+                    }
+                }
+            }
+        }
+        func side(_ surface: Surface) throws -> (panel: PanelNode, wide: Double) {
+            surface.layoutSubtreeIfNeeded()
+            let panel = try #require(surface.desk?.panels.first { $0.panel.id == "tools" })
+            return (panel, panel.frame.width)
+        }
+        let first = run(app(400))
+        let open = try side(first.surface).wide
+        let tools = try side(first.surface).panel
+        tools.set(folded: true)
+        #expect(try side(first.surface).wide == open)
+        first.settings.wait()
+        let second = run(app(100))
+        #expect(second.settings.problems.isEmpty)
+        #expect(try side(second.surface).panel.isFolded && side(second.surface).wide == open)
+        second.settings.wait()
+        // A file of an earlier version has no widths, and opens.
+        var written = try #require(String(data: Data(contentsOf: file), encoding: .utf8))
+        let widths = try #require(written.range(of: #",?\s*"widths"\s*:\s*\{[^}]*\}"#, options: .regularExpression))
+        written.removeSubrange(widths)
+        try Data(written.utf8).write(to: file)
+        let third = run(app(100))
+        #expect(third.settings.problems.isEmpty)
+        #expect(try side(third.surface).panel.isFolded && side(third.surface).wide < open)
+    }
+
     // Nothing gets lost. An area the line folded away is part of the arrangement: what the user does after it is
     // kept, the next run starts with the area folded, and the layout menu is the one place that brings its panels
     // back.

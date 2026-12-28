@@ -698,6 +698,47 @@ import Testing
         #expect(try panel("parts", surface).frame == before)
     }
 
+    // A panel can start hidden: listed without a tick, brought back by the menu or by the value that names the panel in
+    // front, hidden again by a reset. Outside workspaces nothing would bring it back, so there it shows.
+    @Test func aPanelThatStartsHiddenComesBackByTheMenuAndByItsName() throws {
+        let front = Value("", undo: false)
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split {
+                            Panel("stage") { Text("the stage") }
+                            Area("why", share: 0.25) {
+                                Tabs(front: front) { Panel("reasons", hidden: true) { Text("why") } }
+                            }
+                        }
+                    }
+                }
+            })
+        func seen() -> [String]? { surface.desk?.panels.map(\.panel.id) }
+        #expect(seen() == ["stage"] && front.value.isEmpty)
+        try openLayout(surface)
+        #expect(lines(surface).prefix(2) == ["stage: shown", "reasons: hidden"])
+        try choose("reasons", surface)
+        #expect(seen() == ["stage", "reasons"] && front.value == "reasons")
+        let wide = try panel("reasons", surface).frame.width / (panel("stage", surface).frame.width)
+        #expect(abs(wide - 0.25) < 0.01, "it has the share the app gave it: \(wide)")
+        surface.desk?.desk.resetOrUndo()
+        #expect(seen() == ["stage"] && front.value.isEmpty)
+        front.value = "reasons"
+        surface.layoutSubtreeIfNeeded()
+        #expect(seen() == ["stage", "reasons"])
+
+        let alone = show(
+            Window("tabs") {
+                Tabs {
+                    Panel("one", hidden: true) { Text("1") }
+                    Panel("two") { Text("2") }
+                }
+            })
+        #expect(find(DeskNode.self, in: alone.root)?.panels.map(\.panel.id) == ["one"])
+    }
+
     // "A shown panel has a tick, a folded one a dash and the word 'folded', a hidden one no mark." "The
     // button stays lit while the menu is open, and the menu closes from the same button." "Spoken: 'layout,
     // menu button', then 'history, hidden', 'mixer, folded', 'media, shown'."
