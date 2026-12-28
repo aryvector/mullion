@@ -38,6 +38,16 @@ Command("task.remove", name: "remove", key: .delete, hint: "takes the selected t
 | `listed` | False keeps it out of the menu bar, command search and the shortcuts editor. For a command with one place of its own, such as the help of each of many panels. |
 | action | What it does. Its changes of values are one step of [undo](values.md#undo), named after the command. |
 
+A hint with the numbers of the moment is a block after the command, asked only as one of its controls is pointed at or gets
+the keyboard:
+
+```swift
+Command("clip.insert", name: "Insert", hint: "Puts the clip in at the playhead.") { insert() }
+    .hint { "Puts \(length.value) in and moves \(later()) clips along." }
+```
+
+Where the block gives an empty text, and in command search, the fixed `hint` stands.
+
 The full form is `Command(_ id: String, name: String, key: Key? = nil, keys: [Key] = [], hint: String = "", offHint: String =
 "", when: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil, panel: String? = nil,
 listed: Bool = true, action: () -> Void)`.

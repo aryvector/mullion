@@ -179,6 +179,8 @@ enum Pointer: Equatable {
 
     /// One line on what the part will do, as the app wrote it: `hint(_:)`, or the hint of its command.
     var hintLine = ""
+    /// The line as its command makes it now, in place of the fixed one.
+    var hintNow: (@MainActor () -> String)?
 
     /// The control a line says something of: the node itself, or the control beside its drawn name.
     var control: Node { self }
@@ -186,8 +188,9 @@ enum Pointer: Equatable {
     /// What the part says of itself at a point of its box, or as a whole when it has the focus (CONTROLS,
     /// "Hint"). Nil for a part that says nothing.
     func told(at point: CGPoint?) -> Told? {
-        guard !hintLine.isEmpty, let look = surface?.look else { return nil }
-        return Told(name: items.first?.name ?? "", key: nil, line: look.written(hintLine))
+        let now = hintNow?() ?? ""
+        guard !(now + hintLine).isEmpty, let look = surface?.look else { return nil }
+        return Told(name: items.first?.name ?? "", key: nil, line: look.written(now.isEmpty ? hintLine : now))
     }
 
     /// Where its menu opens when the keyboard asks for it, in its own box: the middle of its ring.

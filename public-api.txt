@@ -95,6 +95,7 @@ ColorField: @MainActor struct ColorField
 Column.init(gap:align:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .start, @Parts _ parts: () -> [any Part])
 Column: @MainActor struct Column
 Command.each(_:_:): @MainActor static func each<T>(_ rows: ListValue<T>, _ make: @escaping @MainActor @Sendable (T) -> Command) -> [Command] where T : Equatable
+Command.hint(_:): @MainActor func hint(_ now: @escaping @MainActor @Sendable () -> String) -> Command
 Command.init(_:name:key:keys:hint:offHint:when:on:group:icon:panel:listed:action:): @MainActor init(_ id: String, name: String, key: Key? = nil, keys: [Key] = [], hint: String = "", offHint: String = "", when enabled: Reading<Bool>? = nil, on: Reading<Bool>? = nil, group: String = "", icon: Icon.Name? = nil, panel: String? = nil, listed: Bool = true, action: @escaping @MainActor @Sendable () -> Void)
 Command.remove(_:): @MainActor static func remove(_ id: String) -> Command
 Command.standard(_:name:keys:): @MainActor static func standard(_ id: String, name: String? = nil, keys: [Key]? = nil) -> Command

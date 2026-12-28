@@ -118,7 +118,7 @@ public struct ToggleButton: BuiltIn {
                 flip: { [weak surface] in surface?.commands?.run(id, on: surface) }, when: nil, command: id)
             onWatch = button.on.watch { [weak self] in self?.valueChanged() }
             shownKey = book.keys(of: id).first
-            (hintLine, offHintLine) = (found.hint, found.offHint)
+            (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
             obey(found.enabled)
         } else {
             obey(Reading(false))

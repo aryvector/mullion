@@ -59,6 +59,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
 - Changed: in a window with too little room, the area of the panel that was asked for last folds after the others. A panel's
   `folded` is true, and the `front` of its tabs empty, while its area has no room: set them, and the panel shows.
+- New: `Command.hint(_:)` takes a block that says what the command would do now, asked as one of its controls is pointed at.
 - New: the shortcuts editor counts the commands, those with a key and those the user changed, lists only the changed ones
   with "Show changed", and copies the set in use with "Duplicate".
 - New: `TextField(onStep:)` for a value written in words: the arrow keys step it, and a click selects all of it.

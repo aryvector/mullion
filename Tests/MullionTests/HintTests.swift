@@ -42,6 +42,43 @@ import Testing
 
     private func middle(_ node: Node) -> CGPoint { CGPoint(x: node.frame.midX, y: node.frame.midY) }
 
+    // SPEC 14: the line says "what it will do": with the numbers of the moment, where the command gives them. They are
+    // asked for as the control is pointed at, and not before.
+    @Test func aCommandSaysWhatItWouldDoNow() throws {
+        var (clips, asked) = (3, 0)
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 200))
+        surface.commands = CommandBook {
+            [
+                Command("clip.insert", name: "insert", hint: "puts the clip in") {}
+                    .hint {
+                        asked += 1
+                        return clips == 0 ? "" : "moves \(clips) clips"
+                    }
+            ]
+        }
+        surface.adopt(
+            Column {
+                Button(command: "clip.insert")
+                ToolStrip(["clip.insert"], selected: Value(""), showsNames: Value(true))
+                Hint()
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let hint = try find(HintNode.self, in: surface)
+        let (button, strip) = (try find(ButtonNode.self, in: surface), try find(ToolStripNode.self, in: surface))
+        #expect(asked == 0)
+        surface.pointerMoved(to: middle(button))
+        #expect(hint.shown == Told(name: "insert", key: nil, line: "moves 3 clips"))
+        surface.pointerMoved(to: nil)
+        clips = 5
+        surface.pointerMoved(to: CGPoint(x: strip.frame.minX + 8, y: strip.frame.minY + 8))
+        #expect(hint.shown == Told(name: "insert", key: nil, line: "moves 5 clips"))
+        surface.pointerMoved(to: nil)
+        // With nothing to say now, the fixed line.
+        clips = 0
+        surface.pointerMoved(to: middle(button))
+        #expect(hint.shown.line == "puts the clip in")
+    }
+
     @Test func theHintSaysWhatTheControlUnderThePointerOrWithTheFocusWillDo() throws {
         let own = Value("ready")
         let surface = show {

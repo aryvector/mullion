@@ -178,7 +178,7 @@ public struct Switch: BuiltIn {
                 command: id)
             onWatch = part.on.watch { [weak self] in self?.valueChanged() }
             key = book.keys(of: id).first
-            (hintLine, offHintLine) = (found.hint, found.offHint)
+            (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
             obey(found.enabled)
         } else {
             obey(Reading(false))

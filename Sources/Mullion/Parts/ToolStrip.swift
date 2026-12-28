@@ -65,11 +65,16 @@ public struct ToolStrip: BuiltIn {
         var icon: Icon.Name?
         var keys: [Key]
         var hint = ""
+        var hintNow: (@MainActor () -> String)?
         var offHint = ""
         var enabled: Reading<Bool>?
         var isOff: Bool { enabled?.value == false }
         /// What its tooltip and the hint line say: why it cannot be used, while it is off and its command says.
-        var told: String { isOff && !offHint.isEmpty ? offHint : hint }
+        var told: String {
+            if isOff && !offHint.isEmpty { return offHint }
+            let now = hintNow?() ?? ""
+            return now.isEmpty ? hint : now
+        }
     }
 
     /// What stands at one place of the strip.
@@ -112,13 +117,14 @@ public struct ToolStrip: BuiltIn {
     /// Takes each tool's name, picture, keys and "can run" from its command, as they are now.
     private func bind() {
         guard let surface, let book = surface.commands else { return }
+        let look = surface.look
         tools = strip.tools.compactMap { id in
-            book.find(id).map {
-                Tool(
-                    id: id, written: surface.look.written($0.name), icon: $0.icon, keys: book.keys(of: id),
-                    hint: surface.look.written($0.hint), offHint: surface.look.written($0.offHint),
-                    enabled: $0.enabled)
-            }
+            guard let found = book.find(id) else { return nil }
+            var tool = Tool(
+                id: id, written: look.written(found.name), icon: found.icon, keys: book.keys(of: id),
+                hint: look.written(found.hint), offHint: look.written(found.offHint), enabled: found.enabled)
+            if let now = found.hintNow { tool.hintNow = { look.written(now()) } }
+            return tool
         }
         following = tools.compactMap { tool in tool.enabled?.watch { [weak self] in self?.changed() } }
         let places = tools.indices.map(Slot.tool)

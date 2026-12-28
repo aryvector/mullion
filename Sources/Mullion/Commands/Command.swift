@@ -41,6 +41,8 @@ import Foundation
     /// False for one that no list of the commands shows.
     private(set) var isListed = true
     let hint: String
+    /// What it would do now, asked as one of its controls is pointed at: `hint(_:)`.
+    private(set) var hintNow: (@MainActor () -> String)?
     let offHint: String
     let enabled: Reading<Bool>?
     let on: Reading<Bool>?
@@ -107,6 +109,21 @@ import Foundation
         self.work = work
         self.can = can
         self.offHintIn = offHintIn
+    }
+
+    /// Says what the command would do now, with its numbers, in place of its fixed hint:
+    ///
+    /// ```swift
+    /// Command("clip.insert", name: "insert", hint: "puts the clip in at the playhead") { insert() }
+    ///     .hint { "puts \(length) in at the playhead and moves \(later) clips" }
+    /// ```
+    ///
+    /// `now` is asked as the pointer or the keyboard comes to a control of the command, for the status line and the
+    /// tooltip, and at no other time. Where it gives an empty text, and in command search, the fixed hint stands.
+    public func hint(_ now: @escaping @MainActor () -> String) -> Command {
+        var new = self
+        new.hintNow = now
+        return new
     }
 
     /// The name as the user reads it. The library's own names are words already; an app's are looked up in

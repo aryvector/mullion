@@ -306,6 +306,9 @@ public struct KeyChip: BuiltIn {
     // A key alone does not say what it runs: its tooltip is the command's, "name, key, one line".
     override func told(at point: CGPoint?) -> Told? {
         guard let look = surface?.look, let book = surface?.commands, let found = book.find(id) else { return nil }
-        return Told(name: look.written(found.name), key: book.keys(of: id).first, line: look.written(found.hint))
+        let now = found.hintNow?() ?? ""
+        return Told(
+            name: look.written(found.name), key: book.keys(of: id).first,
+            line: look.written(now.isEmpty ? found.hint : now))
     }
 }

@@ -308,7 +308,7 @@ public struct Button: BuiltIn {
             button = button.made(from: found, key: book.keys(of: id).first) { [weak surface] in
                 surface?.commands?.run(id, on: surface)
             }
-            (hintLine, offHintLine) = (found.hint, found.offHint)
+            (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
             obey(found.enabled.map(canPress) ?? found.enabled)
         } else {
             obey(Reading(false))
@@ -331,6 +331,11 @@ public struct Button: BuiltIn {
     override var hintLine: String {
         get { isRunning ? button.stopHint : super.hintLine }
         set { super.hintLine = newValue }
+    }
+
+    override var hintNow: (@MainActor () -> String)? {
+        get { isRunning ? nil : super.hintNow }
+        set { super.hintNow = newValue }
     }
 
     override func told(at point: CGPoint?) -> Told? {
