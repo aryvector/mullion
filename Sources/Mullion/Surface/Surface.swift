@@ -17,6 +17,8 @@ import AppKit
     /// opened or closed, so that the window can hold its smallest size to what its content needs.
     var requestChanged: ((Request) -> Void)?
     private var lastRequest: Request?
+    /// What the tree asked for at the last layout that measured it, and whether a part of it turned on the width.
+    private var laidFor: (request: Request, turnsOnRoom: Bool)?
     /// Whether command search was open at the last layout.
     private var wasSearching = false
     /// The theme the tree was last laid out in.
@@ -282,7 +284,16 @@ import AppKit
         guard let root else { return Request() }
         let pass = LayoutPass(theme: look.theme, scale: scale, mirrored: mirrored, view: bounds)
         pass.room = room
-        let request = root.measure(pass)
+        let request: Request
+        if !isStale, let laidFor, !laidFor.turnsOnRoom {
+            // Nothing in it is another size in another width.
+            request = laidFor.request
+        } else {
+            request = root.measure(pass)
+            // The parts keep what they worked out for this width, as the lines of a text that wraps: those on show are
+            // laid out again for theirs.
+            if laidOut != .zero { layoutIsStale() }
+        }
         guard holds else { return request }
         _ = (overlay as? CommandSearchNode)?.measure(pass)
         return holdingSearch(request, look.theme)
@@ -322,7 +333,7 @@ import AppKit
         // A surface with no size yet shows nothing: its tree is laid out when it has one.
         // A part may ask for another layout while this one runs, as a scroll that follows the keyboard does.
         // The system forgets what is asked of it inside `layout()` (seen in a test), so that layout is run
-        // here, before the frame is drawn. Four at most: a part that asked every time would let no frame be
+        // here, before the frame is drawn. Five at most: a part that asked every time would let no frame be
         // drawn.
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
@@ -388,8 +399,9 @@ import AppKit
     }
 
     /// Data, not look: how many layouts one frame runs where each asks for the next.
-    // One for the change, one for a field that scrolls into view, one for a button that does, one for its menu.
-    static let mostLayouts = 4
+    // One for the change, one after the window asked what the content needs now, one for a field that scrolls into view,
+    // one for a button that does, one for its menu.
+    static let mostLayouts = 5
 
     private func layOut() {
         let measures = isStale || laidOut != bounds.size
@@ -405,7 +417,10 @@ import AppKit
             let pass = LayoutPass(theme: look.theme, scale: scale, mirrored: mirrored, view: bounds)
             pass.room = bounds.width
             pass.measures = measures
-            if measures { request = root.measure(pass) }
+            if measures {
+                request = root.measure(pass)
+                laidFor = (request, pass.turnsOnRoom)
+            }
             root.place(in: bounds, pass)
             placeOverlay(pass)
             if measures { request = holdingSearch(request, look.theme) }

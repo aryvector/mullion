@@ -101,6 +101,36 @@ import Testing
         #expect(try !self.strip(in: alone).liesOnPanelsEdge)
     }
 
+    // The window asks what its content needs at other widths too, and its parts keep what they worked out for the last one.
+    @Test func whatIsOnlyMeasuredAtAnotherWidthIsLaidOutAgain() throws {
+        let tools = ToolStrip(Self.ids, selected: Value("tool.select"), showsNames: Value(true)).width(.fill)
+        let note = Text("A longer note that is meant to be read, in more lines than one.", lines: .wrap)
+        // Where no part is another size in another width, nothing is measured and nothing laid out again.
+        let plain = show(three { _ in }) { Panel("Tools", padding: .space0) { tools } }
+        _ = plain.request(room: 2_000)
+        plain.layoutSubtreeIfNeeded()
+        #expect(plain.counts.layouts == 1)
+
+        let surface = show(three { _ in }) {
+            Panel("Tools", padding: .space0) {
+                tools
+                note
+            }.largest(width: 200)
+        }
+        let strip = try strip(in: surface)
+        let rows: [CGRect] = strip.items.map { $0.box }
+        let frame = strip.frame
+        for row in rows { #expect(row.width == frame.width) }
+        let layouts = surface.counts.layouts
+        _ = surface.request(room: 2_000)
+        surface.layoutSubtreeIfNeeded()
+        let after: [CGRect] = strip.items.map { $0.box }
+        #expect(after == rows && strip.frame == frame)
+        #expect(surface.counts.layouts == layouts + 1, "once, and it asks for no other")
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.counts.layouts == layouts + 1)
+    }
+
     @Test func aClickSelectsAToolAndRunsItsCommandOnce() throws {
         var ran: [String] = []
         let tool = Value("tool.select")
@@ -146,7 +176,7 @@ import Testing
         }
         let strip = try strip(in: surface)
         #expect(strip.items.map(\.name) == ["select", "split", "slip", "Hide names"])
-        let (spot, size, tools) = (try namesItem(strip).box, strip.frame.size, strip.items.map(\.box))
+        let (spot, size, tools) = (try namesItem(strip).box, strip.frame.size, strip.items.map { $0.box })
         #expect(spot.maxX == size.width)
         // Last for the keyboard too: the arrows end on it.
         surface.keyPressed(.tab)
@@ -161,7 +191,7 @@ import Testing
         #expect(strip.items[1].box.minX == strip.items[0].box.maxX)
         #expect(surface.keyPressed(.return) && names.value)
         surface.layoutSubtreeIfNeeded()
-        #expect(strip.items.map(\.box) == tools && strip.frame.size == size)
+        #expect(strip.items.map { $0.box } == tools && strip.frame.size == size)
     }
 
     @Test func eachToolsOwnKeySelectsItFromAnywhere() throws {

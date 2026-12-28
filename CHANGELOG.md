@@ -74,6 +74,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: the focus ring of a part at the edge of a scrolled area was cut off. It stands just inside the part's edge there.
 - Fixed: a `Message` that says nothing still took a gap in the column it is in.
 - Fixed: the line between two areas took the clicks on the edge of a title bar beside it.
+- Fixed: parts whose layout turns on the width, as the rows of a named tool strip or a text that wraps, could be left laid out
+  for another width after the window asked what its content needs. They are laid out again.
 - Fixed: a row can be dragged with command held. The selection changes when the button is let go, not when it goes down.
 - New: every control of the theme picker and the shortcuts editor has a hint, and the rows of both have a menu: use a theme by
   day or by night, change or reset the key of a command.
