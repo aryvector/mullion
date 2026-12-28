@@ -518,6 +518,143 @@ struct Strip: CustomPart {
         #expect(lengths.value == [4, 3, 6])
     }
 
+    /// Rows of a part, one under the other. Tab walks over them, and each kind has a menu of its own.
+    struct Lanes: CustomPart {
+        let row: Value<Int>
+
+        func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 280, height: 120) }
+        func draw(_ painter: Painter, in size: CGSize) { painter.fill(CGRect(origin: .zero, size: size), .card) }
+        func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool {
+            switch input {
+            case .key(.tab) where row.value < 2: row.value += 1
+            case .key(Key.tab.holding(.shift)) where row.value > 0: row.value -= 1
+            case .menu(let point): row.value = Int(point.y / 40)
+            default: return false
+            }
+            return true
+        }
+        func reader(in size: CGSize, _ theme: Theme) -> ReaderItem {
+            ReaderItem(
+                name: "lanes",
+                items: (0..<3).map {
+                    ReaderItem(
+                        .button, name: "lane \($0)", hint: "The lane \($0).",
+                        box: CGRect(x: 100, y: $0 * 40, width: 60, height: 40), focused: $0 == row.value)
+                })
+        }
+        var follows: [Follow] { [Follow(row)] }
+    }
+
+    private func lanes(_ row: Value<Int>, in part: (Lanes) -> any Part = { $0 }) throws -> (Surface, CustomNode) {
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 300))
+        let part = part(Lanes(row: row))
+        surface.show(
+            Column {
+                Button("before") {}
+                part
+                Button("after") {}
+            })
+        surface.drawNow()
+        func find(_ node: Node) -> CustomNode? { node as? CustomNode ?? node.children.lazy.compactMap(find).first }
+        return (surface, try #require(surface.root.flatMap(find)))
+    }
+
+    // Tab comes to a part with several stops of its own first. Where it has no use for it, it goes to the next part.
+    @Test func tabWalksOverTheStopsOfAPartAndThenOn() throws {
+        let row = Value(0)
+        let (surface, node) = try lanes(row)
+        surface.focus(node)
+        for wanted in [1, 2] {
+            surface.keyPressed(.tab)
+            #expect(row.value == wanted && surface.focused === node)
+        }
+        surface.keyPressed(.tab)
+        #expect(row.value == 2 && surface.focused === surface.root?.children.last)
+        surface.keyPressed(Key.tab.holding(.shift))
+        surface.keyPressed(Key.tab.holding(.shift))
+        #expect(row.value == 1 && surface.focused === node)
+        surface.keyPressed(Key.tab.holding(.shift))
+        surface.keyPressed(Key.tab.holding(.shift))
+        #expect(row.value == 0 && surface.focused === surface.root?.children.first)
+    }
+
+    // "Right-click lists what applies to the thing under the pointer": the menu is asked for after the part was told
+    // where the pointer is. An empty one leaves the click to the part around it.
+    @Test func aPartsMenuIsAskedForEachTimeItOpens() throws {
+        let row = Value(0)
+        let (surface, node) = try lanes(row) { part in
+            Column {
+                part.menu { Menu(row.value == 2 ? [] : [.command(row.value == 0 ? "clip.split" : "chapter.rename")]) }
+            }.menu(Menu(["panel.close"]))
+        }
+        surface.commands = CommandBook {
+            ["clip.split", "chapter.rename", "panel.close"].map { Command($0, name: $0) {} }
+        }
+        func names() -> [String]? {
+            surface.layoutSubtreeIfNeeded()
+            defer { surface.closeMenu() }
+            return (surface.overlay as? MenuStack)?.menus.first?.items.map(\.name)
+        }
+        for (place, wanted) in ["clip.split", "chapter.rename", "panel.close"].enumerated() {
+            surface.menuAsked(at: CGPoint(x: node.frame.minX + 20, y: node.frame.minY + Double(place) * 40 + 20))
+            #expect(names() == [wanted])
+        }
+        // By the key it is the menu of what is selected.
+        row.value = 1
+        surface.focus(node)
+        #expect(surface.menuAskedByKey() && names() == ["chapter.rename"])
+    }
+
+    // The hint card of a thing inside a part stands at that thing, not beside the whole part.
+    @Test func theTooltipOfAThingInAPartStandsAtThatThing() throws {
+        let (surface, node) = try lanes(Value(0))
+        surface.pointerMoved(to: CGPoint(x: node.frame.minX + 130, y: node.frame.minY + 20))
+        surface.beats.fireAll()
+        surface.layoutSubtreeIfNeeded()
+        let (tip, lane) = (
+            try #require(surface.tip).frame,
+            CGRect(x: 100, y: 0, width: 60, height: 40).offsetBy(dx: node.frame.minX, dy: node.frame.minY)
+        )
+        #expect(!tip.intersects(lane) && tip.minX == lane.minX)
+        #expect(tip.minY > lane.maxY && tip.minY - lane.maxY < 2 * look.theme[.space2])
+    }
+
+    /// The middle of the box and of the line that `Tick` draws.
+    private func tickPixels(_ surface: Surface) throws -> [[UInt8]] {
+        surface.drawNow()
+        func find(_ node: Node) -> CustomNode? { node as? CustomNode ?? node.children.lazy.compactMap(find).first }
+        let box = try #require(surface.root.flatMap(find)).frame
+        let image = try #require(surface.picture())
+        let picture = try #require(Picture(image))
+        return [5.0, 15].map { picture.pixel(Int((box.minX + $0) * 2), Int((box.minY + 10) * 2)) }
+    }
+
+    // A path takes the ink of a selected row, as a line, a text and an icon do: an accent path would be lost there.
+    @Test func aPathTakesTheInkOfASelectedRow() throws {
+        struct Tick: CustomPart {
+            func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 20, height: 20) }
+            func draw(_ painter: Painter, in size: CGSize) {
+                painter.path(CGPath(rect: CGRect(x: 2, y: 2, width: 6, height: 16), transform: nil), fill: .accent)
+                let line = CGMutablePath()
+                line.addLines(between: [CGPoint(x: 15, y: 2), CGPoint(x: 15, y: 18)])
+                painter.path(line, line: .accent, width: .lineFocus)
+            }
+            func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "tick") }
+        }
+        let selected = Value<Int?>(nil)
+        let surface = Surface(look: look, size: CGSize(width: 200, height: 100))
+        surface.show(List(ListValue([0]), selected: selected, named: "files") { _ in Tick() })
+        func bytes(_ token: Token<Color>) -> [UInt8] {
+            let color = look.theme[token]
+            return [color.red, color.green, color.blue, color.alpha].map { UInt8(($0 * 255).rounded()) }
+        }
+        #expect(try tickPixels(surface) == [bytes(.accent), bytes(.accent)])
+        selected.value = 0
+        surface.keyPressed(.tab)
+        let (now, ground) = (try tickPixels(surface), bytes(.solid))
+        #expect(now == [bytes(.onSolid), bytes(.onSolid)] && !now.contains(ground))
+    }
+
     // The ring is drawn with every layer: the part is asked for its items once after a change, and by no layer.
     @Test func theLayersAreDrawnWithoutAskingThePartForItsItems() throws {
         @MainActor final class Asked { var times = 0 }

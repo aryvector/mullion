@@ -208,7 +208,8 @@ import QuartzCore
         put(.stroke(path, ink(tone?.ink ?? color), width: pixels(width)))
     }
 
-    /// A path: filled in one colour, drawn along in another, or both.
+    /// A path: filled in one colour, drawn along in another, or both. In a selected row it takes the ink that all text
+    /// takes there.
     ///
     /// ```swift
     /// painter.path(CGPath(ellipseIn: keyframeBox, transform: nil), fill: .accent, line: .edge)
@@ -219,8 +220,8 @@ import QuartzCore
         _ path: CGPath, fill: Token<Color>? = nil, line: Token<Color>? = nil, width: Token<Double> = .lineThin
     ) {
         let path = turned(path)
-        if let fill { put(.shape(path, ink(fill))) }
-        if let line { put(.stroke(path, ink(line), width: pixels(width))) }
+        if let fill { put(.shape(path, ink(tone?.ink ?? fill))) }
+        if let line { put(.stroke(path, ink(tone?.ink ?? line), width: pixels(width))) }
     }
 
     /// Draws what `draw` draws only inside the box.

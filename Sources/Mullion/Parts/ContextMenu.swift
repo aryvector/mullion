@@ -45,7 +45,20 @@ extension Part {
     /// under the pointer is selected first, so the menu's commands act on it.
     ///
     /// Cost: one reference; the menu is built when it opens.
-    public func menu(_ menu: Menu) -> any Part { Shaped(part: self) { $0.contextMenu = menu } }
+    public func menu(_ menu: Menu) -> any Part { self.menu { menu } }
+
+    /// Gives the part a menu that is asked for each time it opens, for a part that holds several kinds of things, such
+    /// as a timeline. A part of the app's own first takes `.menu(at:)`, where it selects what lies under the pointer.
+    /// With an empty menu none opens here, and the part around it is asked.
+    ///
+    /// ```swift
+    /// Timeline(project).menu { Menu(project.selectedIsClip ? ["clip.split", "clip.delete"] : ["chapter.rename"]) }
+    /// ```
+    ///
+    /// Cost: one reference; the menu is built when it opens.
+    public func menu(_ menu: @escaping @MainActor () -> Menu) -> any Part {
+        Shaped(part: self) { $0.contextMenu = menu }
+    }
 }
 
 extension Surface {

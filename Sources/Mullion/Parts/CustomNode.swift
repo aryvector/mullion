@@ -378,6 +378,12 @@ enum Gesture: Equatable {
         return true
     }
 
+    // "It handles the input or passes it on": tab moves on where the part has no use for it.
+    override var keepsTab: Bool { true }
+
+    // The things of a part lie beside each other as the parts of a window do: the tooltip of one keeps clear of that one.
+    override var tipMayCoverItsOtherRows: Bool { pointed(at: surface?.tipPoint) != nil }
+
     // MARK: What is dragged onto it
 
     override func dropHint(_ drop: Drop) -> String? {

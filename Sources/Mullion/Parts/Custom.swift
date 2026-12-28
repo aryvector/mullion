@@ -170,7 +170,8 @@ public enum Input {
         case down
     }
 
-    /// A key, while the part has the keyboard.
+    /// A key, while the part has the keyboard. Tab and shift-tab come too, for a part with several stops of its own: false
+    /// moves the keyboard on to the next part, and one that takes every tab can not be left by the keyboard.
     case key(Key)
     /// A button went down on the part: for the second time in a row when `clicks` is 2.
     case press(at: CGPoint, clicks: Int, held: Key.Held)

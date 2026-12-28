@@ -242,6 +242,11 @@ enum Pointer: Equatable {
     /// True while tab is a key of its own: in a table's cell that is typed in, tab goes to the next cell.
     var keepsTab: Bool { false }
 
+    /// True for a part whose fields give the keyboard back on return (`Part.leavesOnReturn`).
+    var givesBackOnReturn = false
+    /// True inside such a part.
+    final var leavesOnReturn: Bool { sequence(first: self, next: \.parent).contains(where: \.givesBackOnReturn) }
+
     /// What the area does with something dragged onto it (`Part.takesDrops`): what letting go will do, nil for what it
     /// does not take, and the taking.
     var dropping: (hint: @MainActor (Dragged) -> String?, take: @MainActor (Dragged) -> Void)?
@@ -290,7 +295,7 @@ enum Pointer: Equatable {
     var outlinesDrop: Bool { dropping != nil }
 
     /// The menu the app gave the part (`Part.menu`).
-    var contextMenu: Menu?
+    var contextMenu: (@MainActor () -> Menu)?
 
     /// True where a menu opens for a right click on it: its own, or that of a part around it.
     final var opensMenu: Bool { sequence(first: self, next: \.parent).contains { $0.contextMenu != nil } }
@@ -298,8 +303,8 @@ enum Pointer: Equatable {
     /// A press of the other button at this point of its box, or the keyboard's call for its menu (`byKey`), which
     /// then opens at this point. False when it has no menu to open there, and the part around it is asked.
     func menu(at point: CGPoint, byKey: Bool) -> Bool {
-        guard let contextMenu, let surface else { return false }
-        surface.open(contextMenu, at: onSurface(CGRect(origin: point, size: .zero)), for: self)
+        guard let menu = contextMenu?(), !menu.items.isEmpty, let surface else { return false }
+        surface.open(menu, at: onSurface(CGRect(origin: point, size: .zero)), for: self)
         return true
     }
 

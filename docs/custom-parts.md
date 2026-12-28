@@ -68,7 +68,7 @@ Points are counted from the part's top left corner.
 
 | Case | When |
 |---|---|
-| `.key(Key)` | A key, while the part has the keyboard (`takesKeys` is true). |
+| `.key(Key)` | A key, while the part has the keyboard (`takesKeys` is true). Tab and shift-tab come too, for a part with several stops of its own. Return false for them after the last stop, and tab goes on to the next part. A part that takes every tab cannot be left by the keyboard. |
 | `.press(at: CGPoint, clicks: Int, held: Key.Held)` | A button went down on the part. `clicks` is 2 for the second press of a double click. |
 | `.drag(to: CGPoint, held: Key.Held)` | The pointer moved with the button down. The point may lie outside the part. |
 | `.release(at: CGPoint)` | The button came up. |
@@ -77,7 +77,7 @@ Points are counted from the part's top left corner.
 | `.magnify(by: Double, at: CGPoint, phase: Input.Phase)` | A pinch. Add `by` to the scale of what is shown: 0.1 makes it a tenth larger. |
 | `.smartMagnify(at: CGPoint)` | A two-finger double tap. |
 | `.swipe(Input.Swipe)` | A swipe: `.left`, `.right`, `.up` or `.down`, the way the fingers moved. |
-| `.menu(at: CGPoint)` | A right click, just before the part's menu opens: select what lies there. A menu opened by a key is for what is selected, and is not told. |
+| `.menu(at: CGPoint)` | A right click, just before the part's menu opens: select what lies there. For a menu that depends on it, use [`.menu { ... }`](controls.md#menu). A menu opened by a key is for what is selected, and is not told. |
 
 `held` is the keys held at that event. When they change in the middle of a drag while the pointer rests, the part is sent
 another `.drag` to the same point with the new keys.
