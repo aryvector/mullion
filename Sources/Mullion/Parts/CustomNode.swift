@@ -224,16 +224,6 @@ enum Gesture: Equatable {
         return all(part.reader(in: frame.size, theme))
     }
 
-    /// The box of the item the keyboard is on, if the part names one: the first inside it, in reading order. A part may
-    /// have thousands of items, so none is copied to look at it.
-    private static func keyBox(in items: [ReaderItem]) -> CGRect? {
-        for place in items.indices {
-            if items[place].focused, let box = items[place].box { return box }
-            if let box = keyBox(in: items[place].items) { return box }
-        }
-        return nil
-    }
-
     /// The box the ring goes round, for the size the part had. It is asked for with every layer that is drawn, and the
     /// part's items once after a change: of what it follows, of its place, or by an input.
     private var ringKept: (box: CGRect, size: CGSize)?
@@ -259,7 +249,7 @@ enum Gesture: Equatable {
     override var ringBox: CGRect {
         if let ringKept, ringKept.size == frame.size { return ringKept.box }
         guard let theme = surface?.look.theme else { return super.ringBox }
-        let box = Self.keyBox(in: part.reader(in: frame.size, theme).items) ?? super.ringBox
+        let box = part.keyBox(in: frame.size, theme) ?? super.ringBox
         ringKept = (box, frame.size)
         return box
     }

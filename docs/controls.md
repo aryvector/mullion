@@ -104,7 +104,7 @@ It acts when the pointer's button is let go inside it; moving out first calls it
 the focus. Spoken: "duplicate, button", or with a key "save as preset, button, command S".
 
 Full form: `Button(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when: Reading<Bool>?
-= nil, running: Reading<Bool>? = nil, stop: (() -> Void)? = nil, action: () -> Void)`.
+= nil, running: Reading<Bool>? = nil, stopHint: String = "", stop: (() -> Void)? = nil, action: () -> Void)`.
 
 **From a command.** `Button(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil)` takes its name, key,
 hint, on/off state and action from a [command](commands.md). Its action is one step of undo. If the app has no such command,
@@ -149,7 +149,7 @@ Where return belongs to another command, as "open" beside a list of files, leave
 **Work that takes time.** Give `running:` a reading that is true while the work runs, and `stop:` what a press does then:
 
 ```swift
-Button("Export", style: .main, running: exporting) {
+Button("Export", style: .main, running: exporting, stopHint: "Ends the export.") {
     exporting.value = false          // stop
 } action: {
     exporting.value = true           // start
@@ -157,7 +157,8 @@ Button("Export", style: .main, running: exporting) {
 ```
 
 The button then reads "stop", in the same spot and at the same size. A press calls `stop`, and so does escape while the button
-has the focus. Its own key does nothing. Spoken: "stop, button". Put the work's [`Progress`](#progress) beside it.
+has the focus. Its own key does nothing. `stopHint:` is what the status line and the tooltip say then; the hint of the button
+itself is for the start. Spoken: "stop, button". Put the work's [`Progress`](#progress) beside it.
 
 `running:` without `stop:` is a [mistake](starting.md#mistakes): a single block is the action, so "stop" would do nothing.
 

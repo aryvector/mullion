@@ -110,13 +110,16 @@ import os
         var calls: [String] = []
         let commands = { @MainActor @Sendable in
             [
-                Command("file.export", name: "Export", key: .command("e"), when: running.map { !$0 }) {
+                Command(
+                    "file.export", name: "Export", key: .command("e"), hint: "Writes the video.",
+                    when: running.map { !$0 }
+                ) {
                     running.value = true
                 }
             ]
         }
         let surface = show(commands) {
-            Button(command: "file.export", style: .main, running: running) {
+            Button(command: "file.export", style: .main, running: running, stopHint: "Ends the export.") {
                 calls.append("stop")
                 running.value = false
             }
@@ -124,10 +127,13 @@ import os
         let button = nodes(ButtonNode.self, in: surface)[0]
         let frame = button.frame
         #expect(button.drawnForm == "export ⌘E" && button.items.first?.name == "Export")
+        #expect(button.told(at: nil) == Told(name: "Export", key: .command("e"), line: "Writes the video."))
         button.act()
         surface.layoutSubtreeIfNeeded()
         #expect(running.value && button.items.first?.name == "Stop" && button.shownKey == nil)
         #expect(!button.isOff && button.frame == frame)
+        // What it says is of the stop, and its command's key starts another one.
+        #expect(button.told(at: nil) == Told(name: "Stop", key: nil, line: "Ends the export."))
         button.act()
         #expect(calls == ["stop"] && !running.value && !button.isOff)
     }

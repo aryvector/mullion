@@ -276,6 +276,7 @@ window frame ("Title bar", below). What a user must know:
 - **Look:** filled with `color.solid`, text in `color.on-solid`, bold, `size.main` tall.
 - **Running:** while its action runs, the same button becomes "stop", in the same spot and at the same size.
   The action's progress shows next to it. When the run ends or is stopped, it is the main button again.
+  Its hint is then the one on stopping (`stopHint`), or none.
   One made from a command shows the command's key at rest, and can stop its work also while the command itself is off.
 - **Keys:** return presses it while the focus is inside the panel or workspace that shows it, unless a text area
   has focus. With the keyboard elsewhere in the window it does too, where nothing nearer has a use for return: the part with

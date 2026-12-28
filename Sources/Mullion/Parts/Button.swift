@@ -46,6 +46,7 @@ public struct Button: BuiltIn {
     let enabled: Reading<Bool>?
     private(set) var running: Reading<Bool>?
     private(set) var stop: (@MainActor () -> Void)?
+    private(set) var stopHint = ""
     private(set) var action: @MainActor () -> Void
     /// The id of the command it is made from: its name, key and action are that command's.
     private(set) var command: String?
@@ -69,12 +70,13 @@ public struct Button: BuiltIn {
     ///   - enabled: while it reads false the button is off.
     ///   - running: while it reads true the button reads "stop" and a press calls `stop`. Its own key does
     ///     nothing then; escape stops while the button has the focus.
+    ///   - stopHint: one line on what a press does then, in place of the button's own hint, which tells of the start.
     ///   - stop: what a press does while the action runs. `running` without it is a mistake: a single block after
     ///     `running:` is the action, and a button that reads "stop" would then do nothing.
     public init(
         _ name: String, style: Style = .plain, icon: Icon.Name? = nil, key: Key? = nil,
-        when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stop: (@MainActor () -> Void)? = nil,
-        action: @escaping @MainActor () -> Void
+        when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stopHint: String = "",
+        stop: (@MainActor () -> Void)? = nil, action: @escaping @MainActor () -> Void
     ) {
         self.name = name
         self.style = style
@@ -82,6 +84,7 @@ public struct Button: BuiltIn {
         self.key = key
         self.enabled = enabled
         self.running = running
+        self.stopHint = stopHint
         self.stop = stop
         self.action = action
         if running != nil, stop == nil { Mistake.found(Words.buttonWithoutStop(name)) }
@@ -119,16 +122,21 @@ public struct Button: BuiltIn {
     /// also while the command itself is off. The command's key stays the command's, and may start one more meanwhile.
     ///
     /// ```swift
-    /// Button(command: "file.export", style: .main, running: export.isRunning) { export.cancel() }
+    /// Button(command: "file.export", style: .main, running: export.isRunning, stopHint: "Ends the export.") {
+    ///     export.cancel()
+    /// }
     /// ```
+    ///
+    /// While it reads "stop", `stopHint` stands in place of the command's hint, which tells of the start.
     ///
     /// Cost: as a button; it watches the app's commands.
     public init(
         command id: String, style: Style = .plain, icon: Icon.Name? = nil, label: String? = nil,
-        takesReturn: Bool = true, running: Reading<Bool>, stop: @escaping @MainActor () -> Void
+        takesReturn: Bool = true, running: Reading<Bool>, stopHint: String = "",
+        stop: @escaping @MainActor () -> Void
     ) {
         self.init(command: id, style: style, icon: icon, label: label, takesReturn: takesReturn)
-        (self.running, self.stop) = (running, stop)
+        (self.running, self.stopHint, self.stop) = (running, stopHint, stop)
     }
 
     /// A button that shows an icon and no word. Its name is spoken, and stands in its tooltip with its key.
@@ -319,8 +327,15 @@ public struct Button: BuiltIn {
         return either
     }
 
+    // The button's own hint tells of the start.
+    override var hintLine: String {
+        get { isRunning ? button.stopHint : super.hintLine }
+        set { super.hintLine = newValue }
+    }
+
     override func told(at point: CGPoint?) -> Told? {
         var told = super.told(at: point)
+        if isRunning { return told }
         // What the button does not show in full is read here.
         if told == nil, button.label != nil || forms.first.map({ fitting.wide < $0.wide }) == true {
             told = Told(name: spoken, key: nil, line: "")

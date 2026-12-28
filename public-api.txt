@@ -48,11 +48,11 @@ Button.Style.main: case main
 Button.Style.plain: case plain
 Button.Style: enum Style
 Button.init(_:style:icon:key:when:action:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
-Button.init(_:style:icon:key:when:running:stop:action:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stop: (@MainActor @Sendable () -> Void)? = nil, action: @escaping @MainActor @Sendable () -> Void)
+Button.init(_:style:icon:key:when:running:stopHint:stop:action:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, key: Key? = nil, when enabled: Reading<Bool>? = nil, running: Reading<Bool>? = nil, stopHint: String = "", stop: (@MainActor @Sendable () -> Void)? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: Reading<String>, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(_:style:icon:menu:): @MainActor init(_ name: String, style: Button.Style = .plain, icon: Icon.Name? = nil, menu: Menu)
 Button.init(command:style:icon:label:takesReturn:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil, takesReturn: Bool = true)
-Button.init(command:style:icon:label:takesReturn:running:stop:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil, takesReturn: Bool = true, running: Reading<Bool>, stop: @escaping @MainActor @Sendable () -> Void)
+Button.init(command:style:icon:label:takesReturn:running:stopHint:stop:): @MainActor init(command id: String, style: Button.Style = .plain, icon: Icon.Name? = nil, label: String? = nil, takesReturn: Bool = true, running: Reading<Bool>, stopHint: String = "", stop: @escaping @MainActor @Sendable () -> Void)
 Button.init(icon:command:style:): @MainActor init(icon: Icon.Name, command id: String, style: Button.Style = .plain)
 Button.init(icon:name:style:key:when:action:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, key: Key? = nil, when enabled: Reading<Bool>? = nil, action: @escaping @MainActor @Sendable () -> Void)
 Button.init(icon:name:style:menu:): @MainActor init(icon: Icon.Name, name: String, style: Button.Style = .plain, menu: Menu)
@@ -107,6 +107,8 @@ CustomPart.follows: @MainActor var follows: [Follow] { get }
 CustomPart.follows: @MainActor var follows: [Follow] { get }
 CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
 CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
+CustomPart.keyBox(in:_:): @MainActor func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?
+CustomPart.keyBox(in:_:): @MainActor func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.movers: @MainActor var movers: [Mover] { get }

@@ -29,13 +29,14 @@ A custom part is a type that follows `CustomPart`, which is itself a `Part`. It 
 | What do you do with this input? | `func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool` | `false`: takes nothing |
 | What is under this point? | `func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?` | nil: the last item of `reader` whose box holds the point |
 
-Four more members are optional:
+Five more members are optional:
 
 | Member | What it is | Default |
 |---|---|---|
 | `var follows: [Follow]` | The values it shows. When one changes, the part draws again. | `[]` |
 | `var movers: [Mover]` | The things that move over it, each on a layer of its own. | `[]` |
 | `func takesKeys(in size: CGSize, _ theme: Theme) -> Bool` | True for a part the keyboard works: tab stops at it, and keys reach it as `Input.key`. | true when `reader` lists items |
+| `func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?` | The box of the item the keyboard is on, for the focus ring; nil for the whole part. Asked while the part draws, after each change. Answer it in a part with thousands of items: `reader` is then not asked for it. It is the box of the item with `focused: true`. | looks through `reader` |
 | `func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)` | The pointer is at this point of the part, with no button down. Told again when the part moved under a pointer that rests, as in a scrolled area. Nil, once, when it left or the part went from under it. For what shows only under the pointer. | nothing |
 
 The protocol gives `body`; do not write it.

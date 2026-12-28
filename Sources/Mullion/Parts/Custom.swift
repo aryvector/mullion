@@ -53,6 +53,11 @@ import CoreGraphics
     /// What a screen reader sees: its role, name and value, and the same for each item inside it.
     func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
 
+    /// The box of the item the keyboard is on, which the focus ring goes round. Nil for the whole part. Asked while it
+    /// draws, after every change: a part with thousands of items answers it without making them. It is the box of the
+    /// item that `reader` says is focused.
+    func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?
+
     /// What letting go of something dragged at this point will do, in one line for the status line. Nil where the part
     /// takes nothing. Asked at each move of the pointer over the part and when the held keys change, so the part can
     /// show the place in a value it follows.
@@ -90,6 +95,9 @@ extension CustomPart {
 
     /// Shows nothing of its own under the pointer.
     public func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme) {}
+
+    /// Looks through the items of `reader` for the focused one.
+    public func keyBox(in size: CGSize, _ theme: Theme) -> CGRect? { reader(in: size, theme).keyBox }
 
     /// Takes nothing that is dragged onto it.
     public func dropHint(_ drop: Drop, in size: CGSize, _ theme: Theme) -> String? { nil }
@@ -245,6 +253,16 @@ public enum Input {
 
     /// True for one that a screen reader has nothing to say of, and nothing to do with.
     var saysNothing: Bool { name.isEmpty && value.isEmpty && items.isEmpty && press == nil && adjust == nil }
+
+    /// The box of the first focused item inside it, in reading order. There may be thousands, so none is copied to look
+    /// at it.
+    var keyBox: CGRect? {
+        for place in items.indices {
+            if items[place].focused, let box = items[place].box { return box }
+            if let box = items[place].keyBox { return box }
+        }
+        return nil
+    }
 
     /// - Parameters:
     ///   - name: what it is called. With no name, no value, no items and nothing to press or adjust it is not told: for

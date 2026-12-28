@@ -492,6 +492,48 @@ struct Strip: CustomPart {
         var follows: [Follow] { [Follow(chosen), Follow(lengths)] }
     }
 
+    /// A part with so many items that they are made only for who reads them.
+    struct Long: CustomPart {
+        let chosen: Value<Int>
+        let made: Value<Int>
+
+        func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 300, height: 40) }
+        func draw(_ painter: Painter, in size: CGSize) {}
+        func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool {
+            guard case .key(.right) = input else { return false }
+            chosen.value += 1
+            return true
+        }
+        func takesKeys(in size: CGSize, _ theme: Theme) -> Bool { true }
+        func keyBox(in size: CGSize, _ theme: Theme) -> CGRect? {
+            CGRect(x: Double(chosen.value) * 10, y: 0, width: 10, height: size.height)
+        }
+        func reader(in size: CGSize, _ theme: Theme) -> ReaderItem {
+            made.value += 1
+            return ReaderItem(name: "long")
+        }
+        var follows: [Follow] { [Follow(chosen)] }
+    }
+
+    // The ring is asked for with every frame: of a timeline with thousands of clips it must not cost the whole list.
+    @Test func aPartGivesTheBoxOfItsRingWithoutMakingItsItems() throws {
+        let (chosen, made) = (Value(0), Value(0))
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 100))
+        surface.show(Column(gap: .space0) { Long(chosen: chosen, made: made) })
+        surface.drawNow()
+        func find(_ node: Node) -> CustomNode? { node as? CustomNode ?? node.children.lazy.compactMap(find).first }
+        let node = try #require(surface.root.flatMap(find))
+        surface.keyPressed(.tab)
+        surface.drawNow()
+        let before = made.value
+        for step in 1...5 {
+            chosen.value = step
+            surface.drawNow()
+            #expect(node.ringBox == CGRect(x: Double(step) * 10, y: 0, width: 10, height: 40))
+        }
+        #expect(made.value == before)
+    }
+
     // "A part with items (clips, keyframes) lists them, so each can be reached and changed from the keyboard";
     // focus is always visible (section 13): the screen reader is told which item has the keyboard, and the ring
     // goes round it. Items inside items are read too.

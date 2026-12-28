@@ -32,6 +32,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `TextField(onStep:)` for a value written in words: the arrow keys step it, and a click selects all of it.
 - New: `leavesOnReturn()`: return in a field inside the part gives the keyboard back to the part that had it before.
 - New: `.menu { ... }` asks for a part's menu each time it opens.
+- New: `CustomPart.keyBox(in:_:)`: a part with thousands of items gives the box of the focus ring without making them.
+- New: `Button(running:stopHint:)`: what a press does while the button reads "stop". The hint of the start is not told then.
 - Changed: tab and shift-tab reach a custom part's `take` first. A part that returns true for every key now keeps tab: return
   false for the keys it does not use.
 - Changed: the tooltip of an item of a custom part stands at that item. It stood beside the whole part.
