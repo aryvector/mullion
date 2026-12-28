@@ -113,6 +113,38 @@ import Testing
         #expect(all[1].frame.intersects(all[2].frame) == false)
     }
 
+    // "s…" says less than an empty place: a note with room for a few letters is in the title's tooltip alone.
+    @Test(arguments: [false, true]) func aNoteWithRoomForAFewLettersIsNotDrawn(stacked: Bool) throws {
+        let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
+        surface.commands = CommandBook { [] }
+        let note = "for the days before"
+        let source = Panel("source", note: Value(note)) { Text("a") }
+        let stack = Tabs {
+            source
+            Panel("script") { Text("b") }
+        }
+        surface.adopt((stacked ? stack as any Part : source).build())
+        surface.layoutSubtreeIfNeeded()
+        let bar = try #require(find(PanelNode.self, in: surface.root)).bar
+        let title = CGPoint(x: bar.arrowBox.maxX + 10, y: 10)
+        var (cut, left) = (false, false)
+        for width in stride(from: 700.0, through: 100, by: -5) {
+            surface.setFrameSize(CGSize(width: width, height: 300))
+            surface.layoutSubtreeIfNeeded()
+            _ = surface.picture()
+            let told = try #require(bar.told(at: title) ?? Told(name: "source", key: nil, line: ""))
+            if bar.leavesNoteOut {
+                #expect(told.name == "source, " + note && bar.cutNote == nil)
+            } else {
+                #expect(told.name == "source" && !left, "it does not come back in a narrower bar")
+            }
+            (cut, left) = (cut || bar.cutNote != nil, left || bar.leavesNoteOut)
+        }
+        #expect(cut && left)
+        #expect(bar.worth("for d…", of: note).isEmpty && bar.worth("for the…", of: note) == "for the…")
+        #expect(bar.worth("two", of: "two") == "two")
+    }
+
     // In a stack they stand after the names, and the note stays at the bar's end, before the actions.
     @Test func leadingPartsOfAStackFollowItsTabs() throws {
         let surface = Surface(look: look, size: CGSize(width: 700, height: 300))

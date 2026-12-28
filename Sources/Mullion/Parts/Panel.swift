@@ -279,7 +279,7 @@ public struct Panel: BuiltIn {
         let tall = min(bar.request.wanted.height, max(frame.height - around, 0))
         let top = CGRect(
             x: frame.minX + around, y: frame.minY + around, width: max(frame.width - 2 * around, 0), height: tall)
-        var taken = 0.0
+        var (taken, covered) = (0.0, 0.0)
         if let actions {
             let inset = pass.theme[.space2]
             let size = actions.request.wanted
@@ -287,12 +287,17 @@ public struct Panel: BuiltIn {
             let said = (bar as? TabBarNode)?.tabsEnd(top.width, pass.theme) ?? bar.request.least.width
             let room = max(top.width - bar.led - said, size.width - spare + 2 * inset)
             taken = min(size.width + 2 * inset, top.width, spare > 0 ? room : .infinity)
+            // Where that is not half of what it asks for, it lies over them until it shuts.
+            if spare > 0, leading == nil, taken < size.width - spare / 2 + 2 * inset {
+                covered = min(size.width + 2 * inset, max(top.width - bar.arrowRoom, taken))
+            }
+            let wide = max(taken, covered)
             let box = CGRect(
-                x: top.width - taken + inset, y: max(tall - size.height, 0) / 2, width: max(taken - 2 * inset, 0),
+                x: top.width - wide + inset, y: max(tall - size.height, 0) / 2, width: max(wide - 2 * inset, 0),
                 height: min(size.height, tall))
             actions.place(in: box.laid(in: top, mirrored: pass.mirrored), pass)
         }
-        bar.taken = taken
+        (bar.taken, bar.covered) = (taken, covered)
         bar.place(in: top, pass)
         if let leading {
             let size = leading.request.wanted
@@ -350,8 +355,10 @@ public struct Panel: BuiltIn {
             width(title.shown, theme, bold: true), max(frame.width - taken - led - arrowBox.maxX, 0))
         let start = arrowBox.maxX + title
         let room = max(frame.width - taken - led - start - theme[.space3], 0)
-        let after = min(width(afterTitle(look) { width($0, theme) <= room }, theme), room)
-        ledAt = start + (after > 0 ? theme[.space3] + after : 0) + theme[.space7]
+        let said = afterTitle(look) { width($0, theme) <= room }
+        let shown = worth(after(said, to: room, size: theme[.textBody]) { width($0, theme) }, of: said)
+        let wide = shown.isEmpty ? 0 : min(width(said, theme), room)
+        ledAt = start + (wide > 0 ? theme[.space3] + wide : 0) + theme[.space7]
     }
 
     // A press on the arrow folds. A press on the rest of the bar gives it the keyboard and no more. Space
@@ -367,8 +374,8 @@ public struct Panel: BuiltIn {
             return arrowTold(title.written, byKey: point == nil)
         }
         if let note = noteTold(at: point) { return note }
-        guard desk != nil || isCut else { return nil }
-        return Told(name: title.written, key: nil, line: desk == nil ? "" : Words.panelTitleHint)
+        guard desk != nil || isCut || leavesNoteOut else { return nil }
+        return Told(name: toldTitle(title.written), key: nil, line: desk == nil ? "" : Words.panelTitleHint)
     }
 
     override func ask(_ pass: LayoutPass) -> Request {
@@ -406,13 +413,15 @@ public struct Panel: BuiltIn {
         painter.text(name, at: CGPoint(x: arrowBox.maxX, y: top), bold: true)
         let start = arrowBox.maxX + painter.width(of: name, bold: true) + theme[.space3]
         let room = whole.maxX - taken - (led > 0 ? led : theme[.space3]) - start
-        cutNote = nil
+        (cutNote, leavesNoteOut) = (nil, !told.isEmpty)
         if let look = surface?.look, room > 0 {
             let said = afterTitle(look) { painter.width(of: $0) <= room }
-            let shown = after(said, to: room, painter)
-            if shown != said { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
+            let shown = worth(after(said, to: room, painter), of: said)
+            leavesNoteOut = shown.isEmpty && !told.isEmpty
+            if shown != said, !shown.isEmpty { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
             painter.text(shown, at: CGPoint(x: start, y: top), .muted)
         }
+        drawCovered(painter)
         // Among other parts, as in a form, a folded panel is one line of them and divides nothing.
         if isFolded, desk == nil { return }
         painter.rule(across: CGRect(x: 0, y: whole.maxY - theme[.lineThin] / 2, width: whole.width, height: 0))

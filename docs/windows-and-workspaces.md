@@ -56,6 +56,9 @@ the title, space folds and unfolds the panel. Folded, only the title bar shows, 
 no note. Outside `Workspaces`, as in a form, a folded panel has no line under it.
 The arrow is in the same spot and then points along the reading direction.
 
+A count or a note with too little room is cut. Where fewer than six letters of it would be left, it is not drawn, and the
+title's tooltip has it.
+
 A panel that is folded, hidden or behind another tab does no work: its parts are let go of with what they watched, and built
 again when it opens. Your values and [commands](commands.md) go on, so a command still runs on a folded panel's list.
 

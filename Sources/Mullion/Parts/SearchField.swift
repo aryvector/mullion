@@ -20,7 +20,7 @@ import CoreGraphics
 ///
 /// `short` is for a title bar: the field is its search icon alone until it gets the keyboard, by a press, by the tab key
 /// or by `takesKeyboard(when:)` from the app's find command, and again when it is left empty. Opening it takes the free
-/// room of the bar and makes no panel wider.
+/// room of the bar and makes no panel wider. Where hardly any is free, it lies over the title or the tabs until it shuts.
 ///
 /// Cost: one node. Only the field with the focus holds a text view.
 public struct SearchField: BuiltIn {

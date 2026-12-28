@@ -459,7 +459,7 @@ escape leaves it.
 
 `short: true` is for a panel's title bar: the field is its search icon alone while it is empty and has no keyboard. A press or
 the tab key opens it, and so does `takesKeyboard(when:)` from a find command. Open, it takes the free room of the bar and makes
-no panel wider:
+no panel wider. Where less than half of the room it asks for is free, it lies over the title or the tabs until it shuts:
 
 ```swift
 Panel("media") {

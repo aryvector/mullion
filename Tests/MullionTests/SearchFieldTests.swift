@@ -80,12 +80,19 @@ import Testing
         #expect(Double(next.frame.minX - field.frame.maxX) == look.theme[.space4])
         #expect(panel.request.least.width == least && panel.head.frame.contains(field.frame))
         // In a narrow panel it takes the room there is, and the button beside it keeps its own.
-        surface.setFrameSize(CGSize(width: least + 40, height: 200))
+        surface.setFrameSize(CGSize(width: least + 80, height: 200))
         surface.layoutSubtreeIfNeeded()
         #expect(field.frame.width > side && Double(field.frame.width) < 6.25 * look.theme[.sizeTarget])
         #expect(nodes.compactMap { $0 as? ButtonNode }.allSatisfy { $0.frame.width == $0.request.wanted.width })
+        #expect(panel.bar.covered == 0)
+        // With hardly any room it lies over the title for as long as it is open, and moves nothing there.
+        surface.setFrameSize(CGSize(width: least, height: 200))
+        surface.layoutSubtreeIfNeeded()
+        #expect(field.frame.width > 2 * side && panel.bar.covered > panel.bar.taken)
+        #expect(field.frame.minX > panel.head.arrowBox.maxX && panel.request.least.width == least)
         surface.setFrameSize(CGSize(width: 500, height: 200))
         surface.layoutSubtreeIfNeeded()
+        #expect(panel.bar.covered == 0)
         // Left empty it shuts. The app's find command opens it, and with a text in it it stays open.
         #expect(surface.keyPressed(.escape))
         surface.layoutSubtreeIfNeeded()

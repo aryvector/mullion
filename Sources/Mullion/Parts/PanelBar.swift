@@ -7,6 +7,8 @@ import CoreGraphics
     weak var desk: Desk?
     /// The room at its end that the panel's actions lie on.
     var taken = 0.0
+    /// The room at its end that the actions lie on while an open search field among them covers what the bar says.
+    final var covered = 0.0 { didSet { if covered != oldValue { changed() } } }
     /// The room the panel's leading parts take, and where they start: after what the bar says itself.
     var led = 0.0
     final var ledAt = 0.0
@@ -30,6 +32,28 @@ import CoreGraphics
 
     /// Where the count or the note was drawn cut, counted from the bar's corner. Nil while the whole of it shows.
     final var cutNote: CGRect?
+    /// True while the count or the note has too little room to be drawn: the title's tooltip has it.
+    final var leavesNoteOut = false
+
+    /// Data, not look: of how many letters a cut text still says something.
+    static let (noteLetters, nameLetters) = (6, 3)
+
+    /// The text as it was cut, or nothing where hardly a letter of it is left: "s…" says less than an empty place.
+    final func worth(_ cut: String, of whole: String, _ letters: Int = noteLetters) -> String {
+        cut == whole || cut.count > letters ? cut : ""
+    }
+
+    /// The name in the tooltip of the title: with the count or the note, where that has no room.
+    final func toldTitle(_ title: String) -> String {
+        guard leavesNoteOut, let note = owner?.head.told, !note.isEmpty else { return title }
+        return Words.listed(title, note)
+    }
+
+    /// Clears the bar under the open search field, which lies over the names for as long as it is used.
+    final func drawCovered(_ painter: Painter) {
+        guard covered > 0 else { return }
+        painter.fill(CGRect(x: frame.width - covered, y: 0, width: covered, height: frame.height), .bg)
+    }
 
     /// "Text that does not fit is cut … The full text is in the tooltip" (spec section 10).
     final func noteTold(at point: CGPoint?) -> Told? {
@@ -44,6 +68,9 @@ import CoreGraphics
     final var actsOnArrow: Bool {
         upAt.map { arrowBox.contains($0) && downAt.map(arrowBox.contains) == true } ?? true
     }
+
+    /// The room of the arrow at the bar's start: nothing lies over it.
+    final var arrowRoom: Double { hasArrow ? max(frame.height, request.wanted.height) : 0 }
 
     final func drawArrow(_ painter: Painter) {
         if isPressed, downAt.map(arrowBox.contains) == true { painter.fill(arrowBox, .track) }
@@ -244,7 +271,8 @@ import CoreGraphics
         }
         let place = point.map { point in boxes.firstIndex { $0.contains(point) } } ?? frontPlace
         guard let place, names.indices.contains(place) else { return nil }
-        return Told(name: names[place].written, key: nil, line: hasArrow ? Words.tabHint : Words.rowTabHint)
+        let name = place == frontPlace ? toldTitle(names[place].written) : names[place].written
+        return Told(name: name, key: nil, line: hasArrow ? Words.tabHint : Words.rowTabHint)
     }
 
     // "Keys: left and right change the front tab."
@@ -342,7 +370,9 @@ import CoreGraphics
             let side = names[place].wide > box.width ? theme[.space2] : theme[hasArrow ? .space5 : .space6]
             var name = names[place].shown
             if isFront {
+                let whole = name
                 name = cut(name, to: box.width - 2 * side, size: theme[.textBody]) { painter.width(of: $0, bold: true) }
+                name = worth(name, of: whole, Self.nameLetters)
                 if hasArrow {
                     let thick = theme[.lineFocus]
                     painter.fill(CGRect(x: box.minX, y: box.maxY - thick, width: box.width, height: thick), .accent)
@@ -365,16 +395,18 @@ import CoreGraphics
         }
         // The count or the note of the panel in front stands at the bar's end, before its actions.
         let told = note
+        (cutNote, leavesNoteOut) = (nil, !told.isEmpty)
         if !told.isEmpty {
             let start = end + led + theme[.space3]
             let room = whole.maxX - taken - theme[.space3] - start
-            cutNote = nil
             if room > 0 {
-                let shown = after(told, to: room, painter)
-                if shown != told { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
+                let shown = worth(after(told, to: room, painter), of: told)
+                leavesNoteOut = shown.isEmpty
+                if shown != told, !leavesNoteOut { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
                 painter.text(shown, at: CGPoint(x: start + room - painter.width(of: shown), y: top), .muted)
             }
         }
+        drawCovered(painter)
         guard hasArrow else {
             return painter.outline(CGRect(x: 0, y: 0, width: end, height: whole.height), .edge)
         }
