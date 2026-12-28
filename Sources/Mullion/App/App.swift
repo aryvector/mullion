@@ -62,6 +62,18 @@ import Foundation
     /// The theme the app starts with, until the user chooses another. It follows the system unless named.
     var theme: ThemeChoice { get }
 
+    /// A value of the app's that Mullion keeps true while the user's choices in the theme picker, the theme, the text size
+    /// or "more contrast", make another look than the app starts with. Set to false, it puts them all back. For a page of
+    /// settings that says what was changed and resets it.
+    ///
+    /// ```swift
+    /// let lookIsChanged: Value<Bool>? = settings.lookIsChanged
+    /// Button("Reset the look", when: settings.lookIsChanged) { settings.lookIsChanged.value = false }
+    /// ```
+    ///
+    /// Cost: one comparison for each choice.
+    var lookIsChanged: Value<Bool>? { get }
+
     /// Where the app's strings table is (spec section 10): the bundle that holds its `Localizable` table.
     /// An app built as a Swift package names `.module` here.
     var words: Bundle { get }
@@ -116,6 +128,9 @@ extension App {
 
     /// Follows the system, with `light` by day and `dark` by night.
     public var theme: ThemeChoice { .followSystem() }
+
+    /// The app is not told.
+    public var lookIsChanged: Value<Bool>? { nil }
 
     /// The app's own bundle.
     public var words: Bundle { .main }

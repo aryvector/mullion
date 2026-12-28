@@ -229,3 +229,49 @@ import Testing
         #expect(told.ids.count == 6)
     }
 }
+
+/// `App.lookIsChanged`: a page of the app's settings says whether the look is another than the first, and puts that back.
+@MainActor @Suite struct ChangedLooks {
+    struct Tasks: App {
+        var changed = Value(false, undo: false)
+        var window: Window { Window("tasks") { Text("no tasks") } }
+        var theme: ThemeChoice { .pinned("dark") }
+        var lookIsChanged: Value<Bool>? { changed }
+    }
+
+    @Test func theAppIsToldThatTheLookIsAnotherAndPutsTheFirstOneBack() throws {
+        let app = Tasks()
+        let look = Program.start(app, driven: true, scratch: nil).look
+        withExtendedLifetime(look) { #expect(!app.changed.value) }
+        let program = Program.start(app, driven: true, scratch: nil)
+        let choices: [(Look) -> Void] = [
+            { $0.choose(.pinned("light")) }, { $0.choose(.followSystem()) }, { $0.switchMoreContrast(true) },
+            { $0.setTextStep($0.theme.textSteps.count - 1) },
+        ]
+        for choose in choices {
+            choose(program.look)
+            #expect(app.changed.value)
+            app.changed.value = false
+            #expect(!program.look.isChanged && program.look.choice == .pinned("dark") && program.look.textStep == nil)
+            #expect(!app.changed.value && !program.look.showsMoreContrast)
+        }
+        // Chosen back by hand it is the first look again, and the app cannot call it changed.
+        program.look.choose(.pinned("light"))
+        program.look.choose(.pinned("dark"))
+        #expect(!app.changed.value)
+        app.changed.value = true
+        #expect(!app.changed.value)
+    }
+
+    // What the user chose at an earlier start counts from the first moment on.
+    @Test func aChoiceKeptInTheSettingsIsAChange() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "look-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = Program.start(Tasks(), driven: true, scratch: folder)
+        first.look.choose(.pinned("light"))
+        first.settings.wait()
+        let app = Tasks()
+        let next = Program.start(app, driven: true, scratch: folder)
+        #expect(app.changed.value && next.look.choice == .pinned("light"))
+    }
+}

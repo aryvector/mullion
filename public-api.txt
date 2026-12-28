@@ -5,6 +5,8 @@ Align: enum Align
 App.commands: @MainActor var commands: [Command] { get }
 App.commands: @MainActor var commands: [Command] { get }
 App.init(): @MainActor init()
+App.lookIsChanged: @MainActor var lookIsChanged: Value<Bool>? { get }
+App.lookIsChanged: @MainActor var lookIsChanged: Value<Bool>? { get }
 App.main(): @MainActor static func main()
 App.mistake(_:): @MainActor func mistake(_ message: String)
 App.mistake(_:): @MainActor func mistake(_ message: String)

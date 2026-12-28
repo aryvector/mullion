@@ -19,6 +19,9 @@ import AppKit
     /// The shortcut set whose problems were said last, and the watch that says those of the next.
     private var loaded: String?
     private var following: Watch?
+    /// The app's value for whether the look is changed (`App.lookIsChanged`), and what hears the app set it.
+    private var lookIsChanged: Value<Bool>?
+    private var resetting: Watch?
     /// What tells the app which of its commands ran (`App.ran`).
     private var telling: Watch?
     private weak var settingsHost: WindowHost?
@@ -272,6 +275,7 @@ import AppKit
         }
         settings.keep(look.choice, contrast: look.ownContrast, textStep: look.textStep)
         settings.save()
+        lookIsChanged?.value = look.isChanged
     }
 
     package func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -310,6 +314,7 @@ import AppKit
         let choice = app.theme
         for name in look.missing(in: choice) { Mistake.found(Words.themeNotKnown(name)) }
         look.choose(choice)
+        look.first = look.choice
         look.words = app.words
     }
 
@@ -352,6 +357,16 @@ import AppKit
         }
     }
 
+    /// Keeps the app's value true while the look is not the first one, and puts that one back when the app sets it false.
+    private func tell(_ isChanged: Value<Bool>?) {
+        guard let isChanged else { return }
+        (lookIsChanged, isChanged.value) = (isChanged, look.isChanged)
+        resetting = isChanged.watch { [weak self] in
+            guard let look = self?.look, look.isChanged != isChanged.value else { return }
+            if look.isChanged { look.wearFirst() } else { isChanged.value = false }
+        }
+    }
+
     /// The program of an app, before its first window: its look, its settings and its commands.
     static func start(_ app: some App, driven: Bool, scratch: URL?) -> Program {
         // Heard before the tokens and the commands are read: either can find a mistake (spec section 16).
@@ -378,6 +393,7 @@ import AppKit
         program.sayProblems()
         program.mistakes = mistakes
         program.telling = commands.watchRuns { app.ran($0) }
+        program.tell(app.lookIsChanged)
         return program
     }
 

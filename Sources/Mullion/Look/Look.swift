@@ -92,6 +92,22 @@ public enum ThemeChoice: Equatable, Sendable {
     /// The step of the text size setting, counted from the smallest (spec section 5, "Text can grow"). Nil
     /// until one is chosen: text then has the size the theme gives it.
     package private(set) var textStep: Int?
+    /// The theme the app starts with, before the user chose one.
+    var first = ThemeChoice.followSystem()
+    /// True while the user's choices make another look than the app starts with. The step of the size the theme gives its
+    /// texts is no change.
+    var isChanged: Bool {
+        let steps = theme.textSteps
+        let factor = textStep.flatMap { steps.indices.contains($0) ? steps[$0] : nil } ?? 1
+        return choice != first || ownContrast || factor != 1
+    }
+
+    /// Puts back the look the app starts with, as one change.
+    func wearFirst() {
+        textStep = nil
+        take(Worn(choice: first, ownContrast: false))
+    }
+
     /// Called when the user's own choice changed: the theme, "more contrast" or the text size. Not called when
     /// the system's setting did.
     var chosen: (() -> Void)?
