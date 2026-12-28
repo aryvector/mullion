@@ -72,7 +72,7 @@ import Testing
         surface.commands = book
         #expect(book.run("help.panel", on: surface) && ran == 1)
         surface.adopt(Panel("Clips", help: "help.panel") { Text("none") }.build())
-        #expect(book.run("window.search", on: surface))
+        #expect(book.run(Standard.search, on: surface))
         let shown = try #require(surface.overlay as? CommandSearchNode).found.map(\.name)
         #expect(shown.contains("Keys") && !shown.contains("One"))
     }

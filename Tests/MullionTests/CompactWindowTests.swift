@@ -225,7 +225,7 @@ import Testing
         #expect(told.ids == ["did it", "task.add", "did it", "task.add", "did it", "task.add"])
         // One that is off did not run, and one of Mullion's own is none of the app's.
         #expect(!program.commands.run("task.off", on: surface))
-        program.commands.run("window.search", on: surface)
+        program.commands.run(Standard.search, on: surface)
         #expect(told.ids.count == 6)
     }
 }
