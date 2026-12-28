@@ -58,7 +58,7 @@ extension Desk {
 
     /// "It lists every panel of the workspace with its state, the saved arrangements, 'save this
     /// arrangement' and 'reset this workspace'. … A shown panel has a tick, a folded one a dash and the word
-    /// 'folded', a hidden one no mark."
+    /// 'folded', a hidden one no mark." One in a window of its own says so, and its window comes to the front.
     func layoutEntries(look: Look) -> [MenuEntry] {
         guard let space else { return [] }
         let now = space.now
@@ -67,13 +67,21 @@ extension Desk {
             let hidden = now.hidden.contains(id)
             // Folded by its arrow, or with its area by the line beside it.
             let shut = !hidden && now.isShut(id)
-            let folded = !hidden && (shut || now.folded.contains(id))
+            let floats = !hidden && now.floating.contains(id)
+            let folded = !hidden && !floats && (shut || now.folded.contains(id))
             let row = MenuRow(
                 name: look.written(panel.title.value), isTicked: !hidden && !folded, isDashed: folded,
-                note: folded ? Words.folded : "", said: hidden ? Words.hidden : folded ? Words.folded : Words.shown)
+                note: floats ? Words.ownWindow : folded ? Words.folded : "",
+                said: hidden ? Words.hidden : floats ? Words.ownWindow : folded ? Words.folded : Words.shown)
             // "Tick a panel to show it." One in an area that is folded away is shown by opening the area.
             return MenuEntry(row: row) { [weak self] in
-                if shut { self?.change(focus: id) { _ in } } else { self?.setHidden(id, !hidden) }
+                if floats {
+                    self?.bringForward(id)
+                } else if shut {
+                    self?.change(focus: id) { _ in }
+                } else {
+                    self?.setHidden(id, !hidden)
+                }
             }
         }
         entries.append(.divider)

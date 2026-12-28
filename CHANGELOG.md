@@ -28,6 +28,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `spoken(_:)` on `TextField` and `NumberField`: a screen reader hears this name in place of a short label.
 - Changed: a `.bare` button that is given its width shows its key at its end, as a line of a menu does.
 - New: `Workspaces(swipes:)`: while it reads false, a swipe on the title bar brings no other workspace.
+- Changed: the layout menu says of a panel that floats that it is "in its own window", and choosing it brings that window to the
+  front. It hid it before.
 - Changed: a press on a button or a toggle button leaves the keyboard where it was in the same panel. What was typed there is
   taken first. In another panel, and on a button that opens a menu or can be stopped, the press takes the keyboard as before.
 - Fixed: a `hint` written after `labelled()` reaches the control: the status line shows it for the keyboard, and a screen reader

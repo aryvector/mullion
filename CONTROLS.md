@@ -721,7 +721,8 @@ True of all three:
 
 - A ready-made button and menu (`SPEC.md` section 8): every panel of the workspace with its state, saved
   arrangements, "save this arrangement", "reset this workspace".
-- **States of a panel row:** shown (a tick), folded (a dash and the word "folded"), hidden (no mark).
+- **States of a panel row:** shown (a tick), folded (a dash and the word "folded"), hidden (no mark). One that floats has a
+  tick and the note "in its own window", and choosing it brings that window to the front.
 - After "reset this workspace", that item reads "undo reset" until the layout changes again.
 - On a page, which has no panels, the button stays in its place, turned off.
 - The button has an outline. It stays lit while the menu is open, and the menu closes from the same button.

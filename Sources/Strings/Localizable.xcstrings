@@ -1131,6 +1131,16 @@
         }
       }
     },
+    "in its own window" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in its own window"
+          }
+        }
+      }
+    },
     "Keep the old one" : {
       "localizations" : {
         "en" : {

@@ -180,7 +180,8 @@ panel. The layout menu shows it again, still floating.
 
 The layout button, or `view.layout`, opens a menu with:
 
-- every panel of the workspace: shown (a tick), folded (a dash and the word "folded") or hidden (no mark)
+- every panel of the workspace: shown (a tick), folded (a dash and the word "folded"), hidden (no mark) or "in its own window",
+  which brings that window to the front
 - the kept arrangements ("arrangement 1", "arrangement 2")
 - "save this arrangement". While a kept one is on screen, it reads "remove arrangement N" and removes it.
 - "reset this workspace". After a reset it reads "undo reset", until the layout changes again. This undo is apart from the

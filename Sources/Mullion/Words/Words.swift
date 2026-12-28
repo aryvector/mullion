@@ -631,6 +631,7 @@ extension Words {
     static var hide: String { text("Hide") }
     /// The state of a panel as the layout menu says it to a screen reader.
     static var shown: String { text("shown") }
+    static var ownWindow: String { text("in its own window") }
     static var hidden: String { text("hidden") }
     /// The name an arrangement is kept under: "Arrangement 2".
     static func arrangement(_ number: Int) -> String { text("Arrangement \(number)") }

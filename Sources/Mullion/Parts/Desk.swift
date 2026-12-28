@@ -459,6 +459,12 @@ import CoreGraphics
 
     // MARK: Panels that float
 
+    /// The window of a panel that floats comes to the front: asked for again while it is open, it does.
+    func bringForward(_ id: String) {
+        guard let space, let float = floats["\(space.name)/\(id)"], float.isOpen else { return }
+        float.shown.tellWatchers()
+    }
+
     /// Opens a window for each panel of the workspace that floats and is not hidden, and closes the windows
     /// of the others.
     func settleFloats() {

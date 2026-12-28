@@ -614,6 +614,14 @@ import Testing
         #expect(now(surface).floating == ["motion"] && !desk.panels.contains { $0.panel.id == "motion" })
         #expect(floated.map(\.title) == ["motion"] && floated.first?.shown?.value == true)
         #expect(floated.first?.kind == .tool)
+        // The layout menu says where it is, and choosing it asks for its window again: it comes to the front.
+        var asked = 0
+        let watch = floated.first?.shown?.watch { asked += 1 }
+        try openLayout(surface)
+        #expect(lines(surface).contains("motion: in its own window"))
+        try choose("motion", surface)
+        #expect(asked == 1 && now(surface).hidden.isEmpty && floated.first?.shown?.value == true)
+        _ = watch
         // Closed by its own button it is hidden, and the layout menu has it.
         floated.first?.shown?.value = false
         #expect(now(surface).hidden == ["motion"])
