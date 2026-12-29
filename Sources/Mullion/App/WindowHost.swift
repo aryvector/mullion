@@ -456,6 +456,7 @@ import AppKit
     // A dialog is answered first: its window does not close under it, and the app does not quit. The user closes the
     // window or quits, so `onClose` may open one to ask. When the app quits, a covered or minimised window would ask unseen.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        takeTyped()
         let closes = surface.overlay?.isModal != true && surface.answer { described.onClose?() ?? true }
         if surface.overlay?.isModal == true {
             if window.isMiniaturized { window.deminiaturize(nil) } else if window.isVisible { window.orderFront(nil) }
@@ -463,7 +464,12 @@ import AppKit
         return closes
     }
 
+    /// What is typed in the window and not yet taken is taken, so that what the app saves as it closes has it.
+    func takeTyped() { if surface.overlay?.isModal != true { surface.focused?.takeTyped() } }
+
     func windowWillClose(_ notification: Notification) {
+        // Also where the app closes it, which asks nobody.
+        takeTyped()
         surface.windowCloses()
         closed?(self)
     }

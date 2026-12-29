@@ -357,6 +357,37 @@ import Testing
         #expect(Program.mayQuit(hosts) && asked.value == 2)
     }
 
+    // What is typed and not returned is not lost as a window closes: `onClose`, where an app saves, has it already. So it is
+    // by the close button and ⌘W, as the app quits, also for what is typed in another window, and where the app closes it.
+    @Test(arguments: ["close", "quit", "app"]) func whatIsTypedIsTakenBeforeAWindowCloses(way: String) throws {
+        let (name, width) = (Value("intro"), Value(30.0))
+        var saved: [String] = []
+        let main = host(
+            Window(
+                "project", width: 300, height: 200,
+                onClose: {
+                    saved.append("\(name.value) \(Int(width.value))")
+                    return true
+                }
+            ) { TextField("Name", text: name, commit: .whenDone) })
+        let tool = host(Window("size", width: 300, height: 200) { NumberField("Width", number: width) })
+        for (host, text) in [(main, "outro"), (tool, "120")] {
+            host.surface.layoutSubtreeIfNeeded()
+            host.surface.keyPressed(.tab)
+            let editor = try #require(host.surface.editor)
+            editor.selectAll(nil)
+            editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        }
+        #expect(name.value == "intro" && width.value == 30)
+        switch way {
+        case "close": #expect(main.windowShouldClose(main.window) && saved == ["outro 30"])
+        case "quit": #expect(Program.mayQuit([main, tool]) && saved == ["outro 120"])
+        default:
+            tool.windowWillClose(Notification(name: NSWindow.willCloseNotification))
+            #expect(width.value == 120)
+        }
+    }
+
     // SPEC 4: "`onClose` ... It can refuse, for example to ask about unsaved work." The user closed the window or quit,
     // so the dialog that asks may open, though no press or key came through the window's parts. It is answered first:
     // until then the app is not asked again.

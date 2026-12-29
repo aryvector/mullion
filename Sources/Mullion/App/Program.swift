@@ -301,7 +301,11 @@ import AppKit
     }
 
     /// True when no window refuses to close. The first that refuses is the last that is asked.
-    static func mayQuit(_ hosts: [WindowHost]) -> Bool { hosts.allSatisfy { $0.windowShouldClose($0.window) } }
+    static func mayQuit(_ hosts: [WindowHost]) -> Bool {
+        // In all of them first: what one window saves may hold what is typed in another.
+        for host in hosts { host.takeTyped() }
+        return hosts.allSatisfy { $0.windowShouldClose($0.window) }
+    }
 
     // The app does not end before its settings are whole on the disk.
     package func applicationWillTerminate(_ notification: Notification) {

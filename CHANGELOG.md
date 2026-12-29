@@ -9,6 +9,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   so that it does not work with a number the user has not seen. New: `onHeld(_:)` hears of it.
 - New: `Command(…).takingTyped()` for a command that works with the values of fields, such as an export: what is typed is taken
   before it runs. Without it such a command had the old value until return was pressed.
+- Fixed: a text or a number that was typed and not returned was lost when its window closed or the app quit. It is taken before
+  `onClose` runs.
 - Fixed: a button pressed by its own key worked with the old value of a field that was typed in. What is typed is taken first,
   as by a click on the button.
 - Changed: command search finds names by the words of a question, "how do I fade", and lists a name that only holds the typed

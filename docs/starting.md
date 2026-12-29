@@ -253,7 +253,7 @@ builders (`@Parts`), and `bar` and `status` may be left out.
 | `smallestWidth`, `smallestHeight` | The window cannot be made smaller than this, or than its content needs. |
 | `kind` | `.main`, `.tool` for a small window that floats above the app's others, or `.screen` for one [over the whole screen](windows-and-workspaces.md#a-window-over-the-whole-screen). |
 | `remember` | `.byTitle` keeps place and size under the title. `.named("document")` keeps them under that name, for a title that changes or windows that share one place. `.off` keeps nothing and opens in the middle of the screen. |
-| `onClose` | Runs before the window closes. Answer false to keep it open, for example to ask about unsaved work with a `Dialog`. |
+| `onClose` | Runs before the window closes. Answer false to keep it open, for example to ask about unsaved work with a `Dialog`. What the user typed in a field and did not return is taken before it runs. |
 | `note` | A short muted text after the title, such as a document's name or "saved 21:14". It follows the reading. |
 | `shown` | Only for a window in `windows`: it is open while this is true, and it turns false when the user closes the window. |
 | `compact` | While this reads a `Window.Compact`, the window is [small](#a-small-window-for-a-start-page). |
