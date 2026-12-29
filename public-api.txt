@@ -103,6 +103,7 @@ Command.init(_:name:key:keys:hint:offHint:when:on:group:icon:panel:listed:action
 Command.menuName(_:): @MainActor func menuName(_ now: @escaping @MainActor @Sendable () -> String) -> Command
 Command.remove(_:): @MainActor static func remove(_ id: String) -> Command
 Command.standard(_:name:keys:): @MainActor static func standard(_ id: String, name: String? = nil, keys: [Key]? = nil) -> Command
+Command.takingTyped(): @MainActor func takingTyped() -> Command
 Command: @MainActor struct Command
 ContrastFailure.background: let background: String
 ContrastFailure.floor: let floor: Double
@@ -290,6 +291,7 @@ Mover.init(_:redraws:box:draw:): @MainActor init<T>(_ reading: Reading<T>, redra
 Mover: @MainActor struct Mover
 NumberField.init(_:number:unit:unitSpoken:range:step:digits:align:mixed:when:refused:dragged:reads:): @MainActor init(_ label: String, number: Value<Double>, unit: String = "", unitSpoken: String = "", range: ClosedRange<Double>? = nil, step: Double = 1, digits: Int = 0, align: Align = .start, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, refused: Value<Bool>? = nil, dragged: Value<Bool>? = nil, reads: (@MainActor @Sendable (String) -> Double?)? = nil)
 NumberField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+NumberField.onHeld(_:): @MainActor func onHeld(_ run: @escaping @MainActor @Sendable (Double) -> Void) -> NumberField
 NumberField.resets(_:): @MainActor func resets(_ reset: @escaping @MainActor @Sendable () -> Void) -> NumberField
 NumberField.spoken(_:): @MainActor func spoken(_ name: String) -> NumberField
 NumberField.unlabelled(): @MainActor func unlabelled() -> any Part

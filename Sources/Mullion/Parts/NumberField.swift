@@ -9,7 +9,7 @@ import Foundation
 ///
 /// Type a number or a simple sum such as `30+12` and press return. Or press the up and down arrows: one step,
 /// ten with shift, a tenth with option. Or drag sideways on the field. A number outside the range is held at the
-/// nearest one the range has, and the field shows that one. Escape puts back the old number, while typing and while
+/// nearest one the range has as it is taken, and the field shows that one. Escape puts back the old number, while typing and while
 /// dragging. A screen reader says the label, the number with its unit and "stepper".
 ///
 /// Cost: one node. Only the field with the focus holds a text view.
@@ -19,6 +19,7 @@ public struct NumberField: BuiltIn {
     var showsLabel = true
     private(set) var spokenName: String?
     private(set) var reset: (@MainActor () -> Void)?
+    private(set) var held: (@MainActor (Double) -> Void)?
     let number: Value<Double>
     let unit: String
     let unitSpoken: String
@@ -44,8 +45,10 @@ public struct NumberField: BuiltIn {
     ///     over the other line up.
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first number sets all.
     ///   - enabled: while it reads false the field is off.
-    ///   - refused: set by the field: true while it shows something that it does not take, and the value is still the
-    ///     one before. A button that uses the value is off then: `when: refused.map { !$0 }`.
+    ///   - refused: set by the field: true while it shows something that it does not take as it stands, and the value is
+    ///     still the one before. It is true too for the rest of the press, the key or the command that held a typed number
+    ///     at the end of the range, so that this one does not go to work with a number the user has not seen. A button that
+    ///     uses the value is off then: `when: refused.map { !$0 }`; a command that uses it asks `refused` first.
     ///   - dragged: set by the field: true from the start of a drag until the button is let go, or escape puts back the
     ///     number from before. An app that keeps its own undo makes one step of all the numbers it gets meanwhile.
     ///   - reads: another way to write the number, such as a time: asked for what was typed when it is neither a number
@@ -96,6 +99,20 @@ public struct NumberField: BuiltIn {
     public func resets(_ reset: @escaping @MainActor () -> Void) -> NumberField {
         var new = self
         new.reset = reset
+        return new
+    }
+
+    /// The field with a block that runs when a typed number was outside the range and another was taken, as to say so. It
+    /// is given the number that was typed; the value holds the one that was taken.
+    ///
+    /// ```swift
+    /// NumberField("Width", number: width, range: 16...8192).onHeld { typed in tell(typed, became: width.value) }
+    /// ```
+    ///
+    /// Cost: a few bytes.
+    public func onHeld(_ run: @escaping @MainActor (_ typed: Double) -> Void) -> NumberField {
+        var new = self
+        new.held = run
         return new
     }
 
@@ -171,16 +188,21 @@ public struct NumberField: BuiltIn {
     override func take(_ typed: String, done: Bool) {
         guard done, let number = number(in: typed) else { return }
         field.number.set(held(number), forAll: isMixed)
+        guard held(number) != number else { return }
         // The field now shows another number than the one that was typed: that is told too.
-        if held(number) != number { surface?.say(spoken) }
+        tookAnother()
+        surface?.say(spoken)
+        field.held?(number)
     }
+
+    // A number is taken as it is held, and stands as the value is written.
+    override func standing(for typed: String) -> String { number(in: typed) == nil ? typed : valueText() }
 
     override var refuses: Bool { true }
 
     override func problem(in typed: String) -> String? {
         guard let number = number(in: typed) else { return Words.needsNumber }
-        // A number that is typed is held in the range as it is taken. One that the app set outside is wrong as it stands.
-        guard let range = field.range, held(number) != number, typed == valueText() else { return nil }
+        guard let range = field.range, held(number) != number else { return nil }
         return Words.needsNumber(from: written(range.lowerBound), to: written(range.upperBound))
     }
 

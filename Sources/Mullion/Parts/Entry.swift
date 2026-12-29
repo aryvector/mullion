@@ -99,6 +99,9 @@ import CoreGraphics
     /// field and a text area. A number field goes back to the number before the typing.
     var keepsTextOfFocus: Bool { false }
 
+    /// What stands in the field once this text was taken: itself, where nothing else is said.
+    func standing(for typed: String) -> String { typed }
+
     /// What is wrong with this text and how to fix it. Nil when nothing is.
     func problem(in typed: String) -> String? { nil }
 
@@ -297,7 +300,7 @@ import CoreGraphics
         } else {
             change { take(text, done: true) }
         }
-        show(problem: problem(in: text))
+        show(problem: problem(in: standing(for: text)))
         // A text with a problem stays as it was typed, and escape still puts back the one before it.
         guard problem == nil else { return }
         // Things that differed were given one text. The empty text the field started with is not theirs:
@@ -308,6 +311,7 @@ import CoreGraphics
         if text != now { editor.string = now }
         // Things that still differ agree with no text but the empty one the field starts with.
         editor.settled = untyped
+        tellRefused()
     }
 
     /// A double click on the name.
@@ -326,10 +330,24 @@ import CoreGraphics
         show(problem: problemNow(in: valueText()))
     }
 
+    /// True while a value other than the one that was typed is taken, until the press, the key or the command that took it
+    /// is over: it does not go to work with a value that the user has not seen.
+    private(set) var isHeld = false
+
+    /// The value that was taken is another one than was typed.
+    final func tookAnother() {
+        isHeld = true
+        // The field itself: it may be gone when the press is over, and tells the app all the same.
+        surface?.onceInputIsOver {
+            self.isHeld = false
+            self.tellRefused()
+        }
+    }
+
     /// The app hears of a refused text from the letter on that makes it one, before any message shows.
     private func tellRefused() {
         guard let refusing else { return }
-        let refused = !isOff && problemNow(in: editor?.text ?? kept ?? valueText()) != nil
+        let refused = !isOff && (isHeld || problemNow(in: editor?.text ?? kept ?? valueText()) != nil)
         if refusing.value != refused { refusing.value = refused }
     }
 

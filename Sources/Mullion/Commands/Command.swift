@@ -45,6 +45,8 @@ import Foundation
     private(set) var hintNow: (@MainActor () -> String)?
     /// What its line in the menu bar reads now, asked as its menu opens: `menuName(_:)`.
     private(set) var menuNameNow: (@MainActor () -> String)?
+    /// True for one that works with what is typed in a field: `takingTyped()`.
+    private(set) var takesTyped = false
     let offHint: String
     let enabled: Reading<Bool>?
     let on: Reading<Bool>?
@@ -125,6 +127,21 @@ import Foundation
     public func hint(_ now: @escaping @MainActor () -> String) -> Command {
         var new = self
         new.hintNow = now
+        return new
+    }
+
+    /// The command with what is typed in a field taken before it runs, as return would take it. For one that works with the
+    /// values of fields, such as an export or a save. Every other command leaves the typing alone, also half a number, and
+    /// it goes on after it. A click on a button takes what is typed whatever the button does, as it leaves the field.
+    ///
+    /// ```swift
+    /// Command("file.export", name: "Export", key: .command("e")) { if !refused.value { export() } }.takingTyped()
+    /// ```
+    ///
+    /// `refused` is that of the number fields: see `NumberField`.
+    public func takingTyped() -> Command {
+        var new = self
+        new.takesTyped = true
         return new
     }
 

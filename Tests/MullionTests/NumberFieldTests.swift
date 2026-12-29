@@ -341,28 +341,110 @@ import Testing
     }
 
     // "A number outside the range is held at the nearest one the range has, and the field shows that one." On return, on
-    // leaving with tab, for a sum, at both ends, and where the field is at that end already. It is told, it is no
-    // problem, and nothing is refused meanwhile.
+    // leaving with tab, for a sum, at both ends, and where the field is at that end already. It is told, and the app is
+    // given what was typed. Until it is taken the field refuses it, as the value is the old one.
     @Test(arguments: [("140", 100.0), ("-5", 0), ("300/2", 100), ("140 %", 100), ("100", 100), ("60", 60)])
     func aNumberOutOfItsRangeIsHeldAtTheNearestOne(typed: String, number: Double) throws {
         for start in [50.0, 100] {
             for leave in [Key.return, .keypadEnter, .tab] {
                 let (opacity, refused) = (Value(start), Value(false))
+                var told: [Double] = []
                 let (surface, nodes) = show {
                     NumberField("Opacity", number: opacity, unit: "%", range: 0...100, refused: refused)
+                        .onHeld { told.append($0) }
                     Button("Other") {}
                 }
                 let field = try #require(nodes.first as? EntryNode)
                 surface.keyPressed(.tab)
                 try type(typed, into: surface)
-                #expect(opacity.value == start && !refused.value, "nothing is taken half typed")
+                let isOutside = ["140", "-5", "300/2", "140 %"].contains(typed)
+                #expect(opacity.value == start && refused.value == isOutside, "nothing is taken half typed")
                 surface.keyPressed(leave)
                 #expect(opacity.value == number && field.problem == nil && !refused.value, "\(leave)")
-                #expect(field.resting.text == Sum.written(number, digits: 0))
+                #expect(field.resting.text == Sum.written(number, digits: 0) && told.count == (isOutside ? 1 : 0))
                 if leave != .tab { #expect(surface.editor?.string == Sum.written(number, digits: 0)) }
                 if typed == "140" { #expect(surface.said == "100 %") }
             }
         }
+    }
+
+    // What works with the number never gets another one than the user saw: not by a click on its button, by the button's
+    // own key or by a command's key. The press that holds the number at the end of the range finds the field refusing it;
+    // the next one works. A number inside the range is taken first, and the first press works with it.
+    @Test(arguments: ["click", "key", "command"]) func aHeldNumberIsSeenBeforeAnythingWorksWithIt(way: String) throws {
+        for (typed, first, second) in [("999", [], [400.0]), ("120", [120.0], [120, 120])] {
+            let (width, refused) = (Value(30.0), Value(false))
+            var used: [Double] = []
+            let use: @MainActor () -> Void = { if !refused.value { used.append(width.value) } }
+            let (surface, nodes) = show {
+                NumberField("Width", number: width, range: 2...400, refused: refused)
+                Button("Export", key: .command("b"), action: use)
+            }
+            surface.commands = CommandBook {
+                [Command("file.export", name: "Export", key: .command("e"), action: use).takingTyped()]
+            }
+            let button = try #require(nodes.last).frame
+            func press() {
+                switch way {
+                case "click":
+                    surface.pointerDown(at: CGPoint(x: button.midX, y: button.midY))
+                    surface.pointerUp(at: CGPoint(x: button.midX, y: button.midY))
+                case "key": surface.keyPressed(.command("b"))
+                default: surface.keyPressed(.command("e"))
+                }
+            }
+            surface.keyPressed(.tab)
+            try type(typed, into: surface)
+            press()
+            #expect(used == first && width.value == (typed == "999" ? 400 : 120), "\(typed)")
+            #expect(!refused.value, "the press is over")
+            press()
+            #expect(used == second, "\(typed)")
+        }
+    }
+
+    // A command that has nothing to do with the field, such as play, writes no half of a number and throws nothing away:
+    // the typing goes on after it. By its key and from the menu bar, which runs it through the book too.
+    @Test(arguments: [true, false]) func aCommandLeavesWhatIsTypedAlone(byKey: Bool) throws {
+        let (width, name, plays) = (Value(30.0), Value("intro"), Value(0))
+        let (surface, nodes) = show {
+            NumberField("Width", number: width, range: 16...400)
+            TextField("Name", text: name, commit: .whenDone)
+        }
+        let commands = CommandBook { [Command("play", name: "Play", key: .command("b")) { plays.value += 1 }] }
+        surface.commands = commands
+        func play() { if byKey { surface.keyPressed(.command("b")) } else { commands.run("play", on: surface) } }
+        surface.focus(nodes[0])
+        try type("1", into: surface)
+        play()
+        #expect(plays.value == 1 && width.value == 30 && surface.editor?.string == "1")
+        let editor = try #require(surface.editor)
+        editor.insertText("20", replacementRange: NSRange(location: NSNotFound, length: 0))
+        surface.keyPressed(.return)
+        #expect(width.value == 120)
+        surface.focus(nodes[1])
+        try type("out", into: surface)
+        play()
+        #expect(plays.value == 2 && name.value == "intro" && surface.editor?.string == "out")
+        surface.keyPressed(.return)
+        #expect(name.value == "out")
+    }
+
+    // The same for a name as for a number: a command that works with it has the one that was typed, also from a field
+    // that writes its value only when the typing is done.
+    @Test(arguments: [TextField.Commit.everyKey, .whenDone]) func aCommandThatTakesWhatIsTypedHasTheName(
+        commit: TextField.Commit
+    ) throws {
+        let name = Value("intro")
+        var saved: [String] = []
+        let (surface, _) = show { TextField("Name", text: name, commit: commit) }
+        surface.commands = CommandBook {
+            [Command("save", name: "Save", key: .command("b")) { saved.append(name.value) }.takingTyped()]
+        }
+        surface.keyPressed(.tab)
+        try type("outro", into: surface)
+        surface.keyPressed(.command("b"))
+        #expect(saved == ["outro"])
     }
 
     // A text that is no number is refused as before.

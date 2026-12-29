@@ -460,10 +460,11 @@ window frame ("Title bar", below). What a user must know:
   the cursor. A double click on its name puts back what the app says, where it says so (`resets`); so for a text field.
 - **Return** keeps the keyboard in the field. Inside a part with `leavesOnReturn` a text that is taken gives it back to the
   part that had it before, for every field of one line.
-- **States:** rest, focus, dragging, problem (a text that is no number), off.
+- **States:** rest, focus, dragging, problem (a text that is no number, or one outside the range), off.
 - **Out of range:** a number outside the range is held at the nearest one the range has, on return and on leaving the field, and
-  the field shows and says that one. While it is typed it is no problem. Only a number that the app itself set outside the
-  range has a message, which names the range. Changed on 2026-12-29: before, such a number was refused and the old one
+  the field shows and says that one. While it is typed, the message under the field names the range, as it does for a number
+  that the app itself set outside. The app can hear of it (`onHeld`). Nothing works with a number the user has not seen: the
+  press, the key or the command that takes it finds the field refusing it (`refused`), and the next one works. Changed on 2026-12-29: before, such a number was refused and the old one
   stayed. The first app built with the kit has it as its rule: "A value outside what the property allows is held at the
   nearest allowed one, and the field shows that."
 - **Escape** while typing or dragging puts back the old number.

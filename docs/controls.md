@@ -441,12 +441,14 @@ while dragging.
 
 - `range`: a number outside it is held at the nearest one the range has, on return and on leaving the field, and the field shows
   that one. The return that does so does not press the main button: the user sees the number first, and the next return presses
-  it.
+  it. While it is typed, the message under the field names the range.
+- `.onHeld { typed in … }`: runs when a typed number was outside the range and another was taken, as to say so.
 - A text that is no number is not taken. The field keeps it and says what it needs. Once it has said so, leaving the field puts
   the old number back. Return then does not press the main button. A click on that button, or its own key, still does, with the
   old number, unless you turn it off with `refused`.
-- `refused`: a `Value<Bool>` that the field sets: true while it shows something it does not take. Turn off what would work with
-  the old number: `Button("Export", when: refused.map { !$0 }) { export() }`.
+- `refused`: a `Value<Bool>` that the field sets: true while it shows something it does not take as it stands, and for the rest
+  of the press, key or command that held a number at the end of the range. What works with the number asks it first, and so
+  never uses one the user has not seen: `Command("export", name: "Export") { if !refused.value { export() } }.takingTyped()`.
 - `digits`: how many digits show after the decimal sign.
 - `align`: `.end` puts the number at the right, before the unit, so that numbers one over the other line up. It stays there while it
   is typed in. A `TextField` has `align:` too, as for a time.

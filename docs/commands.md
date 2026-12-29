@@ -63,6 +63,10 @@ listed: Bool = true, action: () -> Void)`.
 Mullion reads `commands` again when it needs to, so make each `Value` a command uses a stored property of the app. Writing
 `selected.map { … }` inside `commands` is fine.
 
+A command that works with what is typed in a field, such as an export or a save, ends with `.takingTyped()`: the text or the
+number is then taken before it runs, as return would take it. Every other command leaves the typing alone, also half a number,
+and it goes on after it.
+
 ### Parts made from a command
 
 | Part | What the command gives |

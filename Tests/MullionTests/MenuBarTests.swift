@@ -345,6 +345,8 @@ import Testing
 
     // A key works while its menu is closed, as deep as its line lies.
     @Test func aLineInASubmenuHasItsKeyItsTickAndRuns() throws {
+        // The system sends the line's action through the app, which no test may have made before this one.
+        _ = NSApplication.shared
         var ran = 0
         let on = Value(false)
         let can = Value(false)

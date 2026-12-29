@@ -317,10 +317,11 @@ extension DemoKeyboard {
         try dragUnit("Opacity", in: opacity, by: 20)
         #expect(try field("Opacity").value == "100 %")
         #expect(try !message())
-        // A typed number out of the range, its message shown on return, dragged into the range: the message goes.
+        // A typed number out of the range is held at its end on return, with no message, and dragged on from there.
         try app.ok("text \"150\"")
         try app.ok("key return")
-        #expect(try message())
+        #expect(try field("Opacity").value == "100 %")
+        #expect(try !message())
         try dragUnit("Opacity", in: opacity, by: -20)
         #expect(try field("Opacity").value != "100 %")
         #expect(try !message())

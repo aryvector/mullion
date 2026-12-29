@@ -504,15 +504,15 @@ extension Surface {
         }
         // Spec section 7, "Which command gets a key press": the panel that holds the focus is asked before the
         // window. Its parts that have the key and then its commands are met before a part elsewhere in the window.
-        if let owner = panelsAroundFocus.lazy.compactMap(owner).first {
+        // The key of a button is a press on it: what is typed is taken first, as by a click.
+        func press(_ owner: Node) -> Bool {
+            if owner is ButtonNode { focused?.takeTyped() }
             owner.ownKeyPressed(key)
             return true
         }
+        if let owner = panelsAroundFocus.lazy.compactMap(owner).first { return press(owner) }
         if commands?.press(key, on: self, ofPanels: true) == true { return true }
-        if let owner = root.flatMap(owner) {
-            owner.ownKeyPressed(key)
-            return true
-        }
+        if let owner = root.flatMap(owner) { return press(owner) }
         // A person always gets out of a window over the whole screen: no command of the app keeps escape from it.
         if key == .escape, let window, window.fillsScreen {
             window.performClose(nil)

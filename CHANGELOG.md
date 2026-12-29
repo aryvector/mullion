@@ -5,7 +5,12 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 ## Unreleased
 
 - Changed: a number typed outside the `range` of a `NumberField` is held at the nearest one the range has, and the field shows
-  it. Before, it was refused and the old number stayed.
+  it. Before, it was refused and the old number stayed. `refused` stays true for the press, the key or the command that did so,
+  so that it does not work with a number the user has not seen. New: `onHeld(_:)` hears of it.
+- New: `Command(…).takingTyped()` for a command that works with the values of fields, such as an export: what is typed is taken
+  before it runs. Without it such a command had the old value until return was pressed.
+- Fixed: a button pressed by its own key worked with the old value of a field that was typed in. What is typed is taken first,
+  as by a click on the button.
 - Changed: command search finds names by the words of a question, "how do I fade", and lists a name that only holds the typed
   letters somewhere apart after all others, also after the app's own rows.
 - New: `onReturn(_:)` on `TextField` runs a block when return is pressed in the field, as to save under the name typed.

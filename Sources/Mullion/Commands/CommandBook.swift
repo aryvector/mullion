@@ -247,6 +247,7 @@ import AppKit
         defer { surface?.answering -= 1 }
         switch command.work {
         case .block(let action):
+            if command.takesTyped { surface?.focused?.takeTyped() }
             // Inside the step: what a watcher changes because the command ran, a strip's tool, is undone with it.
             let work = { @MainActor in
                 action()

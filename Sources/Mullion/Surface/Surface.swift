@@ -45,7 +45,26 @@ import AppKit
     var commands: CommandBook?
     /// How many presses, keys and commands of the user are handled now. A dialog opens only inside one
     /// (spec section 14: "Each appears only after the user's pointer or key").
-    var answering = 0 { didSet { Self.answeringAnywhere += answering - oldValue } }
+    var answering = 0 {
+        didSet {
+            Self.answeringAnywhere += answering - oldValue
+            inputMayBeOver()
+        }
+    }
+    /// What waits for the end of the press, the key or the command that is handled now.
+    private var afterInput: [() -> Void] = []
+    /// Runs this once the press, from the button going down until what it did when it came up, the key or the command is
+    /// over; at once where none is handled.
+    func onceInputIsOver(_ work: @escaping () -> Void) {
+        afterInput.append(work)
+        inputMayBeOver()
+    }
+    private func inputMayBeOver() {
+        guard !afterInput.isEmpty, answering == 0, pressed == nil else { return }
+        let all = afterInput
+        afterInput = []
+        for work in all { work() }
+    }
     /// The same over all windows of the app: a command that one window runs may ask for a part of another.
     private(set) static var answeringAnywhere = 0
 
@@ -98,7 +117,7 @@ import AppKit
     var carried: Carried?
     var dropBox: CGRect?
     // What the pointer and the keyboard are on (`SurfaceInput.swift`). Set there only.
-    weak var pressed: Node?
+    weak var pressed: Node? { didSet { inputMayBeOver() } }
     weak var over: Node?
     /// The area that something dragged rests at the edge of.
     var atEdge: EdgeScroll?
