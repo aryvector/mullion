@@ -81,7 +81,7 @@ import CoreGraphics
     /// The panel that the user or the app asked for last: its area is the last to fold for want of room.
     private(set) var asked: String?
     /// The panels of the workspace that shows whose area folded for want of room.
-    private var cramped: Set<String> = []
+    private(set) var cramped: Set<String> = []
     /// What follows the `folded` and the `shown` of the panels.
     private var panelWatches: [Watch] = []
     /// The `folded` that is being told, and not asked. Several panels may share it.

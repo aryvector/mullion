@@ -1219,6 +1219,57 @@ import Testing
         #expect(shown(at: 600) == ["stage", "form"] && !isFolded.value && now(surface) == last)
     }
 
+    // Editor's finding 206. CONTROLS, "Layout menu": "every panel of the workspace with its state". One whose area folded for
+    // want of room is folded, and choosing its row brings it, as "tick a panel to show it" says.
+    @Test func thePanelThatFoldedForWantOfRoomIsFoldedInTheLayoutMenuAndOnePressBringsIt() throws {
+        let surface = show(
+            Window("app") {
+                Workspace("edit") {
+                    Split {
+                        Area("past", smallest: 200, folds: true) {
+                            Tabs {
+                                Panel("source") { Text("clip") }
+                                Panel("history") { Text("steps") }
+                            }
+                        }
+                        Area("stage", smallest: 300) { Panel("stage") { Text("picture") } }
+                        Area("form", smallest: 200, folds: true) { Panel("form") { Text("size") } }
+                    }
+                }
+            })
+        surface.setFrameSize(CGSize(width: 600, height: 500))
+        surface.layoutSubtreeIfNeeded()
+        let desk = try #require(surface.desk?.desk)
+        func panels() -> [String] { surface.desk?.panels.map(\.panel.id) ?? [] }
+        func row(_ id: String) throws -> MenuEntry {
+            try #require(desk.layoutEntries(look: look).first { $0.row.name == id })
+        }
+        func press(_ id: String) throws {
+            let run = try #require(try row(id).run)
+            run()
+            surface.layoutSubtreeIfNeeded()
+        }
+        #expect(panels() == ["source", "stage"])
+        #expect(try !row("form").row.isTicked && row("form").row.isDashed && row("form").row.said == "folded")
+        #expect(try row("form").row.note == "folded" && row("source").row.said == "shown")
+        try press("form")
+        #expect(panels() == ["stage", "form"] && now(surface).hidden.isEmpty)
+        #expect(
+            try row("form").row.isTicked && row("source").row.said == "folded" && row("history").row.said == "folded")
+        // A tab that stood behind another comes to the front.
+        try press("history")
+        #expect(panels() == ["history", "stage"] && now(surface).hidden.isEmpty)
+        // Folded by its arrow before the room went: the press opens it.
+        desk.fold("history", true)
+        try press("form")
+        #expect(panels() == ["stage", "form"])
+        try press("source")
+        #expect(panels() == ["source", "stage"] && now(surface).folded.isEmpty)
+        // One that shows is hidden by its row, as before.
+        try press("source")
+        #expect(now(surface).hidden == ["source"])
+    }
+
     // SPEC 5, as above, with one `folded` for all tabs of a stack: the desk telling the one in front that it is open is no
     // request for the others.
     @Test func tabsThatShareTheirFoldedAskForNothingWhileTheyAreTold() throws {

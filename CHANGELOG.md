@@ -149,6 +149,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   narrow as its icon.
 - New: `Hint(_:name:)` puts a bold word before the app's own line in the status line.
 - New: `Command(listed: false)` keeps a command out of the menu bar, command search and the shortcuts editor. It runs as ever.
+- Fixed: a panel whose area folded for want of room is "folded" in the layout menu, and choosing it brings it. It had a tick,
+  and choosing it hid the panel.
+- Fixed: a window without a width, such as that of a panel taken out, has the height that a part with `.shape` needs.
 
 ## 0.6.0
 

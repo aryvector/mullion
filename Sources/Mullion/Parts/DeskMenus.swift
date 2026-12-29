@@ -68,7 +68,9 @@ extension Desk {
             // Folded by its arrow, or with its area by the line beside it.
             let shut = !hidden && now.isShut(id)
             let floats = !hidden && now.floating.contains(id)
-            let folded = !hidden && !floats && (shut || now.folded.contains(id))
+            // With its area for want of room, which the arrangement does not hold.
+            let out = !hidden && !floats && cramped.contains(id)
+            let folded = !hidden && !floats && (shut || out || now.folded.contains(id))
             let row = MenuRow(
                 name: look.written(panel.title.value), isTicked: !hidden && !folded, isDashed: folded,
                 note: floats ? Words.ownWindow : folded ? Words.folded : "",
@@ -77,6 +79,8 @@ extension Desk {
             return MenuEntry(row: row) { [weak self] in
                 if floats {
                     self?.bringForward(id)
+                } else if out {
+                    self?.change(focus: id) { $0.bringToFront(id) }
                 } else if shut {
                     self?.change(focus: id) { _ in }
                 } else {

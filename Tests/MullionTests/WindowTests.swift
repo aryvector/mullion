@@ -64,6 +64,31 @@ import Testing
         #expect(wide.split.lengths.first == 220)
     }
 
+    // Editor's finding 207: a window without a width is as wide as its content, and as high as the content is at that width. A
+    // part that keeps a shape has no height before it has a width.
+    @Test func aWindowThatTakesItsSizeFromItsContentHasTheHeightOfAShape() throws {
+        func window(width: Double? = nil) -> WindowHost {
+            host(
+                Window("w", width: width, kind: .tool, padded: false) {
+                    box(480, 20)
+                    Rule().width(.fill).shape(Value(CGSize(width: 16, height: 9)))
+                    box(100, 30)
+                })
+        }
+        let (own, given) = (window(), window(width: 480))
+        #expect(own.surface.frame.width == 480)
+        #expect(own.surface.frame.height == given.surface.frame.height)
+        #expect(try frames(own).contains { $0.height >= 270 })
+        // One the screen has no room for is held to it.
+        let large = host(
+            Window("w", kind: .tool, padded: false) {
+                box(480, 20)
+                Rule().width(.fill).shape(Value(CGSize(width: 1, height: 100)))
+            })
+        let room = try #require(NSScreen.main?.visibleFrame)
+        #expect(large.window.frame.height <= room.height)
+    }
+
     // "A window with its title bar... The title bar is `size.bar` tall." "`status`: the status line at the
     // bottom." Section 5: padding around the content of a window is `space.6`, at each end of a bar `space.4`.
     @Test func aWindowHasATitleBarItsContentAsAColumnAndAStatusLine() throws {

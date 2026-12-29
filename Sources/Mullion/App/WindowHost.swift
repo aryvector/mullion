@@ -240,9 +240,13 @@ import AppKit
     /// The size the app gives the window, or the content where the app gives none.
     private func firstSize(for request: Request) -> CGSize {
         let least = smallest(for: request)
+        let width = max((described.width ?? request.wanted.width).rounded(.up), least.width)
+        // As high as the content is at that width: a part that keeps a shape has no height where the width has no end.
+        let tall = described.width == nil ? surface.request(room: width, holdingSearch: false) : request
         return CGSize(
-            width: max((described.width ?? request.wanted.width).rounded(.up), least.width),
-            height: max((described.height ?? request.wanted.height).rounded(.up), least.height))
+            width: width,
+            height: max(
+                (described.height ?? tall.wanted.height).rounded(.up), least.height, smallest(for: tall).height))
     }
 
     /// Where a zoom takes a window that fills its screen's room from the start, so that it has no frame to go back
