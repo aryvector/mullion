@@ -8,9 +8,9 @@ import Foundation
 /// ```
 ///
 /// Type a number or a simple sum such as `30+12` and press return. Or press the up and down arrows: one step,
-/// ten with shift, a tenth with option. Or drag sideways on the field. A number outside the range is not
-/// taken: the field keeps what was typed and says which range it needs. Escape puts back the old number,
-/// while typing and while dragging. A screen reader says the label, the number with its unit and "stepper".
+/// ten with shift, a tenth with option. Or drag sideways on the field. A number outside the range is held at the
+/// nearest one the range has, and the field shows that one. Escape puts back the old number, while typing and while
+/// dragging. A screen reader says the label, the number with its unit and "stepper".
 ///
 /// Cost: one node. Only the field with the focus holds a text view.
 public struct NumberField: BuiltIn {
@@ -37,7 +37,7 @@ public struct NumberField: BuiltIn {
     ///   - label: looked up in the app's strings table, shown over the field and spoken as its name.
     ///   - unit: shown at the end of the field as it is written, such as "pt" or "dB". It may be typed along.
     ///   - unitSpoken: what a screen reader says for the unit, such as "points". The unit itself when empty.
-    ///   - range: the numbers it takes. Nil takes any.
+    ///   - range: the numbers it takes. One outside is held at the nearest end. Nil takes any.
     ///   - step: what one arrow key or a short drag changes.
     ///   - digits: how many digits are shown after the decimal sign.
     ///   - align: where the number stands in its box: `.end` puts it before the unit, so that those of several fields one
@@ -162,19 +162,25 @@ public struct NumberField: BuiltIn {
         return Sum.value(of: text, decimal: decimal) ?? field.reads?(text).flatMap { $0.isFinite ? $0 : nil }
     }
 
-    private func holds(_ number: Double) -> Bool { field.range?.contains(number) ?? true }
+    /// The number itself, or the end of the range that is nearest to it.
+    private func held(_ number: Double) -> Double {
+        field.range.map { min(max(number, $0.lowerBound), $0.upperBound) } ?? number
+    }
 
     // A number is taken when it is done, never half typed.
     override func take(_ typed: String, done: Bool) {
-        guard done, let number = number(in: typed), holds(number) else { return }
-        field.number.set(number, forAll: isMixed)
+        guard done, let number = number(in: typed) else { return }
+        field.number.set(held(number), forAll: isMixed)
+        // The field now shows another number than the one that was typed: that is told too.
+        if held(number) != number { surface?.say(spoken) }
     }
 
     override var refuses: Bool { true }
 
     override func problem(in typed: String) -> String? {
         guard let number = number(in: typed) else { return Words.needsNumber }
-        guard let range = field.range, !holds(number) else { return nil }
+        // A number that is typed is held in the range as it is taken. One that the app set outside is wrong as it stands.
+        guard let range = field.range, held(number) != number, typed == valueText() else { return nil }
         return Words.needsNumber(from: written(range.lowerBound), to: written(range.upperBound))
     }
 
@@ -185,9 +191,8 @@ public struct NumberField: BuiltIn {
 
     private func set(_ number: Double) {
         guard !isOff, number.isFinite else { return }
-        let new = field.range.map { min(max(number, $0.lowerBound), $0.upperBound) } ?? number
         step {
-            field.number.set(new, forAll: isMixed)
+            field.number.set(held(number), forAll: isMixed)
             surface?.say(spoken)
         }
     }
@@ -204,14 +209,20 @@ public struct NumberField: BuiltIn {
     // While it is typed in, what was typed with the unit in words: "41 points".
     override func said(typed text: String) -> String? { said(withoutUnit(text)) }
 
-    /// The number a step starts from: what was typed and not yet taken, or the one the field holds.
-    private var from: Double {
-        editor.flatMap { $0.isEdited ? number(in: $0.text) : nil } ?? field.number.value
-    }
+    /// The number that was typed and is not yet taken.
+    private var untaken: Double? { editor.flatMap { $0.isEdited ? number(in: $0.text) : nil } }
+
+    /// The number a step starts from: what was typed and not yet taken, held in the range, or the one the field holds.
+    private var from: Double { untaken.map(held) ?? field.number.value }
 
     override func key(_ key: Key) -> Bool {
         guard !isOff else { return false }
-        guard let steps = Self.steps(of: key) else { return super.key(key) }
+        guard let steps = Self.steps(of: key) else {
+            // A return that puts another number in place of the typed one ends here, so that the user sees it before the
+            // window's main button goes to work with it.
+            let isHeld = (key == .return || key == .keypadEnter) && untaken.map { held($0) != $0 } ?? false
+            return super.key(key) || isHeld
+        }
         set(from + steps * field.step)
         return true
     }
@@ -222,9 +233,7 @@ public struct NumberField: BuiltIn {
 
     override func pointerDown(at point: CGPoint, clicks: Int) {
         super.pointerDown(at: point, clicks: clicks)
-        // A typed number the range refuses would hold the drag at the range's end for as many steps.
-        let start = holds(from) ? from : field.number.value
-        drag = isOff ? nil : (start, point.x, false, History.Recording(ofField: true))
+        drag = isOff ? nil : (from, point.x, false, History.Recording(ofField: true))
         isCalledOff = false
     }
 

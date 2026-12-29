@@ -110,7 +110,7 @@ import Testing
             }
         }
         surface.focus(try find(NumberFieldNode.self, in: surface))
-        try type("500", into: surface)
+        try type("tall", into: surface)
         #expect(refused.value)
         folded.value = true
         #expect(!refused.value)
@@ -154,11 +154,11 @@ import Testing
         let surface = show { NumberField("Height", number: height, range: 0...400, refused: refused) }
         let field = try find(NumberFieldNode.self, in: surface)
         surface.focus(field)
-        try type("500", into: surface)
+        try type("tall", into: surface)
         #expect(refused.value && height.value == 30)
         try type("40", into: surface)
         #expect(!refused.value)
-        try type("500", into: surface)
+        try type("tall", into: surface)
         surface.focus(nil)
         #expect(refused.value && height.value == 30)
         // Set from elsewhere, the field shows a number it takes.

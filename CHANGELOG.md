@@ -4,6 +4,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- Changed: a number typed outside the `range` of a `NumberField` is held at the nearest one the range has, and the field shows
+  it. Before, it was refused and the old number stayed.
+- New: `onReturn(_:)` on `TextField` runs a block when return is pressed in the field, as to save under the name typed.
 - Fixed: `takesDrops`, or another change laid on `Workspaces`, took their tabs and the layout button out of the title bar.
 - New: `Input.menu(at:)` tells a custom part of a right click before its menu opens. A `switch` over `Input` needs a `default`.
 - New: `Window(compact:)` makes a window small for as long as the app says so, such as on a start page: as wide as asked for,

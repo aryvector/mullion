@@ -392,6 +392,9 @@ TextField("Width", text: width, commit: .whenDone, onStep: { typed, steps in Len
 
 Tab into the field selects its whole text, so typing replaces it. A click puts the cursor where the pointer is. ⌘A selects all.
 
+- `.onReturn { save() }`: what return does in this field, in place of pressing the main button, as to save under the name typed.
+  The text is taken first. While `check` finds a problem, return shows it and the block does not run.
+
 Return takes the text, selects it all and presses the window's main button. Escape puts back the text the field had when it
 got the focus, or the text a command or undo gave it since. A second escape goes to the window.
 
@@ -436,10 +439,12 @@ The user can set it in three ways:
 An arrow key or a drag starts from what was typed, if that is not taken yet. Escape puts back the old number, while typing and
 while dragging.
 
-- `range`: a number outside it is not taken. The field keeps what was typed and says which range it needs. Once it has said
-  so, leaving the field puts the old number back. Return then does
-  not press the main button. A click on that button, or its own key, still does, with the old number, unless you turn it off
-  with `refused`.
+- `range`: a number outside it is held at the nearest one the range has, on return and on leaving the field, and the field shows
+  that one. The return that does so does not press the main button: the user sees the number first, and the next return presses
+  it.
+- A text that is no number is not taken. The field keeps it and says what it needs. Once it has said so, leaving the field puts
+  the old number back. Return then does not press the main button. A click on that button, or its own key, still does, with the
+  old number, unless you turn it off with `refused`.
 - `refused`: a `Value<Bool>` that the field sets: true while it shows something it does not take. Turn off what would work with
   the old number: `Button("Export", when: refused.map { !$0 }) { export() }`.
 - `digits`: how many digits show after the decimal sign.

@@ -413,7 +413,9 @@ window frame ("Title bar", below). What a user must know:
 - **A problem never blocks typing.** The message says what is wrong and how to fix it. It appears when the user
   stops typing or leaves the field, not at the first key.
 - **Keys:** the system's own editing keys, selection, undo, input methods, dictation and spelling. Return commits,
-  then presses the window's main button if there is one. Escape puts back the text the field had when it got focus.
+  then presses the window's main button if there is one. A field with a block of its own (`onReturn`) runs that in place of the
+  button, as to save under the name typed; not while `check` finds a problem, and not on leaving the field. Escape puts back
+  the text the field had when it got focus.
 - **Pointer:** click to place the cursor, double-click for a word, triple-click for all.
 - **A value in words** (`onStep`), such as `50% - 12px`: up and down step it as in a number field, and the click that brings
   the keyboard selects all of it. The app answers the text after the steps. At rest it may show a shorter text (`resting`), as
@@ -458,9 +460,15 @@ window frame ("Title bar", below). What a user must know:
   the cursor. A double click on its name puts back what the app says, where it says so (`resets`); so for a text field.
 - **Return** keeps the keyboard in the field. Inside a part with `leavesOnReturn` a text that is taken gives it back to the
   part that had it before, for every field of one line.
-- **States:** rest, focus, dragging, problem (out of range: the message names the range), off.
+- **States:** rest, focus, dragging, problem (a text that is no number), off.
+- **Out of range:** a number outside the range is held at the nearest one the range has, on return and on leaving the field, and
+  the field shows and says that one. While it is typed it is no problem. Only a number that the app itself set outside the
+  range has a message, which names the range. Changed on 2026-12-29: before, such a number was refused and the old one
+  stayed. The first app built with the kit has it as its rule: "A value outside what the property allows is held at the
+  nearest allowed one, and the field shows that."
 - **Escape** while typing or dragging puts back the old number.
-- **Return** on a number that is not taken does not press the main button, which would go to work with the old one.
+- **Return** on a text that is not taken does not press the main button, which would go to work with the old number. Nor does
+  the return that holds a number at the end of the range: the user sees it first, and the next return presses the button.
   A colour field does the same. The button itself and its key still press it.
 - **Spoken:** "height, 30 points, stepper". Changes are read as they happen.
 - **As built.** A text with a problem the user has not been shown yet, left with tab or a
@@ -470,8 +478,7 @@ window frame ("Title bar", below). What a user must know:
   field whose things differ does the same. A number shows `digits` after the point, and one more only for a
   tenth of a step that those would not show: ⌥↑ twice on 30 in a field of no digits and a step of 1 shows
   "30.2", and "1/3" typed in a field of two digits shows "0.33". It is spoken as it is shown. What was typed and
-  not yet taken is where an arrow key and a drag start from; a drag starts from the old number where the range
-  refuses the typed one. Escape in a drag on things that differed gives each its own number again. At rest its role
+  not yet taken is where an arrow key and a drag start from, held in the range as above. Escape in a drag on things that differed gives each its own number again. At rest its role
   is a stepper's. While it is typed in, it is read as a text field, so that each typed character and the cursor
   are read, and it says "stepper" as its role words, with its name and its value with the unit.
 </details>

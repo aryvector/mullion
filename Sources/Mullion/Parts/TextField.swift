@@ -38,6 +38,7 @@ public struct TextField: BuiltIn {
     private(set) var spokenName: String?
     private(set) var reset: (@MainActor () -> Void)?
     private(set) var short: (@MainActor (String) -> String)?
+    private(set) var saves: (@MainActor () -> Void)?
     let text: Value<String>
     let placeholder: String
     let align: Align
@@ -118,6 +119,21 @@ public struct TextField: BuiltIn {
         return new
     }
 
+    /// The field with a block that return runs, as to save under the name that was typed. The text is taken first, then the
+    /// block runs, and the window's main button is not pressed. While `check` finds a problem return shows it, and the block
+    /// does not run. Leaving the field does not run it either.
+    ///
+    /// ```swift
+    /// TextField("Name", text: name).onReturn { save() }
+    /// ```
+    ///
+    /// Cost: a few bytes.
+    public func onReturn(_ run: @escaping @MainActor () -> Void) -> TextField {
+        var new = self
+        new.saves = run
+        return new
+    }
+
     func node() -> Node { TextFieldNode(self) }
 }
 
@@ -152,6 +168,11 @@ public struct TextField: BuiltIn {
     override var focusesOnPress: Bool { field.onStep == nil }
 
     override func key(_ key: Key) -> Bool {
+        if let saves = field.saves, !isOff, editor != nil, key == .return || key == .keypadEnter {
+            _ = super.key(key)
+            if problem == nil { saves() }
+            return true
+        }
         guard !isOff, field.onStep != nil, let steps = Self.steps(of: key) else { return super.key(key) }
         self.step(by: steps)
         return true

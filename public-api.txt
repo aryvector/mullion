@@ -439,6 +439,7 @@ TextField.Commit.whenDone: case whenDone
 TextField.Commit: enum Commit
 TextField.init(_:text:placeholder:align:commit:mixed:when:check:onStep:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", align: Align = .start, commit: TextField.Commit = .everyKey, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil, onStep: (@MainActor @Sendable (String, Double) -> String?)? = nil)
 TextField.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
+TextField.onReturn(_:): @MainActor func onReturn(_ run: @escaping @MainActor @Sendable () -> Void) -> TextField
 TextField.resets(_:): @MainActor func resets(_ reset: @escaping @MainActor @Sendable () -> Void) -> TextField
 TextField.resting(_:): @MainActor func resting(_ short: @escaping @MainActor @Sendable (String) -> String) -> TextField
 TextField.spoken(_:): @MainActor func spoken(_ name: String) -> TextField

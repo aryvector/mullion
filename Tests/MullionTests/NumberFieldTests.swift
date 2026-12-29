@@ -107,9 +107,11 @@ import Testing
         #expect(Sum.value(of: String(repeating: "(", count: 10_000) + "1") == nil)
     }
 
-    // CONTROLS, "Main button": return in a field "first takes the text, then presses it". A number that the field refuses
-    // is not taken, so the button is not pressed: it would go to work with the old number.
-    @Test(arguments: ["-50", "abc", "12"]) func returnOnARefusedNumberDoesNotPressTheMainButton(typed: String) throws {
+    // CONTROLS, "Main button": return in a field "first takes the text, then presses it". A text that is no number is not
+    // taken, so the button is not pressed: it would go to work with the old number. A number that is held at the end of the
+    // range is shown first, and the next return presses the button.
+    @Test(arguments: [("-50", [0, 1]), ("abc", [0, 0]), ("12", [1, 2])])
+    func returnPressesTheMainButtonOnlyWithTheNumberTheUserSaw(typed: String, pressed: [Int]) throws {
         let presses = Value(0)
         let (surface, _) = show {
             NumberField("Amount", number: Value(20.0), range: 1...100)
@@ -117,8 +119,10 @@ import Testing
         }
         surface.keyPressed(.tab)
         try type(typed, into: surface)
-        surface.keyPressed(.return)
-        #expect(presses.value == (typed == "12" ? 1 : 0))
+        for count in pressed {
+            surface.keyPressed(.return)
+            #expect(presses.value == count)
+        }
     }
 
     // "Type a number and press return."
@@ -268,6 +272,36 @@ import Testing
         withExtendedLifetime(watch) {}
     }
 
+    // `onReturn`: return and enter take the text and then run the block, and go no further. Not while the check finds a
+    // problem, not on leaving, on tab or on escape, and not in a field that is off.
+    @Test(arguments: [TextField.Commit.everyKey, .whenDone]) func returnRunsTheBlockOfTheField(
+        commit: TextField.Commit
+    ) throws {
+        let (name, pressed, on) = (Value("one"), Value(0), Value(true))
+        var saved: [String] = []
+        let (surface, nodes) = show {
+            TextField("Name", text: name, commit: commit, when: on) { $0.isEmpty ? "Type a name." : nil }
+                .onReturn { saved.append(name.value) }
+            Button("Close", style: .main, key: .return) { pressed.value += 1 }
+        }
+        let field = try #require(nodes.first as? EntryNode)
+        surface.focus(field)
+        try type("two", into: surface)
+        #expect(surface.keyPressed(.return) && saved == ["two"])
+        try type("three", into: surface)
+        #expect(surface.keyPressed(.keypadEnter) && saved == ["two", "three"])
+        try type("", into: surface)
+        #expect(surface.keyPressed(.return) && saved.count == 2 && field.problem == "Type a name.")
+        try type("four", into: surface)
+        surface.keyPressed(.escape)
+        #expect(saved.count == 2 && pressed.value == 0)
+        try type("five", into: surface)
+        surface.keyPressed(.tab)
+        on.value = false
+        surface.keyPressed(.return)
+        #expect(saved.count == 2 && name.value == "five")
+    }
+
     // `leavesOnReturn`: return gives the keyboard back to the part that had it before the fields, whichever of them was
     // gone through. A text that is not taken keeps it. The main button is not pressed.
     @Test func returnGivesTheKeyboardBackToThePartThatHadIt() throws {
@@ -284,7 +318,7 @@ import Testing
         surface.focus(timeline)
         surface.keyPressed(.tab)
         #expect(surface.focused === field)
-        try type("400", into: surface)
+        try type("large", into: surface)
         surface.keyPressed(.return)
         #expect(surface.focused === field && size.value == 10)
         try type("40", into: surface)
@@ -306,22 +340,42 @@ import Testing
         #expect(surface.focused == nil && pressed.value == 0)
     }
 
-    // "States: … problem (out of range: the message names the range)." "A problem never blocks typing."
-    @Test func aNumberOutOfItsRangeIsNotTakenAndTheMessageNamesTheRange() throws {
+    // "A number outside the range is held at the nearest one the range has, and the field shows that one." On return, on
+    // leaving with tab, for a sum, at both ends, and where the field is at that end already. It is told, it is no
+    // problem, and nothing is refused meanwhile.
+    @Test(arguments: [("140", 100.0), ("-5", 0), ("300/2", 100), ("140 %", 100), ("100", 100), ("60", 60)])
+    func aNumberOutOfItsRangeIsHeldAtTheNearestOne(typed: String, number: Double) throws {
+        for start in [50.0, 100] {
+            for leave in [Key.return, .keypadEnter, .tab] {
+                let (opacity, refused) = (Value(start), Value(false))
+                let (surface, nodes) = show {
+                    NumberField("Opacity", number: opacity, unit: "%", range: 0...100, refused: refused)
+                    Button("Other") {}
+                }
+                let field = try #require(nodes.first as? EntryNode)
+                surface.keyPressed(.tab)
+                try type(typed, into: surface)
+                #expect(opacity.value == start && !refused.value, "nothing is taken half typed")
+                surface.keyPressed(leave)
+                #expect(opacity.value == number && field.problem == nil && !refused.value, "\(leave)")
+                #expect(field.resting.text == Sum.written(number, digits: 0))
+                if leave != .tab { #expect(surface.editor?.string == Sum.written(number, digits: 0)) }
+                if typed == "140" { #expect(surface.said == "100 %") }
+            }
+        }
+    }
+
+    // A text that is no number is refused as before.
+    @Test func aTextThatIsNoNumberIsNotTaken() throws {
         let opacity = Value(50.0)
         let (surface, nodes) = show { NumberField("Opacity", number: opacity, unit: "%", range: 0...100) }
         let field = try #require(nodes.first as? EntryNode)
         surface.keyPressed(.tab)
-        try type("140", into: surface)
-        surface.keyPressed(.return)
-        #expect(opacity.value == 50 && surface.editor?.string == "140")
-        let problem = try #require(field.problem)
-        #expect(problem.contains("0") && problem.contains("100"))
-        surface.keyPressed(.escape)
-        #expect(surface.editor?.string == "50")
         try type("half", into: surface)
         surface.keyPressed(.return)
-        #expect(opacity.value == 50 && field.problem != nil && field.problem != problem)
+        #expect(opacity.value == 50 && field.problem == Words.needsNumber && surface.editor?.string == "half")
+        surface.keyPressed(.escape)
+        #expect(surface.editor?.string == "50" && field.problem == nil)
     }
 
     // SPEC 16: a theme file is not trusted. One that sets the drag's pace to nought leaves the number as it
@@ -436,12 +490,16 @@ import Testing
         #expect(surface.keyPressed(.escape))
         surface.pointerUp(at: unit)
         #expect(height.value == 30 && surface.editor?.string == "30")
-        // A number the range refuses is not one that waits to be taken: the drag starts from the field's own.
+        // A typed number outside the range is held at its end, and the drag starts from there.
         try type("900", into: surface)
         surface.pointerDown(at: unit)
         surface.pointerDragged(to: CGPoint(x: unit.x - 5 * pace, y: unit.y))
         surface.pointerUp(at: unit)
-        #expect(height.value == 25 && surface.editor?.string == "25")
+        #expect(height.value == 395 && surface.editor?.string == "395")
+        // So does an arrow key.
+        try type("900", into: surface)
+        surface.keyPressed(.down)
+        #expect(height.value == 399 && surface.editor?.string == "399")
     }
 
     // "Escape while typing or dragging puts back the old number." Things that differed had each its own: after
@@ -484,9 +542,9 @@ import Testing
         }
         let field = try #require(nodes.first as? EntryNode)
         surface.keyPressed(.tab)
-        try type("500", into: surface)
+        try type("tall", into: surface)
         surface.keyPressed(.tab)
-        #expect(field.resting.text == "500" && field.problem != nil)
+        #expect(field.resting.text == "tall" && field.problem != nil)
         let start = CGPoint(x: field.frame.minX + 40, y: field.frame.minY + field.box.midY)
         surface.pointerDown(at: start)
         surface.pointerDragged(to: CGPoint(x: start.x + 3 * look.theme[.space2], y: start.y))
@@ -494,8 +552,9 @@ import Testing
         #expect(height.value == 400 && field.resting.text == "400" && field.problem == nil)
         // A screen reader's step does the same.
         surface.focus(field)
-        try type("500", into: surface)
+        try type("tall", into: surface)
         surface.keyPressed(.tab)
+        #expect(field.resting.text == "tall" && field.problem != nil)
         let adjust = try #require(field.items.first?.adjust)
         adjust(1)
         #expect(height.value == 400 && field.resting.text == "400" && field.problem == nil)
@@ -648,8 +707,8 @@ import Testing
         #expect(items.last?.name == field.problem)
     }
 
-    // "problem (out of range: the message names the range)". A message speaks of what the field holds: when
-    // the field is left and shows its good number again, the message goes with what was typed.
+    // "problem (a text that is no number)". A message speaks of what the field holds: when the field is
+    // left and shows its good number again, the message goes with what was typed.
     @Test func aProblemGoesWhenTheFieldIsLeftAndShowsItsNumberAgain() throws {
         let height = Value(52.0)
         let (surface, nodes) = show {
@@ -658,9 +717,9 @@ import Testing
         }
         let field = try #require(nodes.first as? EntryNode)
         surface.keyPressed(.tab)
-        try type("-5", into: surface)
+        try type("tall", into: surface)
         surface.keyPressed(.return)
-        #expect(field.problem == "This needs a number from 0 to 400." && height.value == 52)
+        #expect(field.problem == Words.needsNumber && height.value == 52)
         surface.keyPressed(.tab)
         #expect(field.problem == nil && field.resting.text == "52" && height.value == 52)
     }
@@ -676,17 +735,15 @@ import Testing
         }
         let field = try #require(nodes.first as? EntryNode)
         surface.keyPressed(.tab)
-        for (typed, number) in [("2:00", 120.0), ("1:05 s", 65), ("30+12", 42), ("7", 7)] {
+        for (typed, number) in [("2:00", 120.0), ("1:05 s", 65), ("30+12", 42), ("9:00", 400), ("7", 7)] {
             try type(typed, into: surface)
             surface.keyPressed(.return)
             #expect(length.value == number && field.problem == nil, "\(typed)")
         }
-        for (typed, message) in [
-            ("9:00", "This needs a number from 0 to 400."), ("abc", Words.needsNumber), ("endless", Words.needsNumber),
-        ] {
+        for typed in ["abc", "endless"] {
             try type(typed, into: surface)
             surface.keyPressed(.return)
-            #expect(length.value == 7 && field.problem == message, "\(typed)")
+            #expect(length.value == 7 && field.problem == Words.needsNumber, "\(typed)")
         }
     }
 
@@ -701,11 +758,8 @@ import Testing
             Button("Other") {}
         }
         let field = try #require(nodes.first as? EntryNode)
-        let cases = [
-            ("-5", "This needs a number from 0 to 400."), ("abc", Words.needsNumber),
-            ("1920/2", "This needs a number from 0 to 400."),
-        ]
-        for (typed, message) in cases {
+        let message = Words.needsNumber
+        for typed in ["tall", "abc", "1920/"] {
             surface.focus(field)
             try type(typed, into: surface)
             surface.keyPressed(.tab)
@@ -723,7 +777,7 @@ import Testing
         }
         // The same text left a second time: its problem was shown, so it goes and the number shows again.
         surface.focus(field)
-        try type("-5", into: surface)
+        try type("tall", into: surface)
         surface.keyPressed(.tab)
         surface.focus(field)
         surface.keyPressed(.tab)
