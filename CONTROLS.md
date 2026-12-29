@@ -671,7 +671,8 @@ True of all three:
 - **Title bar:** `size.head` tall. The fold arrow comes first and never moves.
 - **States:** open, folded (only its title bar; the arrow points along the reading direction), floating, hidden.
 - **Keys:** with focus on the title, space folds and unfolds. "Next panel" and "previous panel" are commands. After a click on
-  the title or the arrow, every key is for the commands of the panel, until a key brings the keyboard to the title.
+  the title or the arrow, every key is for the commands of the panel, until a key brings the keyboard to the title. So it is
+  when the app shows, hides or brings forward a panel and the keyboard was not on a title.
 - **Spoken:** "kinds, 3, group, expanded". The fold arrow: "fold kinds, button".
 - **Cost:** a folded or hidden panel costs no layout, no drawing and no watching.
 </details>

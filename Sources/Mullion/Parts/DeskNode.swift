@@ -90,6 +90,7 @@ import CoreGraphics
         guard let surface else { return }
         let wanted =
             id ?? surface.panelWithFocus.flatMap { panel in ownPanels.contains { $0 === panel } ? panel.panel.id : nil }
+        let passesOn = passesKeysOn(asked: id)
         // Nothing of what was there stays: neither does the keyboard on it.
         releaseFocus()
         aim = nil
@@ -107,7 +108,7 @@ import CoreGraphics
         content = made
         isBuiltAnew = true
         adopt([made])
-        if let wanted, let panel = showing(wanted) { surface.focus(panel.bar) }
+        if let wanted, let panel = showing(wanted) { surface.focus(panel.bar, byPress: passesOn) }
         surface.itemsChanged()
     }
 
@@ -118,10 +119,19 @@ import CoreGraphics
             let old = ownPanels.first(where: { $0.tabs.contains(brought) }), let area = old.parent as? SplitAreaNode
         else { return false }
         let hadKeyboard = surface.focused?.isInside(old) == true
+        let passesOn = passesKeysOn(asked: id)
         area.replace { node(for: spot, at: [], in: space) ?? Node() }
-        if id != nil || hadKeyboard, let panel = showing(id ?? brought) { surface.focus(panel.bar) }
+        if id != nil || hadKeyboard, let panel = showing(id ?? brought) {
+            surface.focus(panel.bar, byPress: passesOn)
+        }
         surface.itemsChanged()
         return true
+    }
+
+    /// True where the keyboard comes to a title that nobody asked for: its keys go on to the commands, as after a press.
+    /// A title that had its keys keeps them.
+    private func passesKeysOn(asked id: String?) -> Bool {
+        id == nil && !(surface?.focused is PanelBarNode && surface?.focusCameByPress == false)
     }
 
     /// The parts of a page stand as those of a window without workspaces do: a column, with the padding around it.

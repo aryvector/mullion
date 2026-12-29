@@ -1569,6 +1569,50 @@ import Testing
         #expect(played == [id, id])
     }
 
+    // CONTROLS, "Panel": where the app brings a panel forward, hides one or shows one, nobody asked for a title: the keys go
+    // on to the commands. A title that had the keyboard by a key has it after that too, with its keys.
+    @Test(arguments: [false, true]) func keysAfterTheAppChangedThePanelsAreTheCommands(fromTitle: Bool) throws {
+        var played = 0
+        let front = Value("stage")
+        let kinds = Value(true)
+        let book = CommandBook { [Command("play", name: "Play", key: .space) { played += 1 }] }
+        let surface = Surface(look: look, size: CGSize(width: 900, height: 500))
+        surface.commands = book
+        surface.adopt(
+            Workspaces {
+                Workspace("edit") {
+                    Split {
+                        Panel("kinds", shown: kinds) { Text("rows") }
+                        Tabs(front: front) {
+                            Panel("stage") { Button("Add") {} }
+                            Panel("motion") { Text("curves") }
+                        }
+                    }
+                }
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let stage = try panel("stage", surface)
+        surface.focus(fromTitle ? stage.bar : try #require(find(ButtonNode.self, in: stage)))
+        func press(_ id: String) throws {
+            surface.layoutSubtreeIfNeeded()
+            let now = try panel(id, surface)
+            #expect(surface.focused === now.bar && surface.keyPressed(.space))
+            #expect(now.isFolded == fromTitle, "\(id)")
+            if fromTitle { #expect(surface.keyPressed(.space) && !now.isFolded) }
+        }
+        front.value = "motion"
+        try press("motion")
+        kinds.value = false
+        try press("motion")
+        kinds.value = true
+        try press("motion")
+        #expect(played == (fromTitle ? 0 : 3))
+        // Reached by tab, the title has its keys.
+        #expect(surface.keyPressed(.tab) && surface.keyPressed(Key.tab.holding(.shift)))
+        #expect(try surface.focused === panel("motion", surface).bar)
+        #expect(try surface.keyPressed(.space) && panel("motion", surface).isFolded)
+    }
+
     // CONTROLS, "Tabs": "The names that have no room are in a menu after the others. The one in front always shows." The
     // count or the note keeps its room before the other names do, and the tabs widen no panel.
     @Test(arguments: [false, true]) func tabsThatHaveNoRoomAreInAMenu(noted: Bool) throws {

@@ -157,6 +157,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `App.tooltips` lets an app's user turn tooltips off. The hint and what is spoken stay.
 - Changed: after the first tooltip the next ones show at once while the pointer moves along a row of controls.
 - Fixed: a list that gets lower keeps its chosen row in sight.
+- Fixed: after the app brought a panel forward, showed one or hid one, space folded the panel with the keyboard. Its keys now
+  go on to the commands, as after a click on a title.
 
 ## 0.6.0
 
