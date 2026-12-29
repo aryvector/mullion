@@ -43,7 +43,22 @@ public enum ThemeChoice: Equatable, Sendable {
     /// The faces made so far, shared by everything this look dresses.
     let fonts: FontBook
     /// A text of the app as it is spoken: looked up in the app's table, in the case it was written in.
-    func written(_ text: String) -> String { words.localizedString(forKey: text, value: text, table: nil) }
+    /// The answer is kept: a layout asks for the name of every part, and the look-ups were a third of its time.
+    func written(_ text: String) -> String {
+        if let known = known[text] { return known }
+        let written = words.localizedString(forKey: text, value: text, table: nil)
+        guard text.utf8.count <= Self.longestKnown else { return written }
+        // A running clock is a new text with every frame: what is kept has an end.
+        if known.count >= Self.mostKnown { known.removeAll(keepingCapacity: true) }
+        known[text] = written
+        return written
+    }
+
+    /// The texts looked up so far.
+    private(set) var known: [String: String] = [:]
+    static let mostKnown = 1_000
+    /// In bytes. A longer text is one to read, and no name.
+    static let longestKnown = 200
 
     /// A label as it is shown: in the case the theme asks for (spec section 10).
     func shown(_ written: String) -> String {
@@ -64,11 +79,12 @@ public enum ThemeChoice: Equatable, Sendable {
     func giveBack() {
         fonts.giveBack()
         pictures.giveBack()
+        known = [:]
         watchers.removeAll { $0.watcher == nil }
         for entry in watchers { entry.watcher?.memoryIsShort() }
     }
     /// Where the app's strings table is (spec section 10).
-    package var words = Bundle.main
+    package var words = Bundle.main { didSet { known = [:] } }
     package private(set) var choice = ThemeChoice.followSystem()
     package private(set) var theme: Theme { didSet { fonts.isMedium = theme.scheme == .dark } }
     /// The app's own "more contrast" setting. The system's setting counts as well.

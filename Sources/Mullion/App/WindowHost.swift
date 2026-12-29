@@ -263,10 +263,17 @@ import AppKit
     /// No larger than the screen shows, the system's title bar included: a theme's sizes come from a file, and a
     /// file is never trusted.
     private func fitted(_ size: CGSize) -> CGSize {
-        guard let room = (window.screen ?? NSScreen.main)?.visibleFrame else { return size }
-        let most = window.contentRect(forFrameRect: room).size
+        guard let most = roomNow ?? roomOnScreen() else { return size }
         return CGSize(width: min(size.width, most.width), height: min(size.height, most.height))
     }
+
+    /// The largest content its screen has room for. The system asks another process each time.
+    private func roomOnScreen() -> CGSize? {
+        (window.screen ?? NSScreen.main).map { window.contentRect(forFrameRect: $0.visibleFrame).size }
+    }
+
+    /// The same while the window takes a new request, which needs it several times.
+    private var roomNow: CGSize?
 
     /// The smallest size the window may have: what its content needs, or what the app asked for when that is
     /// more (spec section 4, `smallestWidth`).
@@ -313,6 +320,8 @@ import AppKit
     /// Command search grows a low window to hold it, and the window gets the frame it was given back when the
     /// search closes.
     private func took(_ request: Request) {
+        roomNow = roomOnScreen()
+        defer { roomNow = nil }
         tellSmallest(request)
         // In full screen the size is the system's: the window is held to its content as it comes back.
         guard windowed == nil else { return }

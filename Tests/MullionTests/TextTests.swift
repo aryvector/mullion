@@ -103,6 +103,21 @@ import Testing
         #expect(texts(root)[0].items.map(\.name) == ["sag hallo"])
     }
 
+    // SPEC 10, the same: a word that was looked up is kept, for as long as the table is the same one, and what is kept has
+    // an end: a clock writes a new text with every frame.
+    @Test func aWordIsLookedUpOnceInEachTable() throws {
+        look.words = try bundle(saying: ["say hello": "sag hallo"])
+        #expect(look.written("say hello") == "sag hallo" && look.known == ["say hello": "sag hallo"])
+        look.words = try bundle(saying: ["say hello": "dis bonjour"])
+        #expect(look.written("say hello") == "dis bonjour" && look.written("say hello") == "dis bonjour")
+        look.giveBack()
+        #expect(look.known.isEmpty && look.written("say hello") == "dis bonjour")
+        for frame in 0..<3 * Look.mostKnown { #expect(look.written("\(frame)") == "\(frame)") }
+        #expect(look.known.count <= Look.mostKnown && look.written("say hello") == "dis bonjour")
+        let long = String(repeating: "a word ", count: Look.longestKnown)
+        #expect(look.written(long) == long && look.known[long] == nil)
+    }
+
     // SPEC 10: "Text the user typed or opened is never changed: field contents, file names, list rows from user
     // data." "A row of a list, tree or table that shows a value is verbatim by default." A text the row is
     // told is not verbatim is looked up and re-cased as anywhere else.
