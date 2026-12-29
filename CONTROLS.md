@@ -815,6 +815,9 @@ There is no toast (`SPEC.md` section 14).
 - Made by Mullion for every control that has a hint: the name in bold, the key, and one line.
 - It shows after the pointer rests, and at once on keyboard focus when the user moves by keyboard. It goes when the
   pointer leaves or a key is pressed. It never covers the control it belongs to and never takes a click.
+- As built: after the first tooltip the next ones show at once while the pointer moves along a row, also over a gap, until
+  something is pressed or the pointer was on nothing for as long as the first one waited. The things of a custom part each
+  wait. An app can let its user turn tooltips off; the hint and what is spoken stay.
 - As built: the hint and a tooltip that shows say what their part says now. A command that goes off or on, or a text
   that changes, under a pointer that rests changes them with the next frame.
 - As built: a text longer than the window has room for beside its part ends with "…" in the tooltip too.

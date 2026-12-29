@@ -84,6 +84,16 @@ import Foundation
     /// Cost: one comparison for each choice.
     var lookIsChanged: Value<Bool>? { get }
 
+    /// Whether tooltips show, for a setting of the app's: none does while it reads false. The status line's hint and a
+    /// screen reader go on saying the same words.
+    ///
+    /// ```swift
+    /// var tooltips: Reading<Bool>? { showsTooltips }
+    /// ```
+    ///
+    /// Cost: one read as a tooltip is about to show.
+    var tooltips: Reading<Bool>? { get }
+
     /// Where the app's strings table is (spec section 10): the bundle that holds its `Localizable` table.
     /// An app built as a Swift package names `.module` here.
     var words: Bundle { get }
@@ -148,6 +158,9 @@ extension App {
 
     /// The app is not told.
     public var lookIsChanged: Value<Bool>? { nil }
+
+    /// Tooltips show.
+    public var tooltips: Reading<Bool>? { nil }
 
     /// The app's own bundle.
     public var words: Bundle { .main }

@@ -272,6 +272,67 @@ import Testing
         surface.pointerUp(at: middle(button))
     }
 
+    // CONTROLS, "Tooltip": after the first one the next ones show at once while the pointer moves along a row, also over
+    // the gap between two controls. A press, or a while on nothing, and the next one waits again.
+    @Test func afterTheFirstTooltipTheNextOnesShowAtOnce() throws {
+        let surface = show {
+            Button(command: "task.remove")
+            Button("plain") {}
+            Button(command: "tool.split")
+        }
+        let (one, plain, other) = (
+            try #require(surface.root?.children[0]), try #require(surface.root?.children[1]),
+            try #require(surface.root?.children[2])
+        )
+        surface.pointerMoved(to: middle(one))
+        surface.pointerMoved(to: middle(other))
+        #expect(surface.tip == nil, "none showed yet, so each waits")
+        surface.beats.fireAll()
+        #expect(surface.tip?.told.name == "split")
+        surface.pointerMoved(to: middle(one))
+        #expect(surface.tip?.told.name == "remove" && surface.beats.count == 0)
+        surface.pointerMoved(to: middle(plain))
+        #expect(surface.tip == nil && surface.beats.count == 0)
+        surface.pointerMoved(to: middle(other))
+        #expect(surface.tip?.told.name == "split")
+        surface.pointerMoved(to: nil)
+        surface.tipsGoOnUntil = .now - .milliseconds(1)
+        surface.pointerMoved(to: middle(one))
+        #expect(surface.tip == nil && surface.beats.count == 1)
+        surface.beats.fireAll()
+        surface.pointerDown(at: middle(one))
+        surface.pointerUp(at: middle(one))
+        surface.pointerMoved(to: middle(other))
+        #expect(surface.tip == nil, "a press ends it")
+        // One that the keyboard brought is no first one for the pointer.
+        surface.keyPressed(.tab)
+        #expect(surface.tip != nil)
+        surface.pointerMoved(to: middle(one))
+        #expect(surface.tip == nil)
+    }
+
+    // SPEC 14: an app can let its user turn tooltips off. The hint and what is spoken stay.
+    @Test func anAppCanTurnTooltipsOff() throws {
+        let shows = Value(false)
+        look.tooltips = shows
+        let surface = show {
+            Button(command: "task.remove")
+            Hint()
+        }
+        let button = try #require(surface.root?.children.first)
+        surface.pointerMoved(to: middle(button))
+        surface.beats.fireAll()
+        #expect(surface.tip == nil)
+        #expect(try find(HintNode.self, in: surface).shown.name == "remove")
+        surface.keyPressed(.tab)
+        #expect(surface.tip == nil && surface.focused === button)
+        shows.value = true
+        surface.pointerMoved(to: nil)
+        surface.pointerMoved(to: middle(button))
+        surface.beats.fireAll()
+        #expect(surface.tip?.told.name == "remove")
+    }
+
     // SPEC 14: a layer over the content appears "only after the user's pointer or key".
     @Test func onKeyboardFocusTheTooltipShowsAtOnceAndNeverByItself() throws {
         let surface = show {

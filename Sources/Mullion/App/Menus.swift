@@ -211,6 +211,7 @@ import AppKit
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let id = item.representedObject as? String, let command = book.find(id) else { return false }
         if let on = command.on { item.state = on.value ? .on : .off }
+        if let now = command.menuNameNow?() { item.title = now.isEmpty ? command.named(by: written) : now }
         guard command.enabled?.value != false else { return false }
         // The system's own commands are asked of the system's chain by the system itself.
         return command.can == nil && command.panel == nil || surface().map { book.allows(command, on: $0) } ?? false

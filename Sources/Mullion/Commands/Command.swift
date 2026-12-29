@@ -43,6 +43,8 @@ import Foundation
     let hint: String
     /// What it would do now, asked as one of its controls is pointed at: `hint(_:)`.
     private(set) var hintNow: (@MainActor () -> String)?
+    /// What its line in the menu bar reads now, asked as its menu opens: `menuName(_:)`.
+    private(set) var menuNameNow: (@MainActor () -> String)?
     let offHint: String
     let enabled: Reading<Bool>?
     let on: Reading<Bool>?
@@ -123,6 +125,21 @@ import Foundation
     public func hint(_ now: @escaping @MainActor () -> String) -> Command {
         var new = self
         new.hintNow = now
+        return new
+    }
+
+    /// Says in the menu bar what the command would do now, in place of its name:
+    ///
+    /// ```swift
+    /// Command("edit.undo", name: "Undo", key: .command("z")) { history.undo() }
+    ///     .menuName { history.next.map { "Undo \($0.name)" } ?? "" }
+    /// ```
+    ///
+    /// `now` is asked as the menu opens and as the key is pressed, and at no other time. The text is shown as it is given.
+    /// Where it is empty, and everywhere else, the command's name stands.
+    public func menuName(_ now: @escaping @MainActor () -> String) -> Command {
+        var new = self
+        new.menuNameNow = now
         return new
     }
 

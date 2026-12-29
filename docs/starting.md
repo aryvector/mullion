@@ -158,6 +158,7 @@ An app gives `window`. Everything else has a default.
 | `var theme: ThemeChoice` | The theme it wears until the user chooses another. | `.followSystem()` |
 | `var textScale: Double` | The [text size](tokens-and-themes.md#text-size) the app calls 100%, from 0.5 to 3. | 1 |
 | `var lookIsChanged: Value<Bool>?` | A value Mullion keeps true while the user's choices in the theme picker make another look than the first. Set to false, it puts the first look back. | the app is not told |
+| `var tooltips: Reading<Bool>?` | While it reads false no [tooltip](windows-and-workspaces.md#hints-and-tooltips-on-your-parts) shows. | they show |
 | `var words: Bundle` | The bundle with the app's [strings table](text-and-marks.md). | `.main` |
 | `var settings: Bool` | Whether settings are kept between runs. | `true` |
 | `var undo: Undo` | `.builtIn`, `.builtIn(steps:)` or `.own`: see [Values](values.md). | `.builtIn` |

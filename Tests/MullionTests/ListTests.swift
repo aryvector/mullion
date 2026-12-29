@@ -180,6 +180,36 @@ import os
         #expect(surface.keyPressed(.home) && shows(0))
     }
 
+    // The details of a chosen row open under the list and take its room: the row stays in sight, and no more is scrolled
+    // than that takes. One that was out of sight is not fetched, and a list that gets higher stays where it is.
+    @Test func aListThatGetsLowerKeepsItsChosenRowInSight() throws {
+        let numbers = ListValue(Array(0..<40))
+        let selected = Value<Int?>(nil)
+        let (surface, rows) = try show(height: 10 * pitch) {
+            List(numbers, selected: selected, named: "Numbers") { Text("\($0)", verbatim: true) }
+        }
+        func height(_ count: Double) {
+            surface.setFrameSize(CGSize(width: 300, height: count * pitch))
+            surface.layoutSubtreeIfNeeded()
+        }
+        click(surface, rows, row: 8)
+        height(5)
+        #expect(rows.offset == 4 * pitch, "row 8 is the last of five: \(rows.offset / pitch)")
+        height(10)
+        #expect(rows.offset == 4 * pitch)
+        height(6)
+        #expect(rows.offset == 4 * pitch, "it is in sight without a scroll")
+        height(0.5)
+        #expect(rows.offset == 8 * pitch, "its top, where not all of it has room")
+        height(10)
+        _ = rows.scroll(by: CGSize(width: 0, height: -15 * pitch))
+        surface.layoutSubtreeIfNeeded()
+        let away = rows.offset
+        #expect(away > 9 * pitch)
+        height(5)
+        #expect(rows.offset == away, "a row that was scrolled away stays away")
+    }
+
     // "Click selects": the row under the pointer, also in a list that was scrolled away from its selected row and gets
     // the keyboard by this click. Nothing scrolls before the row is known.
     @Test(arguments: ["alone", "in a scrolled area"]) func aClickInAScrolledListSelectsTheRowUnderIt(_ place: String)

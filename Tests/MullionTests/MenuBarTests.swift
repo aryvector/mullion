@@ -54,6 +54,33 @@ import Testing
         #expect(titles(menu("Help", in: menus)) == ["Keys"])
     }
 
+    // "Each is named: undo delete 17:05": a line of the bar reads what its command would do now. It is asked as the menu
+    // opens, which is when the system asks whether the line can run, and stands beside the command's own name.
+    @Test func aLineOfTheMenuBarSaysWhatItsCommandWouldDoNow() throws {
+        var (next, asked) = ("", 0)
+        let isOn = Value(true)
+        let book = CommandBook {
+            [
+                Command("edit.undo", name: "Take back", key: .command("z"), when: isOn) {}
+                    .menuName {
+                        asked += 1
+                        return next
+                    }
+            ]
+        }
+        let menus = Menus(book: book, appName: "Tasks", written: { "app's \($0)" })
+        let line = try #require(menu("Edit", in: menus)?.items.first { $0.representedObject as? String == "edit.undo" })
+        #expect(line.title == "app's Take back" && asked == 0)
+        next = "Undo delete 17:05"
+        #expect(menus.validateMenuItem(line) && line.title == "Undo delete 17:05" && asked == 1)
+        #expect(book.find("edit.undo")?.name == "Take back")
+        // Also of one that is off now, and with nothing to say it is the command's name again.
+        (next, isOn.value) = ("Undo move", false)
+        #expect(!menus.validateMenuItem(line) && line.title == "Undo move")
+        next = ""
+        #expect(!menus.validateMenuItem(line) && line.title == "app's Take back")
+    }
+
     // The help of each of many panels has its one place, the menu of its panel.
     @Test func aCommandThatIsNotListedRunsAndIsInNoListOfTheCommands() throws {
         var ran = 0

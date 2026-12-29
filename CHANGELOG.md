@@ -152,6 +152,10 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a panel whose area folded for want of room is "folded" in the layout menu, and choosing it brings it. It had a tick,
   and choosing it hid the panel.
 - Fixed: a window without a width, such as that of a panel taken out, has the height that a part with `.shape` needs.
+- New: `Command.menuName(_:)`: a command's line in the menu bar reads what the command would do now, such as "undo delete".
+- New: `App.tooltips` lets an app's user turn tooltips off. The hint and what is spoken stay.
+- Changed: after the first tooltip the next ones show at once while the pointer moves along a row of controls.
+- Fixed: a list that gets lower keeps its chosen row in sight.
 
 ## 0.6.0
 

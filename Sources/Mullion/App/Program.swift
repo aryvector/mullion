@@ -319,6 +319,7 @@ import AppKit
         look.first = look.choice
         look.words = app.words
         look.textScale = held(app.textScale)
+        look.tooltips = app.tooltips
     }
 
     /// A scale of the text that a window can still be used at.

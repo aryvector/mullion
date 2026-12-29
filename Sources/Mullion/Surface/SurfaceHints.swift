@@ -105,8 +105,18 @@ extension Surface {
             return
         }
         (pointedBy, pointedTold) = (now?.node, now?.told)
+        // Along a row of controls the first tooltip waits for the pointer to rest, and the next ones show at once, also
+        // after a gap between two of them. The things of a custom part, such as clips, each wait.
+        let goesOn = tip != nil && tipPoint != nil || tipsGoOnUntil.map { $0 > .now } ?? false
         endTip()
-        if let now { rest(on: now.node, at: now.inside) }
+        if goesOn { tipsGoOnUntil = .now + .milliseconds(look.theme[.motionBlink]) }
+        if let now {
+            if goesOn, !(now.node is CustomNode) {
+                showTip(now.told, for: now.node, at: now.inside)
+            } else {
+                rest(on: now.node, at: now.inside)
+            }
+        }
         hintMayHaveChanged()
     }
 
@@ -122,6 +132,7 @@ extension Surface {
     /// the keyboard came to it.
     func showTip(_ told: Told, for node: Node, at point: CGPoint? = nil) {
         endTip()
+        guard look.tooltips?.value != false else { return }
         // While a menu or a dialog is open, only its own parts have a tooltip.
         if let overlay, !node.isInside(overlay) { return }
         let new = TooltipNode(told)
@@ -133,7 +144,7 @@ extension Surface {
 
     /// The pointer left, or a key or a button went down: no tooltip shows, and none is to come.
     func endTip() {
-        resting = nil
+        (resting, tipsGoOnUntil) = (nil, nil)
         guard let old = tip else { return }
         (tip, tipOwner) = (nil, nil)
         old.surface = nil

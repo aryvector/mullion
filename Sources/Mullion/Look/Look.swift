@@ -92,6 +92,8 @@ public enum ThemeChoice: Equatable, Sendable {
     /// The step of the text size setting, counted from the smallest (spec section 5, "Text can grow"). Nil
     /// until one is chosen: text then has the size the theme gives it.
     package private(set) var textStep: Int?
+    /// Whether tooltips show (`App.tooltips`). Nil is always.
+    var tooltips: Reading<Bool>?
     /// The text size the app calls 100% (`App.textScale`): the steps of the setting go from there.
     var textScale = 1.0 { didSet { if textScale != oldValue { wear() } } }
     /// The theme the app starts with, before the user chose one.

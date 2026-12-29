@@ -272,6 +272,9 @@ Button("Add") { add() }.hint("Puts a new task at the end of the list.")
 `.hint(_ line: String)` exists on every part. It also gives the part a tooltip: the name in bold, the key and the line.
 
 - The tooltip shows after the pointer rests for a second (`motion.blink`), and at once when the keyboard moves to the part.
+- After the first one the next ones show at once while the pointer moves along a row of controls, until something is pressed
+  or the pointer was on nothing for a second. The things of a custom part each wait.
+- `App.tooltips` is for a setting of your app: while its value is false none shows. The hint and what a screen reader says stay.
 - It goes when the pointer leaves or a key is pressed. It never covers its part and never takes a click.
 - When the part changes under a resting pointer, as when its command goes off, the hint and the open tooltip change too.
 - A text that is cut has its full text in its tooltip. So have a field's label, its placeholder, and its text while nobody

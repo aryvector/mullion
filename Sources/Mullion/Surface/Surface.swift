@@ -198,6 +198,8 @@ import AppKit
     /// Where in its part the pointer was that the tooltip is for. Nil for one the keyboard brought.
     var tipPoint: CGPoint?
     var resting: Beat?
+    /// Until when the next tooltip shows at once: the pointer left a part whose tooltip showed, and nothing was pressed.
+    var tipsGoOnUntil: ContinuousClock.Instant?
     var hintWatchers = Watchers<Void>()
     /// True while a key press is handled: a focus that moves then shows its tooltip at once.
     var movesByKey = false

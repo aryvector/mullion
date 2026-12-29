@@ -89,6 +89,8 @@ import Foundation
         self?.commitCell()
         self?.move(to: $0)
     }
+    /// The height it had when its rows were last placed, and that of a row then.
+    private var placed = (tall: 0.0, pitch: 0.0)
     /// The height of a row in the theme of the last layout.
     private(set) var pitch = 0.0
     /// Where a range that shift extends starts, and the row the keyboard is on.
@@ -224,7 +226,17 @@ import Foundation
     private func settle(_ pass: LayoutPass, marks: Bool) {
         let count = count
         guard pitch > 0 else { return }
-        offset = min(max(offset, 0), max(Double(count) * pitch - frame.height, 0))
+        let tall = frame.height
+        // Lower than it was: the chosen row that was in sight stays there, and no more is scrolled than that takes.
+        let chosen = picked.rows
+        if tall < placed.tall, tall > 0, pitch == placed.pitch,
+            let kept = lead.map(chosen.contains) == true ? lead : chosen.last
+        {
+            let top = Double(kept) * pitch
+            if top < offset + placed.tall, top + pitch > offset { offset = max(offset, min(top, top + pitch - tall)) }
+        }
+        placed = (tall, pitch)
+        offset = min(max(offset, 0), max(Double(count) * pitch - tall, 0))
         // What shows of its own box: in a scrolled area the collection is as tall as all its rows.
         let seen = frame.intersection(pass.view)
         let (top, bottom) = seen.isEmpty ? (0, 0) : (seen.minY - frame.minY, seen.maxY - frame.minY)
