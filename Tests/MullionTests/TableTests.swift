@@ -798,13 +798,21 @@ import Testing
     @Test(.timeLimit(.minutes(10)), arguments: [true, false])
     func aCellWhoseRowLeavesTheViewIsTaken(shrinks: Bool) async throws {
         let list = ListValue((0..<30).map { Clip(name: "clip \($0)", kind: "clip", seconds: $0) })
-        let (surface, table) = try show(list, edited: true)
+        let selected = Value<Int?>(nil)
+        let (surface, table) = try show(list, selected: selected, edited: true)
         let history = History(.builtIn)
         surface.history = history
         click(surface, at: try cell(table, row: 5, column: 0))
         surface.keyPressed(.return)
         try type("changed", into: surface)
         if shrinks {
+            // The row that is chosen stays in sight, and is typed in further. Once another is chosen it may leave.
+            surface.setFrameSize(CGSize(width: 400, height: 4 * pitch))
+            surface.layoutSubtreeIfNeeded()
+            #expect(table.rows.rows[5] != nil && surface.editor != nil && list.rows[5].name == "clip 5")
+            selected.value = 0
+            surface.layoutSubtreeIfNeeded()
+            #expect(surface.editor != nil)
             surface.setFrameSize(CGSize(width: 400, height: 2 * pitch))
         } else {
             history.run("add") {
