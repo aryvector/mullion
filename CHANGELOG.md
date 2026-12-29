@@ -159,6 +159,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a list that gets lower keeps its chosen row in sight.
 - Fixed: after the app brought a panel forward, showed one or hid one, space folded the panel with the keyboard. Its keys now
   go on to the commands, as after a click on a title.
+- Fixed: the test driver's `stale` told of slanted lines that were drawn again in several pieces at once, as if something old
+  stood there.
 - Changed: a layout takes less time. The words of the app's table are looked up once, and the screen is asked for its room
   once in a layout.
 

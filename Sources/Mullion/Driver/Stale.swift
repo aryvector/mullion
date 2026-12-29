@@ -87,13 +87,13 @@
         }
 
         /// Where the layers that draw lie on the surface, each with the boxes it was drawn in, the last one last.
-        private func layers(_ layer: CALayer) -> [(box: CGRect, drawn: [CGRect])] {
+        private func layers(_ layer: CALayer) -> [(box: CGRect, drawn: [[CGRect]])] {
             guard !layer.isHidden else { return [] }
             let tile = layer as? TileLayer
             let own = tile?.paint == nil ? [] : [(box: layer.bounds, drawn: tile?.drawn ?? [])]
             let (x, y) = (layer.frame.minX - layer.bounds.minX, layer.frame.minY - layer.bounds.minY)
             return (own + (layer.sublayers ?? []).flatMap(layers)).map { one in
-                (one.box.offsetBy(dx: x, dy: y), one.drawn.map { $0.offsetBy(dx: x, dy: y) })
+                (one.box.offsetBy(dx: x, dy: y), one.drawn.map { $0.map { $0.offsetBy(dx: x, dy: y) } })
             }
         }
 

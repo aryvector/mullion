@@ -21,15 +21,31 @@ final class TileLayer: CALayer {
     }
 
     #if DEBUG
-        /// The boxes this layer was drawn in since it was last drawn whole, for the comparison with a window drawn anew.
-        private(set) var drawn: [CGRect] = []
+        /// What this layer drew since it was last drawn whole, for the comparison with a window drawn anew: for each time
+        /// the pieces that were asked for since the time before. The system cuts a slanted line at each piece.
+        private(set) var drawn: [[CGRect]] = []
+        private var asked: [CGRect] = []
+
+        override func setNeedsDisplay(_ box: CGRect) {
+            asked.append(box)
+            super.setNeedsDisplay(box)
+        }
+
+        override func setNeedsDisplay() {
+            asked = [bounds]
+            super.setNeedsDisplay()
+        }
     #endif
 
     override func draw(in context: CGContext) {
         #if DEBUG
             let box = context.boundingBoxOfClipPath
-            drawn.removeAll { box.contains($0) }
-            drawn.append(box)
+            // The clip is the box around the pieces. Where it is another one, the system drew something else than was asked.
+            let pieces = asked.map { $0.intersection(bounds) }.filter { !$0.isEmpty }
+            let isAsked = pieces.reduce(CGRect.null) { $0.union($1) } == box && !pieces.contains(box)
+            asked = []
+            if !isAsked { drawn.removeAll { $0.allSatisfy(box.contains) } }
+            drawn.append(isAsked ? pieces : [box])
             // shortcut: 50 boxes and the first, which is the whole; past that a slanted line may be told, more if one is.
             if drawn.count > 51 { drawn.remove(at: 1) }
         #endif

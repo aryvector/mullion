@@ -187,6 +187,28 @@ import Testing
         }
     }
 
+    // Several strips that are drawn again in one go: the system cuts the lines at each of them, and not at the box around
+    // them all. Found in the editor, where the lines of a map were told as something old, 3 of 255 off.
+    @Test func stripsOfSlantedLinesDrawnAgainTogetherAreTheSame() throws {
+        let surface = try show(
+            box(1200, 90) { painter, size in
+                for start in stride(from: 0.0, to: 600, by: 31.3) {
+                    painter.line(from: CGPoint(x: start, y: 0), to: CGPoint(x: 2 * start + 320.7, y: size.height))
+                }
+            }, 1280, 400)
+        let part = try #require(surface.root)
+        for step in 0..<12 {
+            let (x, y) = (Double(step * 37), Double(step * 5))
+            for strip in [
+                CGRect(x: x, y: y, width: 90, height: 3), CGRect(x: x + 130, y: y + 9, width: 41, height: 20),
+                CGRect(x: x + 60, y: y + 4, width: 200, height: 2),
+            ] {
+                surface.redraw(strip.offsetBy(dx: part.frame.minX, dy: part.frame.minY), of: part)
+            }
+            try same(surface, "step \(step)")
+        }
+    }
+
     // Found in the editor: content that fitted lies on the window's own layers. Where its area gets smaller it begins to
     // scroll, on layers of its own, and what it had drawn below its new end stayed there.
     @Test func contentThatBeginsToScrollLeavesNothingWhereItEnded() throws {
