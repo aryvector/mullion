@@ -165,6 +165,44 @@ import Testing
         #expect(surface.desk?.panels.map(\.panel.id) == ["stage", "parts"])
     }
 
+    // Editor 213: files dropped anywhere on the window. The part under the pointer is asked first, and the title bar has
+    // its tabs all the same.
+    @Test func workspacesTakeWhatNoPartInThemTakes() throws {
+        var taken: [String] = []
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split {
+                            Panel("stage") { Text("the picture").width(.fill).height(.fill) }
+                            Panel("parts") {
+                                Text("a list").width(.fill).height(.fill).takesDrops { _ in
+                                    "Into the list."
+                                } drop: { _ in
+                                    taken.append("list")
+                                }
+                            }
+                        }
+                    }
+                    Workspace("design") { Panel("canvas") { Text("drawing") } }
+                }.takesDrops { _ in
+                    "Anywhere."
+                } drop: { _ in
+                    taken.append("window")
+                }
+            })
+        let tabs = try #require(find(WorkspaceTabsNode.self, in: surface.root))
+        #expect(tabs.items.count == 2 && find(LayoutButtonNode.self, in: surface.root) != nil)
+        let files = Dragged.files([URL(fileURLWithPath: "/Users/you/a.mov")])
+        for (id, says) in [("stage", "Anywhere."), ("parts", "Into the list.")] {
+            let panel = try #require(surface.desk?.panels.first { $0.panel.id == id })
+            #expect(surface.carry(files, to: middle(panel.frame)))
+            #expect(surface.carried?.hint == says)
+            surface.letGo()
+        }
+        #expect(taken == ["window", "list"])
+    }
+
     // By key: from a page the arrow keys go to the first tab, "next workspace" too, and the page's own command goes back.
     @Test func aPageIsLeftAndComeBackToByKey() throws {
         let current = Value("start", undo: false)

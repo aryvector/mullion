@@ -39,7 +39,7 @@ import AppKit
         // The layout button is in the title bar, right before the workspace tabs, which end the bar.
         // A workspace or tabs that stand alone among the window's parts are its one workspace.
         let parts = window.content.map { Workspaces(alone: $0) ?? $0 }
-        let desk = parts.lazy.compactMap { ($0 as? Workspaces)?.desk }.first
+        let desk = parts.lazy.compactMap { desk(of: $0) }.first
         let pushed = !window.bar.isEmpty || desk != nil
         if pushed { held += [Spacer().build()] + window.bar.build() }
         if let desk {
@@ -74,6 +74,11 @@ import AppKit
         let frame = LineNode(.down, gap: .space0, align: .start)
         frame.adopt(rows)
         return (frame, made)
+    }
+
+    /// The workspaces a part of the window is, also with something laid on them, such as `takesDrops`.
+    private static func desk(of part: any Part) -> Desk? {
+        (part as? Workspaces)?.desk ?? (part as? Shaped).flatMap { desk(of: $0.part) }
     }
 
     /// A part of the bar that is there while the desk's workspaces can be used.

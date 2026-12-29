@@ -4,6 +4,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- Fixed: `takesDrops`, or another change laid on `Workspaces`, took their tabs and the layout button out of the title bar.
 - New: `Input.menu(at:)` tells a custom part of a right click before its menu opens. A `switch` over `Input` needs a `default`.
 - New: `Window(compact:)` makes a window small for as long as the app says so, such as on a start page: as wide as asked for,
   and as high as its content, which it follows. Then it goes back to the place and size it had, and only those are remembered.

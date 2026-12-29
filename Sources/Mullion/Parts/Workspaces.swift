@@ -30,6 +30,8 @@ import CoreGraphics
 /// no tabs and no layout button, and the commands that go to a workspace or arrange its panels are off. A page
 /// (`Workspace(page:)`) is what shows meanwhile: the app sets `current` to its name.
 ///
+/// `takesDrops` around them takes files dropped anywhere on them, where no part inside takes them first.
+///
 /// Cost: the panels of the workspace that shows. A workspace that never showed has built nothing, and a
 /// panel that is folded, hidden or behind another tab holds no parts.
 public struct Workspaces: BuiltIn {
