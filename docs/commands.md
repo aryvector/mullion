@@ -291,6 +291,9 @@ that the search no longer finds stays listed until the search changes.
 Each row shows the name, its group and its key. Return runs the first or the selected row, as one step of undo, and escape
 closes. Commands that cannot run now come last, dimmed, with their `offHint`.
 
+A question works too: where no name holds what was typed, the names with the most of its words show, so "how do I fade" finds
+"Fade the sound". Names that only hold the typed letters somewhere apart come after all others.
+
 An app can add rows of its own, listed under the commands:
 
 ```swift

@@ -850,6 +850,43 @@ import Testing
         #expect(surface.keyPressed(.return) && opened == ["presets"] && surface.overlay == nil)
     }
 
+    // A page that holds the word is over a command that only has its letters somewhere.
+    @Test func aNameThatHoldsTheLettersApartComesAfterEveryOneThatHoldsThemTogether() throws {
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("window.add", name: "Follow a new clip") {},
+                Command("clip.lower", name: "Lower the slow one", when: Reading(false)) {},
+                Command("clip.low", name: "Set it low", when: Reading(false)) {},
+            ] + Standard.commands.map(\.id).map(Command.remove)
+        }
+        let pages: @MainActor () -> [SearchRow] = { [SearchRow("Lowest places", group: "Help") {}] }
+        let surface = show(commands, rows: pages) { Text("clips") }
+        let search = try open(surface)
+        try type("lowe", into: surface)
+        #expect(search.found.map(\.name) == ["Lower the slow one", "Lowest places", "Follow a new clip"])
+    }
+
+    // A question finds the names by the words that say something: the most of them first, whatever their order, and also a
+    // longer form of a word. A question of other words finds nothing.
+    @Test(arguments: [
+        ("how do I fade", ["Fade the sound"]), ("sound fades", ["Fade the sound"]),
+        ("where do I add a caption?", ["Add captions"]), ("add cap", ["Add captions"]),
+        ("split the clip in two", ["Split a clip in two"]), ("how can I juggle", []),
+        ("split clip", ["Split clip", "Split a clip in two"]),
+        ("clip", ["Split clip", "Slip clip", "Paste clip", "Split a clip in two"]),
+    ])
+    func aQuestionFindsTheNamesThatHoldItsWords(typed: String, names: [String]) throws {
+        let pages: @MainActor () -> [SearchRow] = {
+            ["Split a clip in two", "Fade the sound", "Join the sound", "Add captions"].map {
+                SearchRow($0, group: "Help", action: {})
+            }
+        }
+        let surface = show(clips { _ in }, rows: pages) { Text("clips") }
+        let search = try open(surface)
+        try type(typed, into: surface)
+        #expect(search.found.map(\.name) == names)
+    }
+
     @Test func whileItIsOpenAKeyWritesIntoTheFieldAndRunsNoCommand() throws {
         var ran: [String] = []
         let surface = show(clips { ran.append($0) }) { Button("Other") {} }
@@ -958,6 +995,19 @@ import Testing
         #expect(marks("", "split clip") == [])
         // A space in what was typed stands for nothing: "sp cl" is "spcl".
         #expect(marks("sp cl", "split clip") == [0, 1, 6, 7])
+        // One typed as it stands in the name is found there, side by side.
+        #expect(marks("split  cl", "undo split clip") == [5, 6, 7, 8, 9, 11, 12])
+    }
+
+    @Test func theWordsOfAQuestionAreMarkedWhereTheyStand() {
+        func words(_ typed: String, _ name: String) -> (Int, [Int]) {
+            let held = NameMatch(typed).words(in: Array(name.lowercased()))
+            return (held.count, held.marks)
+        }
+        #expect(words("how do i fade", "fade the sound") == (1, [0, 1, 2, 3]))
+        #expect(words("sound fades", "fade the sound") == (2, [0, 1, 2, 3, 9, 10, 11, 12, 13]))
+        #expect(words("fade", "fade the sound") == (0, []))
+        #expect(words("how to", "how to start") == (2, [0, 1, 2, 4, 5]))
     }
 
     @Test func aNameThatStartsWithWhatWasTypedComesBeforeOneThatHoldsItLater() throws {

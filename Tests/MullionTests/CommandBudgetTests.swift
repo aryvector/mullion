@@ -67,31 +67,35 @@ extension Budgets {
                     name: "command search: opened over 2,000 commands, the first time and after", limit: instant,
                     unit: "ms", worst: instant),
                 press.named("command search: one key press that filters 2,000 commands"),
+                press.named("command search: one key press of a question that no name of 2,000 commands holds"),
             ],
             conditions: conditions + "; each of ten rounds opens it, types the ten characters of \"command 19\" "
-                + "one at a time and closes it; the second line reads every press"
+                + "one at a time and closes it; the second line reads every press; the third the same for \"how 19 command\""
         ) {
-            var (opened, pressed): ([Double], [Double]) = ([], [])
+            var (opened, pressed): ([Double], [[Double]]) = ([], [[], []])
             for _ in 0..<Budget.fewestRuns {
-                opened.append(
-                    spent {
+                for (line, typed) in ["command 19", "how 19 command"].enumerated() {
+                    let open = spent {
                         surface.openSearch()
                         surface.drawNow()
-                    })
-                let editor = try #require(surface.editor)
-                for letter in "command 19" {
-                    pressed.append(
-                        spent {
-                            editor.insertText(
-                                String(letter), replacementRange: NSRange(location: NSNotFound, length: 0))
-                            surface.drawNow()
-                        })
+                    }
+                    if line == 0 { opened.append(open) }
+                    let editor = try #require(surface.editor)
+                    for letter in typed {
+                        pressed[line].append(
+                            spent {
+                                editor.insertText(
+                                    String(letter), replacementRange: NSRange(location: NSNotFound, length: 0))
+                                surface.drawNow()
+                            })
+                    }
+                    let search = try #require(surface.overlay as? CommandSearchNode, "command search is not open")
+                    #expect(!search.found.isEmpty)
+                    surface.keyPressed(.escape)
+                    surface.drawNow()
                 }
-                #expect((surface.overlay as? CommandSearchNode) != nil, "command search is not open")
-                surface.keyPressed(.escape)
-                surface.drawNow()
             }
-            return [opened, pressed]
+            return [opened] + pressed
         }
     }
 

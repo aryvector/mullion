@@ -124,16 +124,27 @@ import AppKit
     }
 
     /// The rows for what is typed now: the commands that can run, then those that cannot, then the app's
-    /// rows; in each the better match first, and otherwise the order the app gave.
+    /// rows; in each the better match first, and otherwise the order the app gave. A name that only holds the letters
+    /// apart comes after all of those. Where no name holds what was typed side by side, those with the most of its words
+    /// come first.
     private func filter() {
         let match = NameMatch(query.value)
+        var places = entries.map { match.places(in: $0.folded) }
+        if !places.contains(where: { $0.map { $0.rank < NameMatch.Rank.words } ?? false }) {
+            let words = entries.map { match.words(in: $0.folded) }
+            let most = words.map(\.count).max() ?? 0
+            for (place, held) in words.enumerated() where most > 0 && held.count == most {
+                places[place] = (held.marks, NameMatch.Rank.words)
+            }
+        }
         var ranked: [(section: Int, rank: Int, place: Int, found: Found)] = []
         for (place, entry) in entries.enumerated() {
-            guard let places = match.places(in: entry.folded) else { continue }
+            guard let held = places[place] else { continue }
             var found = entry.found
-            found.marks = places.marks
+            found.marks = held.marks
             found.isOff = entry.isRefused || entry.enabled?.value == false
-            ranked.append((entry.isCommand ? (found.isOff ? 1 : 0) : 2, places.rank, place, found))
+            let section = entry.isCommand ? (found.isOff ? 1 : 0) : 2
+            ranked.append((held.rank == NameMatch.Rank.spread ? section + 3 : section, held.rank, place, found))
         }
         ranked.sort { ($0.section, $0.rank, $0.place) < ($1.section, $1.rank, $1.place) }
         rows.show(ranked.map(\.found), none: Words.noCommands(query.value))

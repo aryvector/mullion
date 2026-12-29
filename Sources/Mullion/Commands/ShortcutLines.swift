@@ -29,7 +29,6 @@ extension CommandBook {
             return !words.isEmpty && words.allSatisfy { said.contains(Substring($0)) }
         }
         let match = NameMatch(typed)
-        let phrase = typed.lowercased().split(separator: " ").joined(separator: " ")
         return all.compactMap { command in
             guard command.isListed else { return nil }
             if let only, command.id != kept, !only.contains(command.id) { return nil }
@@ -38,8 +37,6 @@ extension CommandBook {
             guard
                 wanted.isEmpty || command.id == kept
                     || (match.places(in: Array(name.lowercased())).map { $0.rank < NameMatch.Rank.spread } ?? false)
-                    // Words typed as they stand in the name: "close window" finds Close Window.
-                    || (phrase.contains(" ") && name.lowercased().contains(phrase))
                     || keys.contains(where: { $0.signs.lowercased().contains(wanted) })
                     || keys.contains(where: says)
             else { return nil }

@@ -403,6 +403,17 @@
         }
       }
     },
+    "a an and are at can do does for from how i in is it my of on or the to what when where which why with" : {
+      "comment" : "Never shown. Small words of a question, in small letters with a space between, that say nothing about what is looked for.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a an and are at can do does for from how i in is it my of on or the to what when where which why with"
+          }
+        }
+      }
+    },
     "A colon is expected after the name %@." : {
       "localizations" : {
         "en" : {

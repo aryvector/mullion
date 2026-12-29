@@ -306,6 +306,10 @@ extension Words {
     static var searchCommands: String { text("Search commands") }
     static var commands: String { text("Commands") }
     static func noCommands(_ typed: String) -> String { text("No commands match “\(typed)”") }
+    /// Not shown: words of a question that say nothing about what is looked for, in small letters with a space between.
+    static var smallWords: String {
+        text("a an and are at can do does for from how i in is it my of on or the to what when where which why with")
+    }
     static var searchOther: String { text("Try another name or another key.") }
     static var clearSearch: String { text("Clear the search") }
 }

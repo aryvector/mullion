@@ -6,6 +6,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 - Changed: a number typed outside the `range` of a `NumberField` is held at the nearest one the range has, and the field shows
   it. Before, it was refused and the old number stayed.
+- Changed: command search finds names by the words of a question, "how do I fade", and lists a name that only holds the typed
+  letters somewhere apart after all others, also after the app's own rows.
 - New: `onReturn(_:)` on `TextField` runs a block when return is pressed in the field, as to save under the name typed.
 - Fixed: `takesDrops`, or another change laid on `Workspaces`, took their tabs and the layout button out of the title bar.
 - New: `Input.menu(at:)` tells a custom part of a right click before its menu opens. A `switch` over `Input` needs a `default`.
