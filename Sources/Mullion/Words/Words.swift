@@ -602,6 +602,9 @@ extension Words {
     }
     static var foldHint: String { text("Folds the panel to its title bar.") }
     static var unfoldHint: String { text("Opens the panel again.") }
+    /// The same for a panel that is a part of another one.
+    static var foldPartHint: String { text("Hides what is under this title.") }
+    static var unfoldPartHint: String { text("Shows what is under this title.") }
     static var panelTitleHint: String { text("Drag the title to move the panel. A right click opens its menu.") }
     static var tabHint: String { text("Brings this panel to the front. Drag it away to make it stand alone.") }
     static var rowTabHint: String { text("Brings this one to the front.") }

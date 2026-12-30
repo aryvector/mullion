@@ -131,10 +131,11 @@ import Testing
     // The ring of a part beside a scrolled area reaches over the edge of the area, and stays there while the area scrolls.
     @Test func theRingOfAPartBesideAScrolledAreaIsWhole() throws {
         let surface = try show(
+            // Not at the window's edge, where its ring would stand inside.
             Row(gap: .space0) {
                 Button("Go") {}
                 Scroll { bars(30, gap: .space0) }
-            }, 300, 200)
+            }.padding(.space4), 300, 200)
         surface.focus(find(ButtonNode.self, in: surface.root))
         let scroll = try #require(find(ScrollNode.self, in: surface.root))
         #expect(try #require(surface.ringDrawn).intersects(scroll.frame))

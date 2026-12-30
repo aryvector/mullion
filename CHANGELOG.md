@@ -4,6 +4,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- Fixed: the focus ring of a part at the window's edge was cut off there. It stands just inside, as at the edge of a scrolled
+  area.
+- Changed: the fold arrow of a panel inside another panel says "Hides what is under this title."
 - Fixed: ⌘W right after a press in a tool window or a floating panel closed the main window, and with it the app, where the
   part pressed needs no keyboard. It closes the window that was pressed.
 - Fixed: a part that wrote a value while it was drawn, as one that tells its own width does, could leave a piece of what went

@@ -450,6 +450,20 @@ import Testing
         #expect(hint.shown == Told(name: Words.fold("tasks"), key: nil, line: Words.foldHint))
     }
 
+    // A panel inside a panel is a part of it: its arrow hides what is under its title, and no panel.
+    @Test func theArrowOfAPanelInsideAPanelSpeaksOfItsOwnPart() throws {
+        let surface = show { Panel("desk") { Panel("the bar") { Text("height") } } }
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let panels = try #require(surface.root.map(all)).compactMap { $0 as? PanelNode }
+        func line(_ place: Int) -> String? { panels[place].head.arrowTold("a", byKey: false).line }
+        #expect(panels.count == 2 && line(0) == Words.foldHint && line(1) == Words.foldPartHint)
+        // The inner one first: a folded panel lets go of what is in it.
+        panels[1].set(folded: true)
+        #expect(line(1) == Words.unfoldPartHint)
+        panels[0].set(folded: true)
+        #expect(line(0) == Words.unfoldHint)
+    }
+
     // SPEC 10: "Case is a token. With `text.case` set to `lower`, labels are shown in lowercase. The app writes
     // its text in normal sentence case." The line after the name is shown in the theme's case, as the name is,
     // and is spoken as written.

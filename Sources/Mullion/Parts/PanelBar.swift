@@ -119,10 +119,13 @@ import CoreGraphics
 
     /// What the arrow does to the panel with this title. `byKey` where the bar has the keyboard.
     final func arrowTold(_ title: String, byKey: Bool) -> Told {
-        Told(
+        let isPart = sequence(first: owner, next: { $0?.parent }).dropFirst().contains { $0 is PanelNode }
+        let (fold, unfold) =
+            isPart ? (Words.foldPartHint, Words.unfoldPartHint) : (Words.foldHint, Words.unfoldHint)
+        return Told(
             name: isFolded ? Words.unfold(title) : Words.fold(title),
             key: byKey ? surface?.commands?.keys(of: Standard.foldPanel).first : nil,
-            line: isFolded ? Words.unfoldHint : Words.foldHint)
+            line: isFolded ? unfold : fold)
     }
 
     final func arrowItem(_ title: String) -> Item {

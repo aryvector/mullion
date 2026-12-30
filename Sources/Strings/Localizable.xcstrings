@@ -3645,6 +3645,26 @@
           }
         }
       }
+    },
+    "Hides what is under this title." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hides what is under this title."
+          }
+        }
+      }
+    },
+    "Shows what is under this title." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows what is under this title."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

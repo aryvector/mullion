@@ -257,9 +257,10 @@ import Testing
                 let picture = try shot(surface)
                 // A side that the window or an area cuts off is not drawn: a split line's ends.
                 let (outside, view) = (stop.ring(in: look.theme), surface.view(of: stop))
-                // Round a whole part at the edge of a scrolled area it stands inside.
-                let isInside = name == "scroll" && view.contains(stop.frame) && !view.contains(outside)
-                let whole = isInside ? stop.onSurface(stop.ringBox) : outside
+                // Round a whole part at the edge of the window or of a scrolled area it stands inside, but not in a line.
+                let inside = stop.onSurface(stop.ringBox)
+                let isInside = !(stop is SplitLineNode) && view.contains(inside) && !view.contains(outside)
+                let whole = isInside ? inside : outside
                 let ring = whole.intersection(view)
                 let label = "\(name), \(type(of: stop))"
                 let sides = [
@@ -569,6 +570,28 @@ import Testing
         surface.layoutSubtreeIfNeeded()
         #expect(first.frame.minY < scroll.frame.minY)
         #expect(surface.ringDrawn == first.ring(in: look.theme).intersection(scroll.frame))
+    }
+
+    // The same at the edge of the window, as at the end of a line along its foot.
+    @Test func theRingOfAPartAtTheEdgeOfTheWindowIsWhole() throws {
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 240))
+        surface.show(
+            Column {
+                Column { Button("inside") {} }.padding(.space4)
+                Column {}.height(.fill)
+                Row { Button("at the foot") {} }
+            }.height(.fill))
+        surface.layoutSubtreeIfNeeded()
+        func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+        let buttons = try #require(surface.root.map(all)).compactMap { $0 as? ButtonNode }
+        let foot = try #require(buttons.last)
+        #expect(foot.frame.maxY == surface.bounds.maxY)
+        for (button, box) in [(buttons[0], buttons[0].ring(in: look.theme)), (foot, foot.onSurface(foot.ringBox))] {
+            surface.focus(button)
+            surface.layoutSubtreeIfNeeded()
+            #expect(surface.ringDrawn == box)
+        }
+        #expect(pixel(try shot(surface), foot.frame.midX, foot.onSurface(foot.ringBox).maxY - 1) == bytes(.focus))
     }
 
     // CONTROLS, "A collection has no outline": no ring while a selected row shows and says where the keyboard is.
