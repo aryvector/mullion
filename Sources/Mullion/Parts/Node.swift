@@ -318,7 +318,7 @@ enum Pointer: Equatable {
     func menu(at point: CGPoint, byKey: Bool) -> Bool {
         guard let surface else { return false }
         let place = onSurface(CGRect(origin: point, size: .zero))
-        if let menu = contextMenu?(), !menu.items.isEmpty {
+        if let menu = contextMenu?(), surface.hasLines(menu) {
             surface.open(menu, at: place, for: self)
             return true
         }

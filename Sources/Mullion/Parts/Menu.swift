@@ -35,7 +35,7 @@ struct MenuRow {
     /// Data, not look: how many `motion.slow` without a letter end the name that is being typed.
     static let pause = 3.0
 
-    private let rows: [MenuRow]
+    let rows: [MenuRow]
     private let name: String
     private let least: Double
     private let choose: (Int) -> Void

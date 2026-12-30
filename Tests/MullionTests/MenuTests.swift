@@ -493,4 +493,56 @@ import Testing
             return
         }
     }
+
+    // docs/controls.md: "`preset.*`, every command whose id begins with "preset." as the menu opens, but those the menu names
+    // in full." Finding 98: the user's own presets at the end of "+ effect".
+    @Test func aMenuHasALineForEachRowOfAListAsItOpens() throws {
+        let presets = ListValue(["warm"])
+        var ran: [String] = []
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 400))
+        surface.commands = CommandBook {
+            [Command("preset.save", name: "Save") {}, Command("effect.blur", name: "Blur") {}]
+                + Command.each(presets) { name in Command("preset.\(name)", name: name) { ran.append(name) } }
+        }
+        let menu = Menu([
+            .divider, "effect.blur", .divider, "gone", .divider, "preset.*", .divider,
+            .submenu("Manage", ["preset.save", .divider, "gone.*"]), .divider, "gone.*",
+        ])
+        surface.adopt(Column { Button("Add", icon: .add, menu: menu) }.padding(.space6).build())
+        surface.layoutSubtreeIfNeeded()
+        func lines() throws -> [String] {
+            let button = try #require(find(ButtonNode.self, in: surface.root))
+            button.openMenu()
+            return try #require(menus(surface).first).rows.map { $0.isDivider ? "-" : $0.name }
+        }
+        #expect(try lines() == ["Blur", "-", "warm", "-", "Manage"])
+        // A preset that came and one that went, with the button as it was.
+        surface.closeOverlay()
+        presets.set(["cold", "old film"])
+        #expect(try lines() == ["Blur", "-", "cold", "old film", "-", "Manage"])
+        surface.keyPressed(.down)
+        surface.keyPressed(.down)
+        surface.keyPressed(.return)
+        #expect(ran == ["cold"] && surface.overlay == nil)
+        presets.set([])
+        #expect(try lines() == ["Blur", "-", "Manage"])
+        // The menu inside it has no line for what is not there either.
+        surface.keyPressed(.end)
+        surface.keyPressed(.right)
+        #expect(try #require(menus(surface).last).rows.map(\.name) == ["Save"])
+        // A menu without a line does not open, by a press nor by a right click.
+        surface.closeOverlay()
+        surface.adopt(
+            Column {
+                Button("More", icon: .more, menu: Menu(["gone", .divider, .submenu("Move", ["gone.*"])]))
+                Text("a clip").menu(Menu(["gone"]))
+            }.padding(.space6).build())
+        surface.layoutSubtreeIfNeeded()
+        for part in try #require(surface.root).children {
+            surface.pointerDown(at: middle(of: part))
+            surface.pointerUp(at: middle(of: part))
+            surface.menuAsked(at: middle(of: part))
+            #expect(surface.overlay == nil)
+        }
+    }
 }

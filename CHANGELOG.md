@@ -13,6 +13,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `List(columns:)` puts the things of a list side by side, as many as the width has room for: small pictures of presets.
   Left and right go from one to the next, up and down from line to line.
 - New: `Command.hide(while:_:)` takes commands away for as long as a value is true, from the menus, command search and the keys.
+- New: a line `"preset.*"` of a `Menu` stands for every command whose id begins so as the menu opens, as in a `BarMenu`: with
+  `Command.each`, a line for each row of a list.
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
 - Changed: a line of a `Menu` reads what `Command.menuName` gives as the menu opens, as the line of the menu bar does.
@@ -23,6 +25,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: the tooltip of a control that a key's command passed on its way to a text stayed over that text.
 - Fixed: an area with `hugs` that had grown was as short as its parts again after another workspace had shown, and at the next
   start. It is as long as it was, until its split has another width.
+- Fixed: a menu kept a divider at its end, or two together, where the commands of a group were not there.
 - Fixed: a button, a tick box and a switch whose command had gone from its list still showed its key and the reason it had been
   off for.
 - Fixed: macOS changed what was typed into a field: two hyphens into a long dash, straight quotes into curly ones, a short form

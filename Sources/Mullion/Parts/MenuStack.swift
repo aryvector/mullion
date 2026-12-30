@@ -49,39 +49,50 @@ struct MenuEntry {
 
     override func joined() {
         guard menus.isEmpty else { return }
-        if let menu { top = entries(menu.items) }
+        if let menu { top = entries(menu.items, but: Set(menu.items.flatMap(\.ids))) }
         open(top, named: Words.menu, lit: nil)
     }
 
-    /// The lines of a menu of commands: the name or what it would do now, the key, the tick and whether a line can be chosen come
-    /// from the command.
-    private func entries(_ items: [Menu.Item]) -> [MenuEntry] {
+    /// The line of a command: the name or what it would do now, the key, the tick and whether it can be chosen come from it.
+    private func entry(_ command: Command, _ surface: Surface, _ book: CommandBook) -> MenuEntry {
+        let id = command.id
+        let isOff = command.enabled?.value == false || !book.allows(command, on: surface)
+        let row = MenuRow(
+            name: command.menuLine { surface.look.written($0) }, isTicked: command.on?.value == true,
+            key: book.keys(of: id).first,
+            isOff: isOff
+        ) { [weak surface] in
+            guard let surface else { return "" }
+            let why = isOff ? command.offHintIn?(surface) ?? command.offHint : ""
+            let now = why.isEmpty ? command.hintNow?() ?? "" : why
+            return surface.look.written(now.isEmpty ? command.hint : now)
+        }
+        return MenuEntry(row: row) { [weak surface] in surface?.commands?.run(id, on: surface) }
+    }
+
+    /// The lines of a menu of commands. `named` are the ids the whole menu names in full.
+    private func entries(_ items: [Menu.Item], but named: Set<String>) -> [MenuEntry] {
         guard let surface, let book = surface.commands else { return [] }
-        return items.compactMap { item in
+        let lines: [MenuEntry] = items.flatMap { item -> [MenuEntry] in
             switch item {
             case .command(let id):
                 // "It lists only what applies": a command the app does not have is no line.
-                guard let command = book.find(id) else { return nil }
-                let isOff = command.enabled?.value == false || !book.allows(command, on: surface)
-                let row = MenuRow(
-                    name: command.menuLine { surface.look.written($0) }, isTicked: command.on?.value == true,
-                    key: book.keys(of: id).first,
-                    isOff: isOff
-                ) { [weak surface] in
-                    guard let surface else { return "" }
-                    let why = isOff ? command.offHintIn?(surface) ?? command.offHint : ""
-                    let now = why.isEmpty ? command.hintNow?() ?? "" : why
-                    return surface.look.written(now.isEmpty ? command.hint : now)
-                }
-                return MenuEntry(row: row) { [weak surface] in surface?.commands?.run(id, on: surface) }
-            case .divider: return .divider
+                guard id.hasSuffix(".*") else { return book.find(id).map { [entry($0, surface, book)] } ?? [] }
+                return book.all.filter { $0.id.hasPrefix(id.dropLast()) && !named.contains($0.id) }
+                    .map { entry($0, surface, book) }
+            case .divider: return [.divider]
             case .submenu(let name, let items):
                 // The same for a menu inside it: where the app has none of its commands, it is no line.
-                let inside = entries(items)
-                guard inside.contains(where: { !$0.row.isDivider }) else { return nil }
-                return .submenu(surface.look.written(name), inside)
+                let inside = entries(items, but: named)
+                return inside.isEmpty ? [] : [.submenu(surface.look.written(name), inside)]
             }
         }
+        // A line stands between two groups: where one of them has no command now there is none.
+        return lines.indices.filter { place in
+            !lines[place].row.isDivider
+                || lines[..<place].contains { !$0.row.isDivider } && lines.indices.contains(place + 1)
+                    && !lines[place + 1].row.isDivider
+        }.map { lines[$0] }
     }
 
     private func open(_ entries: [MenuEntry], named name: String, lit: Int?) {

@@ -402,6 +402,7 @@ public struct Button: BuiltIn {
 
     override func act() {
         if let menu = button.menu {
+            guard surface?.hasLines(menu) == true else { return }
             surface?.open(menu, at: onSurface(ringBox), for: self)
         } else if isRunning {
             button.stop?()

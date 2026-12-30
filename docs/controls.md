@@ -319,10 +319,12 @@ Button("More", icon: .more, menu: Menu(["task.rename", "task.remove"]))
 whether it can be chosen. A `Menu.Item` is one of:
 
 - `.command("task.rename")`, or only the string `"task.rename"`
+- `"preset.*"`, every command whose id begins with "preset." as the menu opens, but those the menu names in full. With
+  [`Command.each`](commands.md) a menu so has a line for each row of a list, such as the user's own presets
 - `.divider`, a line between two groups
 - `.submenu("Move", [items])`, a name that opens a menu of its own
 
-A command the app does not have is left out, and so is a submenu with nothing in it.
+A command the app does not have is left out, and so is a submenu with nothing in it and a divider with nothing on one side.
 
 **Right-click menus.** `.menu(_:)` gives any part a menu. A right click opens it at the pointer. While the keyboard is inside
 the part, the command "open the menu for this" opens it too, with the system's context-menu key (⌃↩ unless the user changed

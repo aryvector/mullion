@@ -9,7 +9,7 @@ import CoreGraphics
 ///     .menu(Menu(["task.rename", .divider, .submenu("Move", ["task.top", "task.end"]), "task.remove"]))
 /// ```
 ///
-/// A command the app does not have is left out of the menu.
+/// A command the app does not have is left out of the menu, and so is a divider with nothing on one side of it.
 ///
 /// Cost: a few words for each item; nothing is built before the menu opens.
 public struct Menu: Sendable {
@@ -22,7 +22,8 @@ public struct Menu: Sendable {
     ///
     /// Cost: the id or the name, and for a submenu its items.
     public indirect enum Item: Sendable, ExpressibleByStringLiteral {
-        /// The command of this id.
+        /// The command of this id. "preset.*" stands for every command whose id begins with "preset." as the menu opens, but
+        /// those the menu names in full: for the commands of a list (`Command.each`).
         case command(String)
         /// A line between two groups of items.
         case divider
@@ -31,6 +32,15 @@ public struct Menu: Sendable {
 
         /// A text written where an item is expected is the id of a command.
         public init(stringLiteral id: String) { self = .command(id) }
+
+        /// The ids it names, also in its submenu.
+        var ids: [String] {
+            switch self {
+            case .command(let id): [id]
+            case .divider: []
+            case .submenu(_, let items): items.flatMap(\.ids)
+            }
+        }
     }
 
     let items: [Item]
@@ -62,6 +72,15 @@ extension Part {
 }
 
 extension Surface {
+    /// False for a menu none of whose commands is there now: it would open as an empty box.
+    func hasLines(_ menu: Menu) -> Bool {
+        guard let commands else { return false }
+        return menu.items.lazy.flatMap(\.ids).contains { id in
+            id.hasSuffix(".*")
+                ? commands.all.contains { $0.id.hasPrefix(id.dropLast()) } : commands.find(id) != nil
+        }
+    }
+
     /// Opens a menu of commands over the window: at a point, or hanging under a box.
     func open(_ menu: Menu, at anchor: CGRect, for owner: Node) {
         open(MenuStack(menu, at: anchor), for: owner) { _, room in room }
