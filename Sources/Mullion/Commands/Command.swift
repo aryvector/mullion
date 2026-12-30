@@ -172,6 +172,13 @@ import Foundation
         return now.isEmpty ? named(by: written) : now
     }
 
+    /// True where `new` only says or does something else: it has the place and the keys of this one.
+    func stands(as new: Command) -> Bool {
+        guard case .block = work, case .block = new.work else { return false }
+        return id == new.id && keys == new.keys && group == new.group && panel == new.panel
+            && isListed == new.isListed
+    }
+
     /// "Its default shortcuts: none, one or two": the first two of these, each once.
     private static func two(_ keys: [Key]) -> [Key] {
         var two: [Key] = []
@@ -260,7 +267,7 @@ import Foundation
     /// }
     /// ```
     ///
-    /// Cost: every command of the app is made again when the list changes.
+    /// Cost: the commands of this list are made again when it changes, no others. The app's `commands` are asked for once.
     public static func each<T>(_ rows: ListValue<T>, _ make: @escaping @MainActor (T) -> Command) -> [Command] {
         let work = Work.each(make: { rows.rows.map(make) }, watch: { tell in rows.watch { _ in tell() } })
         return [Command("", work: work)]

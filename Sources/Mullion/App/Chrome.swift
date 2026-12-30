@@ -123,7 +123,7 @@ import AppKit
     }
 
     override func joined() {
-        bound = surface?.commands?.watch { [weak self] in self?.bind() }
+        bound = surface?.commands?.watch([command]) { [weak self] in self?.bind() }
         bind()
     }
 

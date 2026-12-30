@@ -380,6 +380,54 @@ import Testing
         #expect(titles(menu("Timeline", in: menus)) == ["Add a mark"])
     }
 
+    // A bar that followed many changes reads as one that is made now, and the lines that are the same are the same items.
+    @Test func aBarThatFollowedReadsAsANewOne() throws {
+        let (one, two) = (ListValue(["a"]), ListValue<String>([]))
+        let label = ListValue(["first"])
+        let book = CommandBook {
+            [Command("clip.split", name: "Split", key: .command("k")) {}]
+                + Command.each(one) { name in Command("clip.\(name)", name: name, key: name == "b" ? Key("b") : nil) {}
+                }
+                + [Command("speed.up", name: "Faster") {}]
+                + Command.each(two) { name in Command("mark.\(name)", name: name) {} }
+                + Command.each(label) { name in Command("speed.name", name: name) {} }
+        }
+        let arranged: @MainActor () -> [BarMenu] = {
+            [
+                BarMenu(
+                    "Clip", lines: [["clip.split"], ["mark.*"]], submenus: [BarMenu("Speed", groups: ["speed"])],
+                    groups: ["clip"])
+            ]
+        }
+        func read(_ menu: NSMenu) -> [String] {
+            menu.items.flatMap { item in
+                [
+                    "\(item.title)|\(item.keyEquivalent)|\(item.keyEquivalentModifierMask.rawValue)|\(item.isHidden)"
+                        + "|\(item.representedObject as? String ?? "")|\(item.isSeparatorItem)|\(item.submenu?.title ?? "")"
+                ]
+                    + (item.submenu.map(read) ?? []).map { "  " + $0 }
+            }
+        }
+        let menus = Menus(book: book, appName: "Tasks", arranged: arranged)
+        var told = 0
+        menus.filled = { told += 1 }
+        let split = try #require(menu("Clip", in: menus)?.items.first)
+        let steps: [@MainActor () -> Void] = [
+            { one.set(["b"]) }, { two.set(["x", "y"]) }, { label.set(["second"]) }, { one.set(["b", "c", "d"]) },
+            { two.set(["y"]) }, { one.set(["d", "b"]) }, { one.set([]) }, { label.set([]) }, { two.set([]) },
+            { label.set(["third"]) }, { one.set(["a"]) },
+            { book.add([Command("z.z", name: "z") {}]) },
+        ]
+        for (place, step) in steps.enumerated() {
+            step()
+            let new = Menus(book: book, appName: "Tasks", arranged: arranged)
+            #expect(read(menus.bar) == read(new.bar), "after step \(place)")
+            #expect(menu("Clip", in: menus)?.items.first === split, "after step \(place)")
+        }
+        // The window menu and the help menu stay the ones the system was told of.
+        #expect(told == 0)
+    }
+
     @Test func theBarFollowsTheCommands() throws {
         let arrangements = ListValue(["wide"])
         let book = CommandBook {

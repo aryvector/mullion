@@ -92,8 +92,8 @@ var commands: [Command] {
 ```
 
 `Command.each(_ rows: ListValue<T>, _ make: (T) -> Command) -> [Command]` gives one command for each row of a list. A row
-added while the app runs has its command, its key and its line in the menu bar at once. Every command of the app is made again
-when the list changes.
+added while the app runs has its command, its key and its line in the menu bar at once. Only the commands of that list are
+made again when it changes: the app's `commands` are asked for once, so what they read has to be in a list or in a value.
 
 ## Keys
 

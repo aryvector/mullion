@@ -311,14 +311,16 @@ public struct Button: BuiltIn {
     }
 
     override func joined() {
-        guard button.command != nil, let book = surface?.commands else { return }
-        bound = book.watch { [weak self] in self?.bind() }
+        guard let id = button.command, let book = surface?.commands else { return }
+        bound = book.watch([id]) { [weak self] in self?.bind() }
         bind()
+        resized()
     }
 
     /// Takes the name, the key and the "can run" of its command, as they are now.
     private func bind() {
         guard let id = button.command, let surface, let book = surface.commands else { return }
+        let was = (button.name, button.icon, button.key)
         if let found = book.find(id) {
             button = button.made(from: found, key: book.keys(of: id).first) { [weak surface] in
                 surface?.commands?.run(id, on: surface)
@@ -328,7 +330,8 @@ public struct Button: BuiltIn {
         } else {
             obey(Reading(false))
         }
-        resized()
+        // A command of a list that follows a selection often does another thing under the same name.
+        if was != (button.name, button.icon, button.key) { resized() }
         changed()
     }
 

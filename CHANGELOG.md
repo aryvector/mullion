@@ -7,6 +7,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
 - Changed: a line of a `Menu` reads what `Command.menuName` gives as the menu opens, as the line of the menu bar does.
+- Changed: a change in a list of `Command.each` makes only the commands of that list again, tells only their controls and
+  touches only their lines of the menu bar. The app's `commands` are not asked for again.
 - Fixed: a text that wraps, in a row beside a part that wraps too and has a smallest width, as a form with fields, kept the
   lines of a wider place and ran out of its own.
 - Fixed: the tooltip of a control that a key's command passed on its way to a text stayed over that text.

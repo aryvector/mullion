@@ -1,12 +1,14 @@
 import AppKit
 
 /// The menu bar, built from the commands (spec sections 4 and 7). It is the system's own bar: the one place
-/// where Mullion does not draw. It is filled again when the commands change.
+/// where Mullion does not draw. When the commands change, only the lines that are others are made again: the commands of a
+/// list may follow what is selected, and a whole bar of them costs several frames.
 @MainActor final class Menus: NSObject, NSMenuItemValidation {
-    let bar = NSMenu()
+    var bar: NSMenu { held.menu }
+    private let held = Held(NSMenu())
     private(set) var windowMenu: NSMenu?
     private(set) var helpMenu: NSMenu?
-    /// Told after the bar was filled, so that the program can tell the system which menus are which.
+    /// Told when the window menu or the help menu is another, so that the program can tell the system which they are.
     var filled: (() -> Void)?
 
     private let book: CommandBook
@@ -35,47 +37,143 @@ import AppKit
         self.arranged = arranged
         self.surface = surface
         super.init()
-        following = book.watch { [weak self] in self?.fill() }
+        following = book.watchChanges { [weak self] in self?.follow($0) }
         fill()
     }
 
+    /// One line of a menu as it should be, to be held against the one that is there.
+    private struct Line: Equatable {
+        var title = ""
+        var command: String?
+        var action: Selector?
+        /// True where the bar runs the command itself, and not the system's chain.
+        var isOurs = false
+        var key = ""
+        var modifiers: NSEvent.ModifierFlags = [.command]
+        /// True for the second key of a command, which has a line that is not shown.
+        var isSecond = false
+        /// The lines of a menu that opens from this one.
+        var lines: [Line]?
+
+        static let rule = Line(title: "-")
+        var isRule: Bool { self == .rule }
+
+        /// True where the item of this line serves for the other, whatever is in its menu.
+        func hasItem(of other: Line) -> Bool {
+            guard lines != nil, other.lines != nil else { return self == other }
+            return title == other.title
+        }
+    }
+
+    /// A menu with the lines it was given. The system adds lines of its own to some menus, which are not among them.
+    private final class Held {
+        let menu: NSMenu
+        var lines: [(line: Line, item: NSMenuItem, inside: Held?)] = []
+        init(_ menu: NSMenu) { self.menu = menu }
+    }
+
+    private func follow(_ change: CommandBook.Change) {
+        guard change.isInPlace, let ids = change.ids else { return fill() }
+        rename(ids, in: held)
+    }
+
+    /// Gives the lines of these commands their names of now.
+    private func rename(_ ids: Set<String>, in held: Held) {
+        for place in held.lines.indices {
+            let (line, item, inside) = held.lines[place]
+            if let inside { rename(ids, in: inside) }
+            guard let id = line.command, ids.contains(id), let command = book.find(id) else { continue }
+            let title = command.named(by: written)
+            held.lines[place].line.title = title
+            item.title = title
+        }
+    }
+
+    /// Makes the menu read like these lines. What stands the same at its beginning and its end stays.
+    private func fit(_ held: Held, to new: [Line]) {
+        let old = held.lines
+        let most = min(old.count, new.count)
+        let head = (0..<most).first { !old[$0].line.hasItem(of: new[$0]) } ?? most
+        let tail =
+            (0..<most - head).first { !old[old.count - 1 - $0].line.hasItem(of: new[new.count - 1 - $0]) }
+            ?? most - head
+        for gone in old[head..<old.count - tail] { held.menu.removeItem(gone.item) }
+        let first = head == 0 ? 0 : held.menu.index(of: old[head - 1].item) + 1
+        let come = new[head..<new.count - tail].enumerated().map { offset, line in
+            let (item, inside) = made(line, inBar: held === self.held)
+            held.menu.insertItem(item, at: first + offset)
+            return (line: line, item: item, inside: inside)
+        }
+        held.lines = old[..<head] + come + old[(old.count - tail)...]
+        for (place, line) in new.enumerated() where held.lines[place].line != line {
+            if let inside = held.lines[place].inside { fit(inside, to: line.lines ?? []) }
+            held.lines[place].line = line
+        }
+    }
+
+    private func made(_ line: Line, inBar: Bool) -> (NSMenuItem, Held?) {
+        guard !line.isRule else { return (.separator(), nil) }
+        let item = NSMenuItem()
+        if let lines = line.lines {
+            let inside = Held(NSMenu(title: line.title))
+            fit(inside, to: lines)
+            item.submenu = inside.menu
+            // The bar shows the title of the menu, and a line its own.
+            if !inBar { item.title = line.title }
+            return (item, inside)
+        }
+        (item.title, item.representedObject, item.action) = (line.title, line.command, line.action)
+        if line.isOurs { item.target = self }
+        (item.keyEquivalent, item.keyEquivalentModifierMask) = (line.key, line.modifiers)
+        // A shortcut is the key on the keyboard: the system would turn ← and [ round in a right-to-left app.
+        if line.command != nil || line.isSecond { item.allowsAutomaticKeyEquivalentMirroring = false }
+        if line.isSecond { (item.isHidden, item.allowsKeyEquivalentWhenHidden) = (true, true) }
+        return (item, nil)
+    }
+
     private func fill() {
-        bar.removeAllItems()
-        let group = Command.Group.self
-        add("") { menu in
-            menu.addItem(
-                withTitle: Words.about(appName), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
-                keyEquivalent: "")
-            // "The app menu (about, settings, hide, quit)": its commands but quit, which is the last line.
-            let own = book.commands(in: group.app).filter { $0.id != Standard.quit }
-            if !own.isEmpty { menu.addItem(.separator()) }
-            for command in own { add(command, to: menu) }
-            menu.addItem(.separator())
-            menu.addItem(withTitle: Words.hide(appName), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-            let others = menu.addItem(
-                withTitle: Words.hideOthers, action: #selector(NSApplication.hideOtherApplications(_:)),
-                keyEquivalent: "h")
-            others.keyEquivalentModifierMask = [.command, .option]
-            menu.addItem(
-                withTitle: Words.showAll, action: #selector(NSApplication.unhideAllApplications(_:)),
-                keyEquivalent: "")
-            if let quit = book.find(Standard.quit) {
-                menu.addItem(.separator())
-                // The line names the app as the menu does, also where the command was made under another name.
-                add(quit, to: menu, titled: Words.quit(appName))
-            }
-        }
         let menus = Arranged(book, arranged())
-        for menu in menus.between { add(title(of: menu.title)) { fill($0, with: menu) } }
         // The system adds the open windows to the menu it is told is the window menu, and its search to help.
-        windowMenu = add(Words.windowMenu) { menu in
-            fill(menu, with: menus.window)
-            startBlock(in: menu)
-            menu.addItem(
-                withTitle: Words.allToFront, action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
-        }
-        helpMenu = add(Words.helpMenu) { fill($0, with: menus.help) }
+        var window = lines(of: menus.window)
+        startBlock(in: &window)
+        window.append(
+            Line(title: Words.allToFront, action: #selector(NSApplication.arrangeInFront(_:))))
+        fit(
+            held,
+            to: [Line(lines: appMenu())]
+                + menus.between.map { Line(title: title(of: $0.title), lines: lines(of: $0)) }
+                + [
+                    Line(title: Words.windowMenu, lines: window),
+                    Line(title: Words.helpMenu, lines: lines(of: menus.help)),
+                ])
+        let (windowNow, helpNow) = (held.lines[held.lines.count - 2].inside?.menu, held.lines.last?.inside?.menu)
+        guard windowNow !== windowMenu || helpNow !== helpMenu else { return }
+        (windowMenu, helpMenu) = (windowNow, helpNow)
         filled?()
+    }
+
+    private func appMenu() -> [Line] {
+        let group = Command.Group.self
+        var lines = [
+            Line(title: Words.about(appName), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        ]
+        // "The app menu (about, settings, hide, quit)": its commands but quit, which is the last line.
+        let own = book.commands(in: group.app).filter { $0.id != Standard.quit }
+        if !own.isEmpty { lines.append(.rule) }
+        for command in own { add(command, to: &lines) }
+        lines += [
+            .rule, Line(title: Words.hide(appName), action: #selector(NSApplication.hide(_:)), key: "h"),
+            Line(
+                title: Words.hideOthers, action: #selector(NSApplication.hideOtherApplications(_:)), key: "h",
+                modifiers: [.command, .option]),
+            Line(title: Words.showAll, action: #selector(NSApplication.unhideAllApplications(_:))),
+        ]
+        if let quit = book.find(Standard.quit) {
+            lines.append(.rule)
+            // The line names the app as the menu does, also where the command was made under another name.
+            add(quit, to: &lines, titled: Words.quit(appName))
+        }
+        return lines
     }
 
     /// The menus of the bar after the app menu, with the commands each has now: every one that is listed, once.
@@ -131,74 +229,54 @@ import AppKit
         }
     }
 
-    private func fill(_ menu: NSMenu, with arranged: Arranged.Menu) {
+    private func lines(of arranged: Arranged.Menu) -> [Line] {
+        var lines: [Line] = []
         for block in arranged.blocks {
-            startBlock(in: menu)
-            for command in block { add(command, to: menu) }
+            startBlock(in: &lines)
+            for command in block { add(command, to: &lines) }
         }
-        if !arranged.rest.isEmpty { startBlock(in: menu) }
-        list(arranged.rest, in: menu)
-        if !arranged.submenus.isEmpty { startBlock(in: menu) }
-        for submenu in arranged.submenus { add(title(of: submenu.title), to: menu) { fill($0, with: submenu) } }
+        if !arranged.rest.isEmpty { startBlock(in: &lines) }
+        list(arranged.rest, in: &lines)
+        if !arranged.submenus.isEmpty { startBlock(in: &lines) }
+        return lines + arranged.submenus.map { Line(title: title(of: $0.title), lines: self.lines(of: $0)) }
     }
 
     /// A line between what is in the menu and what comes, where there is something.
-    private func startBlock(in menu: NSMenu) {
-        if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
+    private func startBlock(in lines: inout [Line]) {
+        if lines.last?.isRule == false { lines.append(.rule) }
     }
 
     private func title(of group: String) -> String { Command.Group.title(of: group, written: written) }
 
     /// The library's commands of a group come first, in their usual order, then a line, then the app's.
-    private func list(_ commands: [Command], in menu: NSMenu) {
+    private func list(_ commands: [Command], in lines: inout [Line]) {
         let (ours, theirs) = (commands.filter(\.isLibrarys), commands.filter { !$0.isLibrarys })
         for command in ours {
-            if Standard.afterALine.contains(command.id) { startBlock(in: menu) }
-            add(command, to: menu)
+            if Standard.afterALine.contains(command.id) { startBlock(in: &lines) }
+            add(command, to: &lines)
         }
-        if !ours.isEmpty, !theirs.isEmpty { menu.addItem(.separator()) }
-        for command in theirs { add(command, to: menu) }
+        if !ours.isEmpty, !theirs.isEmpty { lines.append(.rule) }
+        for command in theirs { add(command, to: &lines) }
     }
 
-    private func add(_ command: Command, to menu: NSMenu, titled title: String? = nil) {
-        let item = NSMenuItem()
-        item.title = title ?? command.named(by: written)
-        item.representedObject = command.id
+    private func add(_ command: Command, to lines: inout [Line], titled title: String? = nil) {
+        var line = Line(title: title ?? command.named(by: written), command: command.id)
         if case .system(let selector) = command.work {
-            item.action = selector
+            line.action = selector
         } else {
-            item.action = #selector(run(_:))
-            item.target = self
+            (line.action, line.isOurs) = (#selector(run(_:)), true)
         }
         // The keys of the shortcut set in use, which need not be the command's own.
         let keys = book.keys(of: command.id)
         // A panel's key is asked of the panel with the focus, which the menu bar would take before it.
-        if let key = keys.first, command.panel == nil {
-            (item.keyEquivalent, item.keyEquivalentModifierMask) = key.inMenu
-        }
-        // A shortcut is the key on the keyboard: the system would turn ← and [ round in a right-to-left app.
-        item.allowsAutomaticKeyEquivalentMirroring = false
-        menu.addItem(item)
+        if let key = keys.first, command.panel == nil { (line.key, line.modifiers) = key.inMenu }
+        lines.append(line)
         // A second key is a second item that is not shown: the system finds a key in the bar only there.
         if case .system(let selector) = command.work, keys.count > 1 {
-            let second = NSMenuItem(title: item.title, action: selector, keyEquivalent: "")
-            (second.keyEquivalent, second.keyEquivalentModifierMask) = keys[1].inMenu
-            second.allowsAutomaticKeyEquivalentMirroring = false
-            second.isHidden = true
-            second.allowsKeyEquivalentWhenHidden = true
-            menu.addItem(second)
+            var second = Line(title: line.title, action: selector, isSecond: true)
+            (second.key, second.modifiers) = keys[1].inMenu
+            lines.append(second)
         }
-    }
-
-    /// A menu of the bar, or a submenu of `parent`. The bar shows the title of the menu, and a line its own.
-    @discardableResult private func add(_ title: String, to parent: NSMenu? = nil, _ fill: (NSMenu) -> Void) -> NSMenu {
-        let item = NSMenuItem()
-        let menu = NSMenu(title: title)
-        fill(menu)
-        item.submenu = menu
-        if parent != nil { item.title = title }
-        (parent ?? bar).addItem(item)
-        return menu
     }
 
     @objc func run(_ sender: NSMenuItem) {

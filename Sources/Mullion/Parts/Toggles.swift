@@ -104,8 +104,8 @@ public struct ToggleButton: BuiltIn {
     }
 
     override func joined() {
-        guard button.command != nil, let book = surface?.commands else { return }
-        bound = book.watch { [weak self] in self?.bind() }
+        guard let id = button.command, let book = surface?.commands else { return }
+        bound = book.watch([id]) { [weak self] in self?.bind() }
         bind()
     }
 

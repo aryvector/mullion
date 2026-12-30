@@ -486,6 +486,54 @@ import os
         withExtendedLifetime(watch) {}
     }
 
+    // A list may follow what is selected: one changed row asks the app for nothing else, and tells no control of another
+    // command.
+    @Test func oneChangedRowOfAListChangesNothingElse() throws {
+        var (asked, made, ran) = (0, 0, "")
+        let last = ListValue(["one"])
+        let commands: @MainActor () -> [Command] = {
+            asked += 1
+            return [Command("clip.add", name: "add", key: Key("a")) {}]
+                + Command.each(last) { name in
+                    made += 1
+                    return Command("clip.last", name: "remove \(name)", key: Key("l")) { ran = name }
+                }
+        }
+        let surface = show(commands) {
+            Button(command: "clip.add")
+            Button(command: "clip.last")
+        }
+        let book = try #require(surface.commands)
+        var told: [String] = []
+        let watches = ["clip.add", "clip.last"].map { id in book.watch([id]) { told.append(id) } }
+        let before = (asked, made)
+        last.set(["two"])
+        #expect((asked, made) == (before.0, before.1 + 1) && told == ["clip.last"])
+        #expect(book.find("clip.last")?.name == "remove two" && surface.keyPressed(Key("l")) && ran == "two")
+        surface.layoutSubtreeIfNeeded()
+        #expect(nodes(ButtonNode.self, in: surface).last?.items.first?.name == "remove two")
+        withExtendedLifetime(watches) {}
+    }
+
+    @Test func aRowThatTakesAKeyAwayTellsTheCommandThatHadIt() throws {
+        let rows = ListValue<String>([])
+        let set = ShortcutSet("Mine", keys: ["clip.a": [Key("x")]])
+        let book = CommandBook(shortcuts: Shortcuts(builtIn: [set], active: "Mine", system: SystemKeys { [] })) {
+            Command.each(rows) { Command("clip.\($0)", name: $0) {} }
+                + [Command("clip.old", name: "old", key: Key("x")) {}]
+        }
+        var told = 0
+        let watch = book.watch(["clip.old"]) { told += 1 }
+        #expect(book.keys(of: "clip.old") == [Key("x")])
+        rows.set(["a"])
+        #expect(book.keys(of: "clip.old").isEmpty && book.command(for: Key("x"))?.id == "clip.a" && told == 1)
+        rows.set(["b"])
+        #expect(book.command(for: Key("x"))?.id == "clip.old" && told == 2)
+        rows.set(["c"])
+        #expect(told == 2)
+        withExtendedLifetime(watch) {}
+    }
+
     // "Standard commands come with the library. An app can rename, rebind or remove any of them."
     @Test func theLibrarysCommandsAreThereAndAnAppCanRenameRebindOrRemoveThem() throws {
         let plain = CommandBook { [] }

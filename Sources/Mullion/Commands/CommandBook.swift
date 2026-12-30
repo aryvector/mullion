@@ -9,8 +9,14 @@ import AppKit
     private var brought: [(list: String?, command: Command)] = []
     /// The rows the app adds to command search, asked for when it opens.
     let searchRows: @MainActor () -> [SearchRow]
+    /// What the app gave, asked for once: its commands, and an entry for each list of them.
+    private var entries: [Command] = []
+    /// The commands of the rows of each of those lists now, by the place of its entry.
+    private var made: [Int: [Command]] = [:]
     private(set) var all: [Command] = []
     private var places: [String: Int] = [:]
+    /// True while an id was given twice, of which the first stands.
+    private var hasTwins = false
     /// The command of each key, in each place: nil for the window's, a panel's id for that panel's.
     private var byKey: [String?: [Key: String]] = [:]
     /// The keys that the set in use or the app gives to commands of workspaces while no workspace was shown yet, which
@@ -20,11 +26,11 @@ import AppKit
     let shortcuts: Shortcuts
     private(set) var resolved = Shortcuts.Resolved()
     private var following: [Watch] = []
-    private var watchers = Watchers<Void>()
+    private var watchers = Watchers<Change>()
     private var ranWatchers = Watchers<String>()
 
     /// - Parameters:
-    ///   - source: The app's `commands`, asked again when a list they are made from changes.
+    ///   - source: The app's `commands`. When a list changes, only the commands of its rows are made again.
     init(
         rows: @escaping @MainActor () -> [SearchRow] = { [] },
         shortcuts: Shortcuts = Shortcuts(), _ source: @escaping @MainActor () -> [Command]
@@ -34,21 +40,62 @@ import AppKit
         searchRows = rows
         shortcuts.changed = { [weak self] in
             self?.giveKeys()
-            self?.watchers.tell(())
+            self?.watchers.tell(Change())
         }
         load()
     }
 
+    /// What of the commands changed.
+    struct Change {
+        /// Those that say or do something else, that came or went, or that have other keys. Nil where any may.
+        var ids: Set<String>?
+        /// True where each stands where it stood, with the keys it had: only what it says and does is new.
+        var isInPlace = false
+    }
+
     private func load() {
-        following = []
+        (following, made, entries) = ([], [:], source())
+        for (place, entry) in entries.enumerated() {
+            guard case .each(let make, let watch) = entry.work else { continue }
+            made[place] = make()
+            following.append(watch { [weak self] in self?.remake(place, make()) })
+        }
+        gather()
+        giveKeys()
+    }
+
+    /// The rows of the list at this place changed: these are its commands now. A list may follow what is selected, so
+    /// this is part of the frame of a press.
+    private func remake(_ place: Int, _ new: [Command]) {
+        let old = made[place] ?? []
+        made[place] = new
+        var ids = Set((old + new).map(\.id))
+        if !hasTwins, old.count == new.count, zip(old, new).allSatisfy({ $0.stands(as: $1) }) {
+            for command in new { if let at = places[command.id] { all[at] = command } }
+            return watchers.tell(Change(ids: ids, isInPlace: true))
+        }
+        func hasKeys(_ command: Command) -> Bool {
+            !command.keys.isEmpty || !keys(of: command.id).isEmpty || shortcuts.current?.keys[command.id] != nil
+        }
+        gather()
+        // A command that takes a key, or gives one back, may change the keys of any other.
+        if (old + new).contains(where: hasKeys) {
+            let before = resolved.keys
+            giveKeys()
+            ids.formUnion(resolved.keys.lazy.filter { before[$0.key] != $0.value }.map(\.key))
+            ids.formUnion(before.keys.lazy.filter { self.resolved.keys[$0] == nil })
+        }
+        watchers.tell(Change(ids: ids))
+    }
+
+    /// Puts the app's commands, those of its lists, the windows' and the library's into one list.
+    private func gather() {
         var listed: [Command] = []
         var removed: Set<String> = []
         var changes: [String: (name: String?, keys: [Key]?)] = [:]
-        for command in source() {
+        for (place, command) in entries.enumerated() {
             switch command.work {
-            case .each(let make, let watch):
-                listed += make()
-                following.append(watch { [weak self] in self?.reload() })
+            case .each: listed += made[place] ?? []
             case .removed: removed.insert(command.id)
             case .changed(let name, let keys): changes[command.id] = (name, keys)
             case .block, .system, .window: listed.append(command)
@@ -65,19 +112,18 @@ import AppKit
         for id in removed.subtracting(own).sorted() where !Desk.brings(id) {
             Mistake.found(Words.nothingRemoved(id))
         }
-        all = []
-        places = [:]
+        (all, places, hasTwins) = ([], [:], false)
         for command in listed where !removed.contains(command.id) {
             // An id written twice is a mistake in the app's list: the first stands.
             guard places[command.id] == nil else {
                 Mistake.found(Words.commandTwice(command.id))
+                hasTwins = true
                 continue
             }
             places[command.id] = all.count
             all.append(command)
         }
         (changedKeys, self.removed) = (changes.mapValues { $0.keys ?? [] }, removed)
-        giveKeys()
     }
 
     /// The keys the app gave commands that are not there yet, and the commands it took out, for the next `giveKeys`.
@@ -144,13 +190,21 @@ import AppKit
 
     private func reload() {
         load()
-        watchers.tell(())
+        watchers.tell(Change())
     }
 
-    /// Tells when the commands or their keys changed. It ends when the watch is let go.
-    func watch(_ tell: @escaping @MainActor () -> Void) -> Watch {
-        let key = watchers.add { tell() }
+    /// Tells what of the commands or their keys changed. It ends when the watch is let go.
+    func watchChanges(_ tell: @escaping @MainActor (Change) -> Void) -> Watch {
+        let key = watchers.add(tell)
         return Watch { [weak self] in self?.watchers.remove(key) }
+    }
+
+    /// Tells when any of the commands or their keys changed.
+    func watch(_ tell: @escaping @MainActor () -> Void) -> Watch { watchChanges { _ in tell() } }
+
+    /// Tells when one of these may have changed, for a control that is made from them.
+    func watch(_ ids: [String], _ tell: @escaping @MainActor () -> Void) -> Watch {
+        watchChanges { change in if change.ids.map({ !$0.isDisjoint(with: ids) }) ?? true { tell() } }
     }
 
     /// Tells the id of each command of the app that ran, from wherever it was run: a tool strip follows the

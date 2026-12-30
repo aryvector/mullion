@@ -293,7 +293,7 @@ public struct KeyChip: BuiltIn {
 
     override func joined() {
         guard let book = surface?.commands else { return }
-        bound = book.watch { [weak self] in self?.bind() }
+        bound = book.watch([id]) { [weak self] in self?.bind() }
         bind()
     }
 

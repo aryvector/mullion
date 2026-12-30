@@ -105,7 +105,7 @@ public struct ToolStrip: BuiltIn {
 
     override func joined() {
         guard let book = surface?.commands else { return }
-        bound = book.watch { [weak self] in self?.bind() }
+        bound = book.watch(strip.tools) { [weak self] in self?.bind() }
         // The tool is the one whose command ran last, wherever it was run from.
         ran = book.watchRuns { [weak self] id in
             guard let self, strip.tools.contains(id) else { return }

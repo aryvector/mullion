@@ -123,6 +123,46 @@ extension Budgets {
         }
     }
 
+    // Lists that follow a selection, as "the last clip" does, change with a press: each change is part of that frame.
+    @Test(.enabled(if: Budget.on)) @MainActor func oneChangedRowOfAListAmongTwoThousandCommands() throws {
+        let (named, there) = (ListValue(["clip 0"]), ListValue(["clip 0"]))
+        let commands = manyCommands()
+        let book = CommandBook(shortcuts: Shortcuts(system: SystemKeys { [] })) {
+            commands + Command.each(named) { name in Command("group1.last", name: "remove \(name)") {} }
+                + Command.each(there) { name in Command("group2.\(name)", name: "go to \(name)") {} }
+        }
+        let menus = Menus(book: book, appName: "Many")
+        let surface = try surface(book) {
+            for number in 0..<300 { Button(command: "group\(number % 20).command\(number)") }
+            Button(command: "group1.last")
+        }
+        try Budget.hold(
+            [
+                press.named("another name for one command of a list, among 2,000"),
+                press.named("another command in a list, among 2,000"),
+            ],
+            conditions: conditions + "; the menu bar is built and not shown; the surface holds 301 buttons of commands"
+        ) {
+            let runs = 1...Budget.fewestRuns
+            let renamed = runs.map { run in
+                spent {
+                    named.set(["clip \(run)"])
+                    surface.drawNow()
+                }
+            }
+            let other = runs.map { run in
+                spent {
+                    there.set(["clip \(run)"])
+                    surface.drawNow()
+                }
+            }
+            let titles = menus.bar.items.compactMap(\.submenu).flatMap(\.items).map(\.title)
+            #expect(titles.contains("remove clip 10") && titles.contains("go to clip 10"))
+            #expect(!titles.contains("go to clip 9"))
+            return [renamed, other]
+        }
+    }
+
     @Test(.enabled(if: Budget.on)) @MainActor func theAppsOwnMenuBarOverTwoThousandCommands() throws {
         let book = bookOfMany([ShortcutSet("Other", keys: ["group1.command1": [Key("j", [.command, .control])]])])
         let groups = book.groups
