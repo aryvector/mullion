@@ -756,6 +756,68 @@ import Testing
         #expect(!program.takesKept(Key.tab.holding(.control), inWindow: number + 1000))
     }
 
+    // `docs/starting.md`: "⌘W and "close window" are for the window you pressed last, so they close a tool window that did not
+    // take the keyboard too." The line comes to the window that has the keyboard, the main one, which passes it on.
+    @Test func closeWindowIsForTheToolWindowThatWasPressedLast() throws {
+        let program = Program(look: look, settings: Settings(folder: nil), undo: .builtIn, driven: true)
+        program.quitsWithLastWindow = false
+        let shown = Value(true, undo: false)
+        program.follow([
+            Window("main", width: 300, height: 200) { box(100, 40) },
+            Window("inspector", kind: .tool, shown: shown) { box(100, 40) },
+        ])
+        let (main, tool) = (try #require(program.hosts.first?.window), try #require(program.hosts.last?.window))
+        #expect(program.toolInHand == nil)
+        /// What the system tells a window that gets the keyboard, which it never does in a test.
+        func gets(_ window: NSWindow) {
+            NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        }
+        // Whatever says that the user works in the main window again, and what does not.
+        let ways: [(String, () -> Void, Bool)] = [
+            ("a press in it", { program.pressed(inWindow: main.windowNumber) }, false),
+            ("a key typed into it", { program.typed(.space, inWindow: main.windowNumber) }, false),
+            ("a command's key", { program.typed(.command("w"), inWindow: main.windowNumber) }, true),
+            ("a press in another app's window", { program.pressed(inWindow: main.windowNumber + 1000) }, true),
+            ("the keyboard given to it again", { main.makeKey() }, true),
+            // The app was left for another and comes back: the system gives the keyboard to the window that had it.
+            ("the app at the front again", { gets(main) }, true),
+            ("the tool window hidden", { tool.orderOut(nil) }, false),
+        ]
+        for (way, happens, staysInHand) in ways {
+            program.pressed(inWindow: tool.windowNumber)
+            #expect(program.toolInHand === tool, "before \(way)")
+            happens()
+            #expect((program.toolInHand === tool) == staysInHand, "\(way)")
+        }
+        // The keyboard went to a window that had it not.
+        tool.orderFrontRegardless()
+        program.pressed(inWindow: tool.windowNumber)
+        gets(tool)
+        gets(main)
+        #expect(program.toolInHand == nil)
+        program.pressed(inWindow: tool.windowNumber)
+        main.performClose(NSMenuItem())
+        #expect(!shown.value && program.hosts.map(\.window) == [main])
+        main.performClose(NSMenuItem())
+        #expect(program.hosts.isEmpty)
+    }
+
+    @Test func theCloseButtonClosesItsOwnWindowWhateverWasPressed() throws {
+        let program = Program(look: look, settings: Settings(folder: nil), undo: .builtIn, driven: true)
+        program.quitsWithLastWindow = false
+        let shown = Value(true, undo: false)
+        program.follow([
+            Window("main", width: 300, height: 200) { box(100, 40) },
+            Window("inspector", kind: .tool, shown: shown) { box(100, 40) },
+        ])
+        let (main, tool) = (try #require(program.hosts.first?.window), try #require(program.hosts.last?.window))
+        program.pressed(inWindow: tool.windowNumber)
+        // As a screen reader presses it, with no press of the pointer before.
+        main.performClose(nil)
+        #expect(shown.value && program.hosts.map(\.window) == [tool])
+        tool.close()
+    }
+
     // SPEC 4: "Several windows share the app's theme and commands." A further window is open while its value
     // says so, and closing it says so to the value.
     @Test func aFurtherWindowIsOpenWhileItsValueSaysSo() throws {

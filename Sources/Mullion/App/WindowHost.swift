@@ -12,6 +12,10 @@ import AppKit
     private var titled: Watch?
     /// Told when the window has closed.
     var closed: ((WindowHost) -> Void)?
+    /// Told when the window was given the keyboard.
+    var gotKeyboard: ((NSWindow) -> Void)?
+    /// The tool window that the user works in now while another window has the keyboard (`Program.toolInHand`).
+    var toolInHand: (() -> NSWindow?)?
     /// The title bar, which ends with three buttons of Mullion's in a drawn frame, and whether minimise can be
     /// used: no window is minimised in full screen.
     private var bar: Chrome.Bar?
@@ -466,6 +470,8 @@ import AppKit
 
     /// What is typed in the window and not yet taken is taken, so that what the app saves as it closes has it.
     func takeTyped() { if surface.overlay?.isModal != true { surface.focused?.takeTyped() } }
+
+    func windowDidBecomeKey(_ notification: Notification) { gotKeyboard?(window) }
 
     func windowWillClose(_ notification: Notification) {
         // Also where the app closes it, which asks nobody.

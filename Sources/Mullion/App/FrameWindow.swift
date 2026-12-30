@@ -24,6 +24,8 @@ extension NSWindow {
         super.makeKey()
         #if DEBUG
             Driver.gaveKeyboard(to: self)
+            // The system tells a window of a driven app nothing of this.
+            (delegate as? WindowHost)?.gotKeyboard?(self)
         #endif
     }
     private var unzoomed: CGRect?
@@ -37,7 +39,9 @@ extension NSWindow {
     override func performMiniaturize(_ sender: Any?) {
         if !minimisedAsDrawn(sender) { super.performMiniaturize(sender) }
     }
-    override func performClose(_ sender: Any?) { if !closedAsDrawn() { super.performClose(sender) } }
+    override func performClose(_ sender: Any?) {
+        if !closedToolInHand(sender), !closedAsDrawn() { super.performClose(sender) }
+    }
     // The window comes back from full screen to the frame it was given.
     override func toggleFullScreen(_ sender: Any?) {
         if !collectionBehavior.contains(.fullScreenNone) { (delegate as? WindowHost)?.giveBack() }
@@ -56,6 +60,8 @@ extension NSWindow {
         super.makeKey()
         #if DEBUG
             Driver.gaveKeyboard(to: self)
+            // The system tells a window of a driven app nothing of this.
+            (delegate as? WindowHost)?.gotKeyboard?(self)
         #endif
     }
     private var unzoomed: CGRect?
@@ -69,7 +75,9 @@ extension NSWindow {
     override func performMiniaturize(_ sender: Any?) {
         if !minimisedAsDrawn(sender) { super.performMiniaturize(sender) }
     }
-    override func performClose(_ sender: Any?) { if !closedAsDrawn() { super.performClose(sender) } }
+    override func performClose(_ sender: Any?) {
+        if !closedToolInHand(sender), !closedAsDrawn() { super.performClose(sender) }
+    }
     override func validateMenuItem(_ item: NSMenuItem) -> Bool { drawnAllows(item) ?? super.validateMenuItem(item) }
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
         drawnAllows(item) ?? super.validateUserInterfaceItem(item)
@@ -124,6 +132,16 @@ extension NSWindow {
         // One as large as the room that was moved has no smaller size to go back to.
         if frame.size != room.size { unzoomed = frame }
         setFrame(next, display: true, animate: styleMask.contains(.resizable) && !SystemLook.reducesMotion)
+    }
+
+    /// The line "close window" and its key come to the window that has the keyboard, which a tool window does not take for a
+    /// press on a part that needs no keys: they close that tool window. A window's own button closes that window.
+    fileprivate func closedToolInHand(_ sender: Any?) -> Bool {
+        guard sender is NSMenuItem, let tool = (delegate as? WindowHost)?.toolInHand?(), tool !== self else {
+            return false
+        }
+        tool.performClose(nil)
+        return true
     }
 
     /// Closes a window of a drawn frame as the system's button does: its delegate is asked first (`onClose`).

@@ -34,6 +34,10 @@ import AppKit
     /// The watches for the keys that the system hands to no window, and for the presses outside a menu's window.
     private var keptKeys: Any?
     private var presses: Any?
+    /// The tool window that was pressed last, until the user works in another window, and the window that got the keyboard
+    /// last.
+    private weak var toolPressed: NSWindow?
+    private weak var keyed: NSWindow?
     /// How wide and how tall the settings window opens, in targets: room for the picker and a dozen commands.
     private static let settingsTargets = 30.0
 
@@ -133,6 +137,8 @@ import AppKit
             window.shown?.value = false
             self?.quitIfLast()
         }
+        host.gotKeyboard = { [weak self] in self?.gotKeyboard($0) }
+        host.toolInHand = { [weak self] in self?.toolInHand }
         hosts.append(host)
         clearScreen()
         host.show(driven: driven)
@@ -231,7 +237,10 @@ import AppKit
         keptKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let key = Key(event) else { return event }
             let number = event.windowNumber
-            let taken = MainActor.assumeIsolated { self?.takesKept(key, inWindow: number) ?? false }
+            let taken = MainActor.assumeIsolated {
+                self?.typed(key, inWindow: number)
+                return self?.takesKept(key, inWindow: number) ?? false
+            }
             return taken ? nil : event
         }
     }
@@ -243,9 +252,31 @@ import AppKit
             let number = event.windowNumber
             MainActor.assumeIsolated {
                 for host in self?.hosts ?? [] where host.window.windowNumber != number { host.surface.closeMenu() }
+                self?.pressed(inWindow: number)
             }
             return event
         }
+    }
+
+    /// The tool window the user works in though another window has the keyboard: the one pressed last, on a part that needs no
+    /// keys. "Close window" is for it, and not for the window behind it.
+    var toolInHand: NSWindow? { toolPressed?.isVisible == true ? toolPressed : nil }
+
+    func pressed(inWindow number: Int) {
+        guard let window = hosts.first(where: { $0.window.windowNumber == number })?.window else { return }
+        toolPressed = window is NSPanel ? window : nil
+    }
+
+    /// A key with command held is a command's and says nothing of the window, as ⌘W itself. Any other is typed into its window.
+    func typed(_ key: Key, inWindow number: Int) {
+        if !key.held.contains(.command), toolPressed?.windowNumber != number { toolPressed = nil }
+    }
+
+    /// The keyboard went to another window, as by ⌘` or with one that opens: that one is in hand. The app coming back to the
+    /// front gives it to the window that had it.
+    private func gotKeyboard(_ window: NSWindow) {
+        if let keyed, keyed !== window { toolPressed = nil }
+        keyed = window
     }
 
     /// True when the key was control with tab and the window it was pressed in had a command for it.

@@ -481,6 +481,26 @@ import Testing
         #expect(try withoutPlace(line("AXMenuItem", "kinds", in: app).value ?? "") == "hidden")
     }
 
+    // The same after a press that gives the panel's window no keyboard, as on its title: it closes and not the main window
+    // behind it, which goes on.
+    @Test func afterAPressOnATitleCloseWindowClosesThePanelsWindow() throws {
+        let app = try panels()
+        try click(try box("AXGroup", "parts", in: app), right: true, in: app)
+        try click(try box("AXMenuItem", "Float", in: app), in: app)
+        func pressTitle() throws {
+            try app.ok("window parts")
+            let title = try app.tree().last { $0.role == "AXGroup" && $0.name == "parts" }?.box
+            try click(try #require(title), in: app)
+        }
+        try pressTitle()
+        // The key goes to the window that has the keyboard, the main one.
+        try app.ok("key ⌘w")
+        #expect(try app.send("window parts") == ["error no window has that title"])
+        try app.ok("window mullion demo")
+        try click(try box("AXMenuButton", "Layout", in: app), in: app)
+        #expect(try withoutPlace(line("AXMenuItem", "parts", in: app).value ?? "") == "hidden")
+    }
+
     // CONTROLS, "Panel": "a menu with move, float, hide and help." SPEC 8: "float a panel … or 'float' in its menu |
     // 'dock' in its menu, or reset". Whatever undoes an action sits exactly where the action was started: "Dock" is
     // the line of the menu that "Float" was.

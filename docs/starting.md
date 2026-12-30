@@ -263,7 +263,8 @@ builders (`@Parts`), and `bar` and `status` may be left out.
 | `status` | The parts of the status line, side by side. Without any, there is no status line. |
 
 A tool window takes the keyboard only while a part in it needs keys: a field, a list, tree or table, a text that can be
-selected, or an open menu.
+selected, or an open menu. ⌘W and "close window" are for the window you pressed last, so they close a tool window that did not
+take the keyboard too. A key typed into another window, or a press there, makes that one the window they close.
 
 ### Its size
 
