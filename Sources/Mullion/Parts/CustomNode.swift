@@ -69,8 +69,9 @@ enum Gesture: Equatable {
     override weak var surface: Surface? {
         didSet {
             guard surface !== oldValue else { return }
-            // No move of the pointer comes to a part that is gone.
+            // No move of the pointer and no change of the focus comes to a part that is gone.
             if let oldValue { pointerLeft(oldValue.look.theme) }
+            if oldValue?.focused === self { part.keyboardLeft() }
             guard !movers.isEmpty else { return }
             oldValue?.moving.remove(self)
             holder.removeFromSuperlayer()
@@ -305,6 +306,8 @@ enum Gesture: Equatable {
         defer { ringKept = nil }
         return part.take(input, in: frame.size, theme)
     }
+
+    override func focusChanged() { if let surface, surface.focused !== self { part.keyboardLeft() } }
 
     override func key(_ key: Key) -> Bool {
         guard take(.key(key)) else { return false }

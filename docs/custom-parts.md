@@ -29,7 +29,7 @@ A custom part is a type that follows `CustomPart`, which is itself a `Part`. It 
 | What do you do with this input? | `func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool` | `false`: takes nothing |
 | What is under this point? | `func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?` | nil: the last item of `reader` whose box holds the point |
 
-Five more members are optional:
+Six more members are optional:
 
 | Member | What it is | Default |
 |---|---|---|
@@ -38,6 +38,7 @@ Five more members are optional:
 | `func takesKeys(in size: CGSize, _ theme: Theme) -> Bool` | True for a part the keyboard works: tab stops at it, and keys reach it as `Input.key`. | true when `reader` lists items |
 | `func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?` | The box of the item the keyboard is on, for the focus ring; nil for the whole part. Asked while the part draws, after each change. Answer it in a part with thousands of items: `reader` is then not asked for it. It is the box of the item with `focused: true`. | looks through `reader` |
 | `func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)` | The pointer is at this point of the part, with no button down. Told again when the part moved under a pointer that rests, as in a scrolled area. Nil, once, when it left or the part went from under it. For what shows only under the pointer. | nothing |
+| `func keyboardLeft()` | The keyboard went from the part to another one, or to none, as when the part goes. For the end of what lasts only while its keys work. | nothing |
 
 The protocol gives `body`; do not write it.
 
@@ -243,7 +244,7 @@ func draw(_ painter: Painter, in size: CGSize) {
 | `rule(across box: CGRect, _ color: Token<Color> = .line, width: Token<Double> = .lineThin)` | A line along the top edge of the box, on whole pixels. |
 | `line(from: CGPoint, to: CGPoint, _ color: Token<Color> = .ink, width: Token<Double> = .lineThin)` | A straight line, square at its ends. |
 | `path(_ path: CGPath, fill: Token<Color>? = nil, line: Token<Color>? = nil, width: Token<Double> = .lineThin)` | A path: filled in one colour, drawn along in another, or both. |
-| `picture(_ image: CGImage, in box: CGRect, fit: Picture.Fit = .fit)` | A picture, centred in the box: `.fit`, `.fill` or `.trueSize` (below). |
+| `picture(_ image: CGImage, in box: CGRect, fit: Picture.Fit = .fit)` | A picture, centred in the box: `.fit`, `.fill`, `.stretch` or `.trueSize` (below). |
 | `text(_ text: String, at corner: CGPoint, size: Token<Double> = .textBody, _ color: Token<Color> = .ink, face: Text.Face = .mono, bold: Bool = false)` | One line of text, drawn as given. `corner` is the top left corner of its line box, which is `lineHeight(size)` tall. |
 | `lineHeight(_ size: Token<Double> = .textBody) -> Double` | How tall a line of text of that size is. |
 | `width(of text: String, size: Token<Double> = .textBody, face: Text.Face = .mono, bold: Bool = false) -> Double` | How wide the text will be drawn, to place what follows it. |
@@ -256,8 +257,8 @@ func draw(_ painter: Painter, in size: CGSize) {
 such as `theme[.sizeRow]` in `size(in:_:)`, grows with the user's text size; a typed number stays.
 A part as wide as its words asks the theme: `theme.width(of: name)` takes the size, the face and `bold` as the painter's does.
 
-**Pictures.** A picture keeps its shape, its edges lie on whole pixels, and nothing is drawn outside the box. With `.trueSize`,
-one pixel of the image is one point. The painter does not say where the picture landed. For `.fit`, scale the image by
+**Pictures.** A picture keeps its shape, except with `.stretch`. Its edges lie on whole pixels, and nothing is drawn outside the
+box. With `.trueSize`, one pixel of the image is one point. The painter does not say where the picture landed. For `.fit`, scale the image by
 the smaller of box width over image width and box height over image height, and centre it.
 
 The painter holds no state of its own. The same calls give the same pixels in a window, in a picture for a test and in a block.

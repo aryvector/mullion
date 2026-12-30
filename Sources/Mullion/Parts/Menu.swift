@@ -46,6 +46,8 @@ struct MenuRow {
     var pointed: Int? {
         didSet { if pointed != oldValue { surface?.hintMayHaveChanged() } }
     }
+    /// Told the row at each move to another one, and nil once the menu is gone.
+    var lit: ((Int?) -> Void)?
     private var shown: [String] = []
     /// The rows from the top of the whole menu, of which a window that is too low shows a part.
     private var boxes: [CGRect] = []
@@ -71,6 +73,10 @@ struct MenuRow {
         super.init()
     }
 
+    override weak var surface: Surface? {
+        didSet { if surface == nil, oldValue != nil { lit?(nil) } }
+    }
+
     override var paints: Bool { true }
     override var mirrorsInside: Bool { true }
     override var clips: Bool { true }
@@ -91,6 +97,7 @@ struct MenuRow {
         reveal()
         changed()
         surface?.hintMayHaveChanged()
+        lit?(index)
     }
 
     /// What the status line says of the row under the pointer or, while the keys are used, of the lit one. Not `told(at:)`:

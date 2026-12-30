@@ -221,6 +221,33 @@ import Testing
         #expect(picker.note.value.isEmpty)
     }
 
+    // The app's themes are others than before: a new one is in the list, one that changed is worn anew and its sample is
+    // drawn anew, and one that is gone gives way to the theme the app starts with.
+    @Test func theAppsTokensAreTakenAgainWhileItRuns() throws {
+        func file(_ muted: String) -> Data {
+            Data(
+                "{ \"format\": 1, \"name\": \"mine\", \"parent\": \"dark\", \"scheme\": \"dark\", \"color.accent\": \"\(muted)\" }"
+                    .utf8)
+        }
+        let look = try look()
+        look.first = .pinned("light")
+        let (surface, picker) = try show(look)
+        var kept = 0
+        look.chosen = { kept += 1 }
+        look.take(try TokenSet.bundled().adding(theme: file("#ff8800")))
+        #expect(picker.lines.rows.map(\.name) == [nil, "dark", "light", "mine"] && look.theme.name == "dark")
+        look.choose(.pinned("mine"))
+        let (accent, sample) = (look.theme[.accent], picker.lines.rows.last?.colors)
+        look.take(try TokenSet.bundled().adding(theme: file("#00ff88")))
+        #expect(look.theme.name == "mine" && look.theme[.accent] != accent)
+        #expect(picker.lines.rows.last?.colors != sample && kept == 1, "the choice is the same")
+        #expect(try selected(surface, picker) == ["mine"])
+        look.take(try TokenSet.bundled())
+        #expect(look.theme.name == "light" && look.choice == .pinned("light") && kept == 2)
+        #expect(picker.lines.rows.map(\.name) == [nil, "dark", "light"])
+        #expect(try selected(surface, picker) == ["light"])
+    }
+
     @Test func aThemeThatIsChosenOrAddedElsewhereShowsHere() throws {
         let look = try look()
         let (surface, picker) = try show(look)

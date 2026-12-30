@@ -310,7 +310,7 @@ import QuartzCore
         put(.stroke(path, .plain(theme[tone?.ink ?? color]), width: theme[.lineIcon]))
     }
 
-    /// A picture in a box: whole inside it, covering it, or one point for each of its `own` pixels (CONTROLS,
+    /// A picture in a box: whole inside it, covering it, pulled to it, or one point for each of its `own` pixels (CONTROLS,
     /// "Picture"). Nothing is drawn outside the box.
     func picture(_ image: CGImage, size own: CGSize, in box: CGRect, fit: Picture.Fit) {
         guard own.width > 0, own.height > 0, !box.isEmpty else { return }
@@ -319,6 +319,7 @@ import QuartzCore
         switch fit {
         case .fit: scale = min(box.width / own.width, box.height / own.height)
         case .fill: scale = max(box.width / own.width, box.height / own.height)
+        case .stretch: return put(.image(image, box, clip: box))
         case .trueSize: break
         }
         let size = CGSize(width: own.width * scale, height: own.height * scale)
@@ -328,7 +329,7 @@ import QuartzCore
         put(.image(image, placed, clip: box))
     }
 
-    /// A picture in a box: whole inside it, covering it, or at its true size. Nothing is drawn outside the box.
+    /// A picture in a box: whole inside it, covering it, pulled to it, or at its true size. Nothing is drawn outside the box.
     ///
     /// ```swift
     /// painter.picture(thumbnail, in: CGRect(x: 0, y: 0, width: 64, height: 36), fit: .fill)

@@ -28,6 +28,8 @@ struct ThemeLine: Equatable {
     let name: String?
     /// How many pairs of its colours are under their contrast floor.
     let fails: Int
+    /// The colours of its sample: a theme that changed is another row.
+    var colors: [Color] = []
 }
 
 @MainActor final class ThemePickerNode: Node, ThemeWatcher {
@@ -80,7 +82,7 @@ struct ThemeLine: Equatable {
                 part: List(
                     lines, selected: place, named: Words.theme, typeToJump: { $0.name ?? Words.followSystem },
                     row: { line in
-                        Self.sample(of: line.name, look)
+                        Self.sample(line.colors)
                         if let name = line.name {
                             Text(name, verbatim: true)
                         } else {
@@ -139,8 +141,7 @@ struct ThemeLine: Equatable {
 
     /// Four of a theme's colours side by side. The row of "follow the system" keeps the room, so the names
     /// stand in one line.
-    private static func sample(of name: String?, _ look: Look) -> Drawn {
-        let colors = name.flatMap { look.tokens.theme($0) }.map { theme in sampled.map { theme[$0] } } ?? []
+    private static func sample(_ colors: [Color]) -> Drawn {
         let draw: @MainActor (Painter, CGSize) -> Void = { painter, size in
             guard !colors.isEmpty else { return }
             let wide = size.width / Double(colors.count)
@@ -164,7 +165,11 @@ struct ThemeLine: Equatable {
         func place(of name: String) -> Int? { names.firstIndex(of: look.tokens.twinned(name) ?? name) }
         let rows =
             [ThemeLine(name: nil, fails: 0)]
-            + names.map { ThemeLine(name: $0, fails: look.tokens.contrastFailures(in: $0).count) }
+            + names.map { name in
+                ThemeLine(
+                    name: name, fails: look.tokens.contrastFailures(in: name).count,
+                    colors: look.tokens.theme(name).map { theme in Self.sampled.map { theme[$0] } } ?? [])
+            }
         if rows != lines.rows { lines.set(rows) }
         switch look.choice {
         case .followSystem(let light, let dark):

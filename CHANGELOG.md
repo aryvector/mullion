@@ -4,6 +4,12 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- New: `App.tokensVersion` says that the app's tokens are others now: a theme made or changed while the app runs is there at
+  once, in the theme picker and on the window that wears it.
+- New: `Select(tried:)` holds the option that is lit in the open menu, so that an app can show what it would do. It is nil once
+  the menu is gone, whatever closed it.
+- New: `CustomPart.keyboardLeft()` tells a custom part that the keyboard went to another part, or to none.
+- New: `Picture.Fit.stretch` pulls a picture to its box. A `switch` over `Picture.Fit` needs the new case.
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
 - Changed: a line of a `Menu` reads what `Command.menuName` gives as the menu opens, as the line of the menu bar does.

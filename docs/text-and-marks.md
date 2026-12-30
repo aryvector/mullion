@@ -131,6 +131,7 @@ size from the start, and nothing jumps.
 |---|---|
 | `.fit` | Shows the whole picture inside the box. |
 | `.fill` | Covers the box and cuts what is over. |
+| `.stretch` | Pulls the picture to the box, whatever its shape. For a table of values, such as a scope. |
 | `.trueSize` | Shows the picture at its own size. |
 
 A screen reader says "image" and the `name`. It skips a picture without a name as decoration.

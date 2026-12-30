@@ -56,6 +56,34 @@ import Testing
         #expect(select.resting == "title case")
     }
 
+    // An app shows what an option would do while it is lit: nothing before the first move, and nothing once the menu is
+    // closed, however it closed. What was chosen is set before the trying ends.
+    @Test func theLitOptionIsTriedUntilTheMenuCloses() throws {
+        let (selected, tried) = (Value(1), Value<Int?>(nil, undo: false))
+        let (surface, nodes) = show { Select("Case", options: Self.cases, selected: selected, tried: tried) }
+        surface.keyPressed(.tab)
+        surface.keyPressed(.space)
+        #expect(tried.value == nil)
+        surface.keyPressed(.down)
+        #expect(tried.value == 2)
+        surface.keyPressed(.escape)
+        #expect(tried.value == nil && selected.value == 1)
+        surface.keyPressed(.space)
+        let menu = try menu(of: surface)
+        let row = menu.row(3)
+        surface.pointerMoved(to: CGPoint(x: menu.frame.minX + row.midX, y: menu.frame.minY + row.midY))
+        #expect(tried.value == 3)
+        surface.closeMenu()
+        #expect(tried.value == nil && selected.value == 1)
+        surface.keyPressed(.space)
+        surface.keyPressed(.down)
+        var chosen: [Int] = []
+        let watch = tried.watch { chosen.append(selected.value) }
+        surface.keyPressed(.return)
+        withExtendedLifetime(watch) { #expect(tried.value == nil && chosen == [2]) }
+        #expect((nodes.first as? SelectNode)?.resting == "uppercase")
+    }
+
     // "Keys: space, return or down opens it. In the menu: arrows move, … return selects, escape closes and
     // keeps the old option."
     @Test func theKeysOpenTheMenuMoveInItAndSelect() throws {

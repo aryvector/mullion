@@ -59,6 +59,19 @@ import Foundation
     /// The tokens and themes the app can wear. Mullion's own, unless the app lays its own files over them.
     var tokens: TokenSet { get throws }
 
+    /// A number the app counts up when its `tokens` are others than before, such as when a theme of the user's was made,
+    /// changed or taken away. Mullion asks for them again: the theme picker lists what there is now, and a worn theme that
+    /// changed is worn anew at once. Where the worn one is gone, the app wears the theme it starts with. Tokens that cannot be
+    /// read then are said on the error output, and the ones before stay.
+    ///
+    /// ```swift
+    /// let themes = Value(0, undo: false)
+    /// var tokensVersion: Reading<Int>? { themes }     // themes.value += 1 after a theme was saved
+    /// ```
+    ///
+    /// Cost: nothing until it changes; then the reading of the tokens and a change of theme.
+    var tokensVersion: Reading<Int>? { get }
+
     /// The theme the app starts with, until the user chooses another. It follows the system unless named.
     var theme: ThemeChoice { get }
 
@@ -149,6 +162,9 @@ import Foundation
 extension App {
     /// Mullion's own tokens and its four themes.
     public var tokens: TokenSet { get throws { try TokenSet.bundled() } }
+
+    /// The tokens stay as they were at the start.
+    public var tokensVersion: Reading<Int>? { nil }
 
     /// Follows the system, with `light` by day and `dark` by night.
     public var theme: ThemeChoice { .followSystem() }

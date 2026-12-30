@@ -24,6 +24,7 @@ import AppKit
     private var resetting: Watch?
     /// What tells the app which of its commands ran (`App.ran`).
     private var telling: Watch?
+    private var retaking: Watch?
     private weak var settingsHost: WindowHost?
     /// The app's first window, which a click on the Dock icon opens again when none is open.
     var first: Window?
@@ -436,6 +437,11 @@ import AppKit
         program.mistakes = mistakes
         program.telling = commands.watchRuns { app.ran($0) }
         program.tell(app.lookIsChanged)
+        program.retaking = app.tokensVersion?.watch { [weak program] in
+            do { program?.look.take(try app.tokens) } catch {
+                say((error as? TokenProblem)?.message ?? error.localizedDescription)
+            }
+        }
         return program
     }
 

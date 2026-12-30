@@ -155,6 +155,7 @@ An app gives `window`. Everything else has a default.
 | `var searchRows: [SearchRow]` | Rows of its own in command search, under the commands. | none |
 | `var shortcutSets: [ShortcutSet]` | Shortcut sets the app ships. | none |
 | `var tokens: TokenSet { get throws }` | The [tokens and themes](tokens-and-themes.md) it can wear. If this throws, the app writes the problem to the error output and ends. | `try TokenSet.bundled()` |
+| `var tokensVersion: Reading<Int>?` | A number the app counts up when its `tokens` are others than before. They are read again, and a worn theme that changed is worn anew. | the tokens of the start stay |
 | `var theme: ThemeChoice` | The theme it wears until the user chooses another. | `.followSystem()` |
 | `var textScale: Double` | The [text size](tokens-and-themes.md#text-size) the app calls 100%, from 0.5 to 3. | 1 |
 | `var lookIsChanged: Value<Bool>?` | A value Mullion keeps true while the user's choices in the theme picker make another look than the first. Set to false, it puts the first look back. | the app is not told |

@@ -50,6 +50,10 @@ import CoreGraphics
     /// shows only under the pointer. Told as well when the part moves under a pointer that rests, and when it goes.
     func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
 
+    /// The keyboard went from the part to another one, or to none, as when the part goes: the end of what lasts only while
+    /// its keys work.
+    func keyboardLeft()
+
     /// What a screen reader sees: its role, name and value, and the same for each item inside it.
     func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
 
@@ -95,6 +99,9 @@ extension CustomPart {
 
     /// Shows nothing of its own under the pointer.
     public func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme) {}
+
+    /// Shows nothing that would have to end with the keyboard.
+    public func keyboardLeft() {}
 
     /// Looks through the items of `reader` for the focused one.
     public func keyBox(in size: CGSize, _ theme: Theme) -> CGRect? { reader(in: size, theme).keyBox }

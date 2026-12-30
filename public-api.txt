@@ -28,6 +28,8 @@ App.theme: @MainActor var theme: ThemeChoice { get }
 App.theme: @MainActor var theme: ThemeChoice { get }
 App.tokens: @MainActor var tokens: TokenSet { get throws }
 App.tokens: @MainActor var tokens: TokenSet { get throws }
+App.tokensVersion: @MainActor var tokensVersion: Reading<Int>? { get }
+App.tokensVersion: @MainActor var tokensVersion: Reading<Int>? { get }
 App.tooltips: @MainActor var tooltips: Reading<Bool>? { get }
 App.tooltips: @MainActor var tooltips: Reading<Bool>? { get }
 App.undo: @MainActor var undo: Undo { get }
@@ -124,6 +126,8 @@ CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSi
 CustomPart.item(at:in:_:): @MainActor func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
 CustomPart.keyBox(in:_:): @MainActor func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?
 CustomPart.keyBox(in:_:): @MainActor func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?
+CustomPart.keyboardLeft(): @MainActor func keyboardLeft()
+CustomPart.keyboardLeft(): @MainActor func keyboardLeft()
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.movers: @MainActor var movers: [Mover] { get }
@@ -345,6 +349,7 @@ Parts.buildOptional(_:): static func buildOptional(_ parts: [any Part]?) -> [any
 Parts: @resultBuilder enum Parts
 Picture.Fit.fill: case fill
 Picture.Fit.fit: case fit
+Picture.Fit.stretch: case stretch
 Picture.Fit.trueSize: case trueSize
 Picture.Fit: enum Fit
 Picture.init(_:fit:name:): @MainActor init(_ pixels: CGImage, fit: Picture.Fit = .fit, name: String? = nil)
@@ -382,7 +387,7 @@ SearchField.init(_:text:results:short:when:): @MainActor init(_ label: String, t
 SearchField: @MainActor struct SearchField
 SearchRow.init(_:group:action:): @MainActor init(_ name: String, group: String, action: @escaping @MainActor @Sendable () -> Void)
 SearchRow: @MainActor struct SearchRow
-Select.init(_:options:selected:mixed:when:): @MainActor init(_ label: String, options: [String], selected: Value<Int>, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
+Select.init(_:options:selected:tried:mixed:when:): @MainActor init(_ label: String, options: [String], selected: Value<Int>, tried: Value<Int?>? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil)
 Select.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 Select.unlabelled(): @MainActor func unlabelled() -> any Part
 Select: @MainActor struct Select

@@ -27,6 +27,8 @@ public struct Picture: BuiltIn {
         case fit
         /// Large enough to cover the box; what reaches beyond is cut off.
         case fill
+        /// Pulled to the box, whatever its own shape: for a table of values, not for a photo.
+        case stretch
         /// One point for each pixel of the picture, whatever the box. The part is then as large as the picture.
         case trueSize
     }

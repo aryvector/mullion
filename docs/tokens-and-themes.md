@@ -41,6 +41,11 @@ values go in `base`:
 
 Add it in `App.tokens`, with `adding(theme:)` for bytes or `adding(themeAt:)` for a file.
 
+An app whose users make themes counts up its `tokensVersion` when one is made, changed or taken away. Mullion then reads
+`tokens` again: the theme picker lists the themes there are now, and a worn theme that changed is worn anew. If the worn
+theme is gone, the app wears the one it starts with. If `tokens` throws, the problem goes to the error output and the
+themes from before stay.
+
 ### Contrast floors
 
 When a theme loads, Mullion checks that every name is present, every colour is well formed, and these pairs have
@@ -241,8 +246,8 @@ Every token and every theme an app can wear.
 | `var notes: [TokenProblem]` | What was skipped while reading: names no version of Mullion knows. |
 | `func contrastFailures(in name: String) -> [ContrastFailure]` | The pairs of that theme under their floor; empty when it passes. |
 
-Each `adding` returns a new set and leaves the old one as it was. Files are read once, in `tokens` at the start, the
-only time a file is read on the main thread.
+Each `adding` returns a new set and leaves the old one as it was. Files are read in `tokens`, at the start and when
+`tokensVersion` changes, the only times a file is read on the main thread.
 
 ### TokenProblem
 

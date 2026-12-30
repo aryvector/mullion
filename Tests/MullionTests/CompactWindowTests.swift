@@ -230,6 +230,50 @@ import Testing
     }
 }
 
+/// `App.tokensVersion`: the app says that its themes are others now.
+@MainActor @Suite struct ChangedTokens {
+    final class Shelf {
+        var accent: String? = "#ff8800"
+        var isBroken = false
+    }
+
+    struct Tasks: App {
+        let shelf = Shelf()
+        let version = Value(0, undo: false)
+        var window: Window { Window("tasks") { Text("no tasks") } }
+        var theme: ThemeChoice { .pinned("dark") }
+        var tokensVersion: Reading<Int>? { version }
+        var tokens: TokenSet {
+            get throws {
+                if shelf.isBroken { return try TokenSet.bundled().adding(theme: Data("{".utf8)) }
+                guard let accent = shelf.accent else { return try TokenSet.bundled() }
+                let file =
+                    #"{ "format": 1, "name": "mine", "parent": "dark", "scheme": "dark", "color.accent": "\#(accent)" }"#
+                return try TokenSet.bundled().adding(theme: Data(file.utf8))
+            }
+        }
+    }
+
+    @Test func theTokensAreReadAgainWhenTheAppCountsUp() throws {
+        let app = Tasks()
+        let program = Program.start(app, driven: true, scratch: nil)
+        program.look.choose(.pinned("mine"))
+        let first = program.look.theme[.accent]
+        app.shelf.accent = "#00ff88"
+        #expect(program.look.theme[.accent] == first)
+        app.version.value += 1
+        let second = program.look.theme[.accent]
+        #expect(second != first && program.look.theme.name == "mine")
+        app.shelf.isBroken = true
+        app.version.value += 1
+        #expect(program.look.theme[.accent] == second, "tokens that cannot be read change nothing")
+        app.shelf.isBroken = false
+        app.shelf.accent = nil
+        app.version.value += 1
+        #expect(program.look.choice == .pinned("dark") && !program.look.tokens.themeNames.contains("mine"))
+    }
+}
+
 /// `App.lookIsChanged`: a page of the app's settings says whether the look is another than the first, and puts that back.
 @MainActor @Suite struct ChangedLooks {
     struct Tasks: App {

@@ -235,7 +235,8 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Picture</b></summary>
 
 - **Use it for** a photo, a thumbnail or a frame.
-- **Properties:** the source (a file or pixels the app gives); `fit`: fill the box, fit inside it, or true size;
+- **Properties:** the source (a file or pixels the app gives); `fit`: fill the box, fit inside it, stretch to
+  it, or true size;
   `name`, for the screen reader.
 - **States:** loading (a `color.track` box of the final size, so nothing jumps), shown, failed (the name and a mark).
 - **Spoken:** "image", and its name. A picture without a name is skipped as decoration.

@@ -298,8 +298,11 @@ Closed, it shows its label over it, the selected option and an arrow. A click, s
 the options, with the selected one ticked. The menu lies over the select where the window has room. In it the arrows move,
 typing jumps to a name, return selects, and escape closes and keeps the old option. Spoken: "case, pop-up button, lowercase".
 
-Full form: `Select(_ label: String, options: [String], selected: Value<Int>, mixed: Reading<Bool>? = nil, when: Reading<Bool>?
-= nil)`.
+`tried` holds the option the pointer or the arrow keys moved to while the menu is open, so that an app can show what an option
+would do before it is chosen. It is nil before the first move and once the menu is closed. Make it a `Value<Int?>(nil, undo: false)`.
+
+Full form: `Select(_ label: String, options: [String], selected: Value<Int>, tried: Value<Int?>? = nil, mixed: Reading<Bool>? =
+nil, when: Reading<Bool>? = nil)`.
 
 ### Menu
 

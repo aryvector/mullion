@@ -22,21 +22,25 @@ public struct Select: BuiltIn {
     var showsLabel = true
     let options: [String]
     let selected: Value<Int>
+    let tried: Value<Int?>?
     let mixed: Reading<Bool>?
     let enabled: Reading<Bool>?
 
     /// A select that reads and writes the place of the selected option in `options`, counted from 0.
     /// - Parameters:
     ///   - label: looked up in the app's strings table, shown over the select and spoken as its name.
+    ///   - tried: the option the pointer or the arrow keys moved to in the open menu, so that the app can show what it
+    ///     would do. Nil before the first move and once the menu is closed. Make it with `undo: false`.
     ///   - mixed: true while the things it sets differ. It then reads "mixed", and the first select sets all.
     ///   - enabled: while it reads false the select is off.
     public init(
-        _ label: String, options: [String], selected: Value<Int>, mixed: Reading<Bool>? = nil,
-        when enabled: Reading<Bool>? = nil
+        _ label: String, options: [String], selected: Value<Int>, tried: Value<Int?>? = nil,
+        mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil
     ) {
         self.label = label
         self.options = options
         self.selected = selected
+        self.tried = tried
         self.mixed = mixed
         self.enabled = enabled
     }
@@ -117,6 +121,7 @@ public struct Select: BuiltIn {
         } close: { [weak self] in
             self?.close()
         }
+        if let tried = select.tried { node.lit = { tried.value = $0 } }
         menu = node
         let (lifted, tall) = (current ?? 0, row)
         surface.open(node, for: self) { [weak self, weak node] size, _ in

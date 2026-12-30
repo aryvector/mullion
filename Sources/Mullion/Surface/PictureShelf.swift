@@ -82,7 +82,7 @@ import ImageIO
         var scale = 1.0
         switch fit {
         case .fit: scale = min(box.width / natural.width, box.height / natural.height)
-        case .fill: scale = max(box.width / natural.width, box.height / natural.height)
+        case .fill, .stretch: scale = max(box.width / natural.width, box.height / natural.height)
         case .trueSize: break
         }
         let wanted = (longer * min(scale, 1) / sideStep).rounded(.up) * sideStep

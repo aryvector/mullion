@@ -1706,6 +1706,45 @@ struct Worked: CustomPart {
         func reader(in size: CGSize, _ theme: Theme) -> ReaderItem { ReaderItem(name: "track") }
     }
 
+    /// A part that tries something out while the pointer or the keyboard is on it.
+    struct Trying: CustomPart {
+        let told: Value<[String]>
+
+        func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 100, height: 40) }
+        func draw(_ painter: Painter, in size: CGSize) {}
+        func takesKeys(in size: CGSize, _ theme: Theme) -> Bool { true }
+        func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme) {
+            if point == nil { told.value.append("pointer") }
+        }
+        func keyboardLeft() { told.value.append("keyboard") }
+        func reader(in size: CGSize, _ theme: Theme) -> ReaderItem {
+            ReaderItem(name: "blend", items: [ReaderItem(name: "add", box: CGRect(origin: .zero, size: size))])
+        }
+    }
+
+    // What a part tries out ends with the pointer and with the keyboard, also where the part itself goes, as when a key
+    // opens another tab.
+    @Test func aPartIsToldThatTheKeyboardLeftAndThatItWent() throws {
+        let (told, name) = (Value<[String]>([]), Value("text"))
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 200))
+        surface.show(
+            Column {
+                Trying(told: told)
+                TextField("Name", text: name)
+            })
+        surface.drawNow()
+        surface.keyPressed(.tab)
+        #expect(surface.focused is CustomNode && told.value.isEmpty)
+        surface.keyPressed(.tab)
+        #expect(told.value == ["keyboard"], "once, when it left")
+        surface.focus(find(CustomNode.self, in: surface.root))
+        surface.pointerMoved(to: CGPoint(x: 10, y: 10))
+        told.value = []
+        surface.show(Column { Text("another tab") })
+        surface.drawNow()
+        #expect(told.value.sorted() == ["keyboard", "pointer"], "once each, when the part went")
+    }
+
     // SPEC 11: "What it shows only under the pointer goes when the pointer does: the part is told each point the pointer
     // rests on or passes, and once that it left", also where the part itself went from under it.
     @Test func aPartIsToldWhereThePointerIsAndThatItLeft() throws {

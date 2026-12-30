@@ -142,7 +142,7 @@ import UniformTypeIdentifiers
         #expect(try shot(surface).pixel(20, 50) == [255, 0, 0, 255])
     }
 
-    // "`fit`: fill the box, fit inside it, or true size."
+    // "`fit`: fill the box, fit inside it, stretch to it, or true size."
     @Test func aPictureFillsItsBoxFitsInsideItOrHasItsTrueSize() throws {
         let image = try pixels(40, 20)
         // A box of 60 by 60 points, 120 pixels a side, for a picture twice as wide as high.
@@ -160,6 +160,14 @@ import UniformTypeIdentifiers
         #expect(fill.pixel(60, 5) != bytes(.bg))
         #expect(fill.pixel(40, 60) == [255, 0, 0, 255])
         #expect(fill.pixel(80, 60) == [0, 0, 255, 255])
+
+        let (pulled, _) = show(Mullion.Picture(image, fit: .stretch).width(.fixed(60)).height(.fixed(60)), 60, 60)
+        let stretched = try shot(pulled)
+        // Every corner of the box is the picture's own corner: nothing is empty, and nothing is cut off.
+        for row in [5, 115] {
+            #expect(stretched.pixel(10, row) == [255, 0, 0, 255] && stretched.pixel(50, row) == [255, 0, 0, 255])
+            #expect(stretched.pixel(70, row) == [0, 0, 255, 255] && stretched.pixel(110, row) == [0, 0, 255, 255])
+        }
 
         let (surface, found) = show(Mullion.Picture(image, fit: .trueSize), 200, 100)
         #expect(try #require(found).frame.size == CGSize(width: 40, height: 20))

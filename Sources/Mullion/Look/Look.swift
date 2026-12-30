@@ -270,6 +270,18 @@ public enum ThemeChoice: Equatable, Sendable {
         return tokens.themeNames.first { !before.contains($0) } ?? ""
     }
 
+    /// Takes the app's tokens as they are now. The choice stays; one that names a theme that is gone gives way to the one the
+    /// app starts with.
+    func take(_ new: TokenSet) {
+        tokens = new
+        if !missing(in: choice).isEmpty {
+            choice = missing(in: first).isEmpty ? first : new.themeNames.first.map(ThemeChoice.pinned) ?? choice
+            wearChosen()
+        } else if !wear() {
+            for entry in watchers { entry.watcher?.choiceChanged() }
+        }
+    }
+
     func systemChanged(isDark: Bool, wantsContrast: Bool) {
         systemIsDark = isDark
         systemWantsContrast = wantsContrast
@@ -312,6 +324,8 @@ extension Look: Restored {
     /// the settings.
     func put(back old: Any) {
         guard let old = old as? Worn else { return Mistake.found(Words.undoOfAnotherKind) }
+        // Its theme may be gone since.
+        guard missing(in: old.choice).isEmpty else { return }
         take(old)
     }
 }
