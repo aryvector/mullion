@@ -702,6 +702,35 @@ import Testing
         #expect(surface.tip == nil)
     }
 
+    // CONTROLS, "Tooltip": it shows "at once on keyboard focus". A key whose command passes a control on its way to a text
+    // leaves no tooltip of the control over the text, nor over the window where it lets the focus go.
+    @Test(arguments: [true, false]) func aTooltipOfTheKeyboardGoesWithTheFocus(toAText: Bool) throws {
+        var act: @MainActor () -> Void = {}
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 200))
+        surface.commands = CommandBook { Self.commands() + [Command("read", name: "read", key: Key("j")) { act() }] }
+        surface.adopt(
+            Column {
+                Button(command: "task.remove")
+                Text("the text to read", selectable: true)
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let (button, text) = (try find(ButtonNode.self, in: surface), try find(TextNode.self, in: surface))
+        act = {
+            surface.focus(button)
+            #expect(surface.tip?.told.name == "remove")
+            surface.focus(toAText ? text : nil)
+        }
+        surface.keyPressed(Key("j"))
+        #expect(surface.focused === (toAText ? text : nil))
+        #expect(surface.tip == nil)
+        // The one the pointer brought stays, whoever gets the focus.
+        surface.pointerMoved(to: middle(button))
+        surface.beats.fireAll()
+        surface.focus(text)
+        surface.focus(nil)
+        #expect(surface.tip?.told.name == "remove")
+    }
+
     // CONTROLS, "Tooltip": it shows "after the pointer rests". While a part is dragged no other part's tooltip comes,
     // whatever the drag moves to where the press was.
     @Test func noTooltipComesWhileAPartIsDragged() throws {

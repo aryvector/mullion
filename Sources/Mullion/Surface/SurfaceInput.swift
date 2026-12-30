@@ -596,6 +596,8 @@ extension Surface {
         focusMoved()
         if movesByKey { ownLineIsNews = false }
         hintMayHaveChanged()
+        // One that the keyboard brought goes with it: a command may pass this part on its way to another.
+        if tip != nil, tipPoint == nil, tipOwner !== node { endTip() }
         if movesByKey, let node, let told = node.told(at: nil) { showTip(told, for: node) }
     }
 
