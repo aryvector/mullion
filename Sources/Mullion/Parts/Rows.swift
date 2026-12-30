@@ -3,7 +3,8 @@ import Foundation
 
 /// The rows of a list, a tree or a table (CONTROLS, "Collections"). "Only the rows in view exist": a row has
 /// nodes while it shows, and a few above and below it, and none before or after. All rows have one height, so
-/// where a row stands is its place times that height and "the scroll position never has to be guessed".
+/// where a row stands is its place times that height and "the scroll position never has to be guessed". A list with columns
+/// has several rows side by side in each line: what is said of heights here is then said of lines.
 @MainActor final class RowsNode: Node {
     /// It draws the rows that show and no others.
     override var drawsByView: Bool { true }
@@ -74,6 +75,11 @@ import Foundation
     let source: Source
     let picked: Picked
     private let tall: Token<Double>
+    /// The least width of a thing where several stand side by side. Nil for rows as wide as the collection.
+    private let least: Token<Double>?
+    /// How many stand side by side: one, but for a list with columns that has the room for more.
+    private(set) var lanes = 1
+    var hasColumns: Bool { least != nil }
     var onOpen: (@MainActor (Int) -> Void)?
     /// What shows in place of the rows while there are none.
     private let blank: EmptyStateNode
@@ -90,7 +96,7 @@ import Foundation
         self?.move(to: $0)
     }
     /// The height it had when its rows were last placed, and that of a row then.
-    private var placed = (tall: 0.0, pitch: 0.0)
+    private var placed = (tall: 0.0, pitch: 0.0, lanes: 1)
     /// The height of a row in the theme of the last layout.
     private(set) var pitch = 0.0
     /// Where a range that shift extends starts, and the row the keyboard is on.
@@ -142,11 +148,15 @@ import Foundation
     /// The system is short of memory: the rows that wait to be reused are let go of.
     func giveBack() { spares = [] }
 
-    init(named name: String, _ source: Source, picked: Picked, tall: Token<Double>, empty: [Node]) {
+    init(
+        named name: String, _ source: Source, picked: Picked, tall: Token<Double>, columns least: Token<Double>? = nil,
+        empty: [Node]
+    ) {
         self.name = name
         self.source = source
         self.picked = picked
         self.tall = tall
+        self.least = least
         // "Empty: an empty state (see Messages)": loose parts of the app stand in its dashed outline too.
         if empty.count == 1, let state = empty[0] as? EmptyStateNode {
             blank = state
@@ -169,6 +179,8 @@ import Foundation
 
     override var clips: Bool { true }
     override var paints: Bool { true }
+    // As many stand side by side as the width has room for, so the width says how tall they all are.
+    override var wrapsItself: Bool { hasColumns }
     override var takesFocus: Bool { count > 0 }
     /// An empty one has no row to press: a press in its empty state is one beside every control. A drag goes on.
     override var takesPointer: Bool { count > 0 || drag != nil }
@@ -183,7 +195,7 @@ import Foundation
     /// CONTROLS: "Its focus ring goes round the rows", not round the room a collection that fills is given
     /// under its last row.
     override var ringBox: CGRect {
-        let tall = count > 0 ? Double(count) * pitch : frame.height
+        let tall = count > 0 ? length : frame.height
         let box = CGRect(x: 0, y: 0, width: frame.width, height: min(frame.height, tall))
         guard let surface else { return box }
         // From wall to wall there is no room outside: the ring stands just inside, where nothing cuts it.
@@ -211,12 +223,26 @@ import Foundation
         // height above nought: a row is never under one point, so the rows in view are never more than the
         // points of the room.
         pitch = max(pass.theme[tall], pass.theme[.sizeTarget], 1)
-        let count = count
         guard count > 0 else { return blank.measure(pass) }
         let side = pass.theme[.sizeTarget]
-        return Request(
-            least: CGSize(width: side, height: pitch), wanted: CGSize(width: side, height: Double(count) * pitch))
+        if hasColumns { pass.turnsOnRoom = true }
+        // Not kept: a window may only ask what it would be in another width.
+        let tall = length(lanes(in: pass.room, pass.theme))
+        return Request(least: CGSize(width: side, height: pitch), wanted: CGSize(width: side, height: tall))
     }
+
+    private func lanes(in width: Double, _ theme: Theme) -> Int {
+        guard let least, width.isFinite else { return 1 }
+        // Never more than there are points: a theme file may give any width above nought.
+        return max(Int(width / max(theme[least], theme[.sizeTarget], 1)), 1)
+    }
+
+    /// How tall all of them are together, so many side by side.
+    private func length(_ lanes: Int) -> Double { Double((count + lanes - 1) / lanes) * pitch }
+    private var length: Double { length(lanes) }
+
+    /// How far down in all of them the line of this one begins.
+    func top(of place: Int) -> Double { Double(place / lanes) * pitch }
 
     override func arrange(_ pass: LayoutPass) {
         if count > 0 { settle(pass, marks: pass.measures) } else { blank.place(in: frame, pass) }
@@ -228,21 +254,30 @@ import Foundation
         let count = count
         guard pitch > 0 else { return }
         let tall = frame.height
+        lanes = lanes(in: frame.width, pass.theme)
         // Lower than it was: the chosen row that was in sight stays there, and no more is scrolled than that takes.
         let chosen = picked.rows
-        if tall < placed.tall, tall > 0, pitch == placed.pitch,
-            let kept = lead.map(chosen.contains) == true ? lead : chosen.last
-        {
-            let top = Double(kept) * pitch
-            if top < offset + placed.tall, top + pitch > offset { offset = max(offset, min(top, top + pitch - tall)) }
+        let kept = lead.map(chosen.contains) == true ? lead : chosen.last
+        func wasInSight(_ place: Int) -> Bool {
+            let top = Double(place / placed.lanes) * pitch
+            return top < offset + placed.tall && top + pitch > offset
         }
-        placed = (tall, pitch)
-        offset = min(max(offset, 0), max(Double(count) * pitch - tall, 0))
+        if placed.pitch == pitch, placed.lanes != lanes {
+            // Others stand side by side than before: the chosen one, or else the first that showed, stays where it was.
+            let stays = kept.flatMap { wasInSight($0) ? $0 : nil } ?? Int(offset / pitch) * placed.lanes
+            offset += Double(stays / lanes - stays / placed.lanes) * pitch
+            if kept == stays { offset = min(max(offset, top(of: stays) + pitch - tall), top(of: stays)) }
+        } else if tall < placed.tall, tall > 0, pitch == placed.pitch, let kept, wasInSight(kept) {
+            let top = top(of: kept)
+            offset = max(offset, min(top, top + pitch - tall))
+        }
+        placed = (tall, pitch, lanes)
+        offset = min(max(offset, 0), max(length - tall, 0))
         // What shows of its own box: in a scrolled area the collection is as tall as all its rows.
         let seen = frame.intersection(pass.view)
         let (top, bottom) = seen.isEmpty ? (0, 0) : (seen.minY - frame.minY, seen.maxY - frame.minY)
-        let first = max(Int((offset + top) / pitch) - Self.spare, 0)
-        let last = min(Int(((offset + bottom) / pitch).rounded(.up)) + Self.spare, count)
+        let first = min(max(Int((offset + top) / pitch) - Self.spare, 0) * lanes, count)
+        let last = min((Int(((offset + bottom) / pitch).rounded(.up)) + Self.spare) * lanes, count)
         let wanted = first..<max(last, first)
         var differs = children.count != wanted.count + 1
         // No more wait than showed.
@@ -275,13 +310,13 @@ import Foundation
         for place in wanted {
             guard let row = rows[place] else { continue }
             row.state = selected.contains(place) ? (focused ? .selected : .marked) : .plain
-            pass.room = frame.width
+            let box = box(of: place, mirrored: pass.mirrored)
+            pass.room = box.width
             _ = row.measure(pass)
-            let top = frame.minY + Double(place) * pitch - offset
-            row.place(in: CGRect(x: frame.minX, y: top, width: frame.width, height: pitch), pass)
+            row.place(in: box, pass)
         }
         showCell(pass.theme)
-        bar.fit(in: frame, content: Double(count) * pitch, offset: offset, pass)
+        bar.fit(in: frame, content: length, offset: offset, pass)
     }
 
     override func pointerIsOverArea(_ over: Bool) -> Bool {
@@ -311,7 +346,7 @@ import Foundation
     }
 
     /// The nearest place it can be scrolled to.
-    private func held(_ new: Double) -> Double { min(max(new, 0), max(Double(count) * pitch - frame.height, 0)) }
+    private func held(_ new: Double) -> Double { min(max(new, 0), max(length - frame.height, 0)) }
 
     @discardableResult func move(to new: Double) -> Bool {
         let new = held(new)
@@ -461,8 +496,8 @@ import Foundation
         guard let place = lead.flatMap({ rows.contains($0) ? $0 : nil }) ?? rows.first ?? lead, pitch > 0 else {
             return super.keySpot
         }
-        let middle = (Double(place) + 0.5) * pitch - offset
-        return CGPoint(x: frame.width / 2, y: min(max(middle, 0), max(frame.height - 1, 0)))
+        let box = box(of: place)
+        return CGPoint(x: box.midX - frame.minX, y: min(max(box.midY - frame.minY, 0), max(frame.height - 1, 0)))
     }
 
     // A right click on a row that is not selected selects it, so that the menu that opens is about it. By the
@@ -525,17 +560,19 @@ import Foundation
         if edited != nil { return cellKey(key) }
         let selected = picked.rows
         let plain = Key(key.base)
-        let moves: [Key] = [.up, .down, .home, .end, .pageUp, .pageDown]
+        let aside: [Key] = hasColumns ? [.left, .right] : []
+        let moves: [Key] = [.up, .down, .home, .end, .pageUp, .pageDown] + aside
         if moves.contains(plain), key.held.isEmpty || key.held == .shift {
             let page = max(Int(frame.height / max(pitch, 1)) - 1, 1)
             let to: Int
             switch plain {
-            case .up: to = (lead ?? selected.first ?? count) - 1
-            case .down: to = (lead ?? selected.last ?? -1) + 1
             case .home: to = 0
             case .end: to = count - 1
-            case .pageUp: to = (lead ?? selected.first ?? count) - page
-            default: to = (lead ?? selected.last ?? -1) + page
+            case .up, .pageUp: to = line(plain == .up ? -1 : -page, from: lead ?? selected.first)
+            case .down, .pageDown: to = line(plain == .down ? 1 : page, from: lead ?? selected.last)
+            default:
+                let isBack = (plain == .left) != (surface?.mirrored == true)
+                to = isBack ? (lead ?? selected.first ?? count) - 1 : (lead ?? selected.last ?? -1) + 1
             }
             walk(to: min(max(to, 0), count - 1), extend: key.held == .shift)
             return true

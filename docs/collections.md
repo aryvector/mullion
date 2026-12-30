@@ -17,7 +17,7 @@ List(tasks, selected: selected, named: "Tasks") { task in
 ## List
 
 `List(_ rows: ListValue<T>, selected: Value<Int?>, named: String, rowHeight: Token<Double> = .sizeRow,
-typeToJump: ((T) -> String)? = nil, onOpen: ((Int) -> Void)? = nil, reorder: Bool = false,
+columns: Token<Double>? = nil, typeToJump: ((T) -> String)? = nil, onOpen: ((Int) -> Void)? = nil, reorder: Bool = false,
 onMove: ((IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false,
 row: (T) -> parts, empty: () -> parts = { [] })`, and the same with `selected: Value<IndexSet>`. `T` is `Equatable`.
 
@@ -33,6 +33,22 @@ List(kinds, selected: kind, named: "Kinds") { kind in
 ```
 
 A screen reader says "kinds, list, 4 items", then each row with its place and whether it is selected.
+
+**Things side by side.** With `columns`, the least width of one thing, a list shows as many side by side as its width has room
+for. Use it for small pictures of presets:
+
+```swift
+List(presets, selected: preset, named: "Presets", rowHeight: Token("app.size.preset.tall"),
+     columns: Token("app.size.preset.wide")) { preset in
+    Column {
+        Picture(preset.small)
+        Text(preset.name, verbatim: true)
+    }
+}
+```
+
+The two sizes are [names of your own](tokens-and-themes.md#add-names-of-your-own). The things of a line share its width
+equally. Left and right go from one to the next, up and down from line to line. All else is as in any list.
 
 ## Tree
 

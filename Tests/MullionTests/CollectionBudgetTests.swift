@@ -14,7 +14,9 @@ import Testing
     _ kind: String, _ rows: ListValue<Int>, sortedBy: Value<TableSort?>? = nil,
     reads: (@MainActor (Int) -> String)? = nil, moves: Bool = false
 ) throws -> (surface: Surface, rows: RowsNode) {
-    let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+    let own = Data(#"{ "format": 1, "base": { "app.size.wide": 96, "app.size.tall": 72 } }"#.utf8)
+    let tokens = try TokenSet.bundled().adding(appTokens: own)
+    let look = try #require(Look(tokens: tokens, systemIsDark: true, systemWantsContrast: false))
     let surface = Surface(look: look, size: ManyRows.size)
     let root = ManyRows.page(kind, rows, sortedBy: sortedBy, reads: reads, moves: moves).build()
     surface.adopt(root)
@@ -255,9 +257,10 @@ extension Budgets {
     }
 
     // "Scrolling a 100,000-row list: one frame: 2 ms, and no frame missed."
-    @Test(.enabled(if: Budget.on), arguments: ManyRows.kinds)
+    @Test(.enabled(if: Budget.on), arguments: ManyRows.kinds + ["list in columns"])
     @MainActor func scrollingAHundredThousandRows(kind: String) throws {
         let (surface, rows) = try shown(kind, ListValue(ManyRows.numbers()))
+        #expect(rows.lanes == (kind == "list in columns" ? 4 : 1))
         let step = CGSize(width: 0, height: -3 * rows.pitch)
         try Budget.hold(
             [

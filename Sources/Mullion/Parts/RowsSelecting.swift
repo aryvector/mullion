@@ -7,7 +7,7 @@ extension RowsNode {
     /// scrolled areas around it, where the collection is as tall as all its rows. Those scroll for the keyboard alone:
     /// while it is elsewhere, a row the app selects moves no panel under the user's hand.
     func reveal(_ place: Int) {
-        let top = Double(place) * pitch
+        let top = top(of: place)
         if top < offset {
             move(to: top)
         } else if top + pitch > offset + frame.height {
@@ -17,14 +17,45 @@ extension RowsNode {
     }
 
     /// Where a row is on the surface.
-    func box(of place: Int) -> CGRect {
-        CGRect(x: frame.minX, y: frame.minY + Double(place) * pitch - offset, width: frame.width, height: pitch)
+    func box(of place: Int) -> CGRect { box(of: place, mirrored: surface?.mirrored == true) }
+
+    func box(of place: Int, mirrored: Bool) -> CGRect {
+        let wide = frame.width / Double(lanes)
+        return CGRect(x: Double(place % lanes) * wide, y: top(of: place) - offset, width: wide, height: pitch)
+            .laid(in: frame, mirrored: mirrored)
     }
 
     func place(at point: CGPoint) -> Int? {
         guard pitch > 0, point.y >= 0 else { return nil }
-        let place = Int((point.y + offset) / pitch)
+        let place = Int((point.y + offset) / pitch) * lanes + lane(at: point.x)
         return place < count ? place : nil
+    }
+
+    /// Which of those side by side is at this distance from the collection's left edge.
+    private func lane(at x: Double) -> Int {
+        guard lanes > 1, frame.width > 0 else { return 0 }
+        let along = surface?.mirrored == true ? frame.width - x : x
+        return min(max(Int(along / frame.width * Double(lanes)), 0), lanes - 1)
+    }
+
+    /// The gap nearest to this point: over or under a row, and before or after a thing among columns.
+    func gap(at point: CGPoint) -> Int {
+        guard hasColumns else { return min(max(Int(((point.y + offset) / pitch).rounded()), 0), count) }
+        let line = max(Int((point.y + offset) / pitch), 0)
+        let along = surface?.mirrored == true ? frame.width - point.x : point.x
+        let aside = min(max(Int((along / max(frame.width, 1) * Double(lanes)).rounded()), 0), lanes)
+        return min(line * lanes + aside, count)
+    }
+
+    /// The place so many lines further down, or up, in the same column. Past the first line and the last it stays; under a
+    /// last line that is not full stands the last of all.
+    func line(_ lines: Int, from place: Int?) -> Int {
+        guard let place else { return lines < 0 ? count + lines : lines - 1 }
+        let to = place + lines * lanes
+        guard hasColumns else { return to }
+        let last = (count - 1) / lanes
+        if to < 0 { return place % lanes }
+        return to < count ? to : (place / lanes < last ? min(last * lanes + place % lanes, count - 1) : place)
     }
 
     // "Click selects. Command-click adds or removes one. Shift-click selects the range."

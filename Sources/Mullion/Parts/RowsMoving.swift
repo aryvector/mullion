@@ -67,7 +67,9 @@ extension RowsNode {
         let isUnderWay = drag.gap != nil || surface.carried != nil
         let distance = hypot(point.x - drag.start.x, point.y - drag.start.y)
         let isFar = isUnderWay || distance >= surface.look.theme[.space2]
-        let hasGone = isInside ? isUnderWay || abs(point.y - drag.start.y) >= surface.look.theme[.space2] : isFar
+        // Rows under each other go nowhere by a move aside; things side by side do.
+        let gone = hasColumns ? distance : abs(point.y - drag.start.y)
+        let hasGone = isInside ? isUnderWay || gone >= surface.look.theme[.space2] : isFar
         // The row under the press is dragged, with the selected ones only where it is one of them.
         if hasGone, let place = pressedOne {
             pressedOne = nil
@@ -82,9 +84,8 @@ extension RowsNode {
             surface.callOffCarry()
         }
         // A press that barely moves is a click, until the rows went somewhere.
-        if !isUnderWay, !isTaken, abs(point.y - drag.start.y) < surface.look.theme[.space2] { return }
-        let wanted = Int(((point.y + offset) / pitch).rounded())
-        drag.gap = isTaken ? nil : source.moves?.gap(picked.rows, min(max(wanted, 0), count), 0)
+        if !isUnderWay, !isTaken, gone < surface.look.theme[.space2] { return }
+        drag.gap = isTaken ? nil : source.moves?.gap(picked.rows, gap(at: point), 0)
         self.drag = drag
         showDrop()
         // Its own rows scroll under the drag where they have a place to go to, and so does what the drag is over. Rows that
@@ -131,11 +132,14 @@ extension RowsNode {
         return wasDragged
     }
 
-    /// A line at the gap the dragged rows would go to: over the row after it, or under the last row.
+    /// A line at the gap the dragged rows would go to: over the row after it, or under the last row. Among columns it stands
+    /// before the thing after it, or after the last.
     private func showDrop() {
         let (gap, count) = (drag?.gap, count)
+        let aside: (RowNode.Drop, RowNode.Drop) = surface?.mirrored == true ? (.right, .left) : (.left, .right)
+        let (before, after) = hasColumns ? aside : (.above, .below)
         for (place, row) in rows {
-            row.drop = place == gap ? .above : (gap == count && place == count - 1 ? .below : nil)
+            row.drop = place == gap ? before : (gap == count && place == count - 1 ? after : nil)
         }
     }
 }

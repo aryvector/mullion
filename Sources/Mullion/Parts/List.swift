@@ -27,6 +27,8 @@ public struct List<T: Equatable>: BuiltIn {
     /// - Parameters:
     ///   - name: what a screen reader calls the list.
     ///   - rowHeight: a size token for the height of every row; left out, it is `size.row`.
+    ///   - columns: a size token for the least width of one thing. Given, as many stand side by side as the width has room
+    ///     for, such as presets shown as small pictures, and left and right go from one to the next.
     ///   - typeToJump: how a row reads. Given, typing jumps to the first row that starts with what was typed,
     ///     and letter keys no longer reach the window's commands while the list has the focus.
     ///   - onOpen: called with the row's place on return and on a double click.
@@ -42,6 +44,7 @@ public struct List<T: Equatable>: BuiltIn {
     ///   - empty: what shows while the list holds nothing.
     public init(
         _ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow,
+        columns: Token<Double>? = nil,
         typeToJump: (@MainActor (T) -> String)? = nil, onOpen: (@MainActor (Int) -> Void)? = nil,
         reorder: Bool = false, onMove: (@MainActor (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false,
         @Parts row: @escaping @MainActor (T) -> [any Part],
@@ -50,14 +53,16 @@ public struct List<T: Equatable>: BuiltIn {
         let blank = empty()
         make = {
             Self.node(
-                rows, .one(selected), name, rowHeight, typeToJump, onOpen, (reorder, dragsOut, onMove), row, blank)
+                rows, .one(selected), name, (rowHeight, columns), typeToJump, onOpen, (reorder, dragsOut, onMove), row,
+                blank)
         }
     }
 
     /// A list of which any number of rows can be selected.
     public init(
         _ rows: ListValue<T>, selected: Value<IndexSet>, named name: String,
-        rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor (T) -> String)? = nil,
+        rowHeight: Token<Double> = .sizeRow, columns: Token<Double>? = nil,
+        typeToJump: (@MainActor (T) -> String)? = nil,
         onOpen: (@MainActor (Int) -> Void)? = nil, reorder: Bool = false,
         onMove: (@MainActor (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false,
         @Parts row: @escaping @MainActor (T) -> [any Part], @Parts empty: () -> [any Part] = { [] }
@@ -65,12 +70,13 @@ public struct List<T: Equatable>: BuiltIn {
         let blank = empty()
         make = {
             Self.node(
-                rows, .many(selected), name, rowHeight, typeToJump, onOpen, (reorder, dragsOut, onMove), row, blank)
+                rows, .many(selected), name, (rowHeight, columns), typeToJump, onOpen, (reorder, dragsOut, onMove), row,
+                blank)
         }
     }
 
     private static func node(
-        _ rows: ListValue<T>, _ picked: Picked, _ name: String, _ tall: Token<Double>,
+        _ rows: ListValue<T>, _ picked: Picked, _ name: String, _ size: (tall: Token<Double>, least: Token<Double>?),
         _ reads: (@MainActor (T) -> String)?, _ onOpen: (@MainActor (Int) -> Void)?,
         _ moving: (within: Bool, out: Bool, told: (@MainActor (IndexSet, Int) -> Void)?),
         _ row: @escaping @MainActor (T) -> [any Part], _ blank: [any Part]
@@ -88,7 +94,7 @@ public struct List<T: Equatable>: BuiltIn {
         source.drags = moving.out
         if moving.within || moving.told != nil { source.moves = rows.moves(onMove: moving.told) }
         let empty = (blank.isEmpty ? none : blank).build()
-        let node = RowsNode(named: name, source, picked: picked, tall: tall, empty: empty)
+        let node = RowsNode(named: name, source, picked: picked, tall: size.tall, columns: size.least, empty: empty)
         node.onOpen = onOpen
         node.watching.append(
             rows.watch { [weak node] in node?.rowsChanged($0) })

@@ -95,6 +95,8 @@ import Foundation
     /// The edge of the row at which rows that are dragged would be put in.
     enum Drop {
         case above, below
+        /// Where things stand side by side.
+        case left, right
     }
     var drop: Drop? {
         didSet { if drop != oldValue { changed() } }
@@ -141,8 +143,9 @@ import Foundation
         }
         if let drop {
             let thick = painter.theme[.lineFocus]
-            painter.fill(
-                CGRect(x: 0, y: drop == .above ? 0 : box.height - thick, width: box.width, height: thick), .accent)
+            let across = CGRect(x: 0, y: drop == .above ? 0 : box.height - thick, width: box.width, height: thick)
+            let along = CGRect(x: drop == .left ? 0 : box.width - thick, y: 0, width: thick, height: box.height)
+            painter.fill(drop == .above || drop == .below ? across : along, .accent)
         }
         guard let mark else { return }
         // A cell that is typed in stands on the ground of a field, whatever its row is filled with.

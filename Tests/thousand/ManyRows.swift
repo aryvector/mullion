@@ -30,8 +30,9 @@ import CoreGraphics
 
         /// A collection of a kind over the app's rows. Every row of the tree is of its first level, so that all of
         /// them show. With `reads`, typing jumps to a row by that text. With `moves`, the rows can be moved, but for
-        /// a sorted table's. "tree of one row" and "tree in its last row" are kinds beside the four: the rows that
-        /// move stand inside a row.
+        /// a sorted table's. Three kinds stand beside the four: "list in columns" shows four side by side, each the
+        /// size of a small picture, and in "tree of one row" and "tree in its last row" the rows that move stand
+        /// inside a row.
         @MainActor static func collection(
             _ kind: String, _ rows: ListValue<Int>, _ sortedBy: Value<TableSort?>?,
             _ reads: (@MainActor (Int) -> String)? = nil, moves: Bool = false
@@ -40,6 +41,11 @@ import CoreGraphics
             case "list":
                 return List(
                     rows, selected: Value<Int?>(nil), named: "Numbers", typeToJump: reads, reorder: moves,
+                    row: { Text("\($0)", verbatim: true) })
+            case "list in columns":
+                return List(
+                    rows, selected: Value<Int?>(nil), named: "Numbers", rowHeight: Token("app.size.tall"),
+                    columns: Token("app.size.wide"), typeToJump: reads, reorder: moves,
                     row: { Text("\($0)", verbatim: true) })
             case "tree":
                 return Tree(

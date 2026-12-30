@@ -615,11 +615,14 @@ True of all three:
 <details>
 <summary><b>List</b></summary>
 
-- **Use it for** a set of things in one column.
+- **Use it for** a set of things in one column, or in as many as fit: small pictures of presets.
 - **Properties:** a `ListValue`; how a row is drawn (usually a text, a note at its end, an icon at its start);
-  `selected`; `onOpen` (return or double-click).
+  `selected`; `onOpen` (return or double-click); `columns`, the least width of one thing where several stand side by side.
+- **With `columns`** its things stand side by side, as many as the width has room for, all equally wide. Up and down go
+  from line to line, left and right from one to the next, past a line's end too. In another width the chosen one stays in
+  sight.
 - **Spoken:** "kinds, list, 4 items", then "label, 3, 2 of 4, selected".
-- **Cost:** scrolling 100,000 rows; one row inserted in the middle; memory against a 100-row list.
+- **Cost:** scrolling 100,000 rows, also side by side; one row inserted in the middle; memory against a 100-row list.
 </details>
 
 <details>

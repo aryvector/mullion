@@ -10,6 +10,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   the menu is gone, whatever closed it.
 - New: `CustomPart.keyboardLeft()` tells a custom part that the keyboard went to another part, or to none.
 - New: `Picture.Fit.stretch` pulls a picture to its box. A `switch` over `Picture.Fit` needs the new case.
+- New: `List(columns:)` puts the things of a list side by side, as many as the width has room for: small pictures of presets.
+  Left and right go from one to the next, up and down from line to line.
 - New: `Command.hide(while:_:)` takes commands away for as long as a value is true, from the menus, command search and the keys.
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
