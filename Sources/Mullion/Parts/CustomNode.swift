@@ -19,9 +19,9 @@ enum Gesture: Equatable {
     private var layers: [TileLayer] = []
     /// Where each mover stands now, inside the part.
     private var boxes: [CGRect] = []
-    /// What each mover's layer was drawn for last: the mover's size, the point of it at the layer's corner, and
-    /// the scale. A layer whose three are the same is moved, not drawn again.
-    private var drawn: [(size: CGSize, start: CGPoint, scale: Double)?] = []
+    /// What each mover's layer was drawn for last: the mover's size, the point of it at the layer's corner, how much of it
+    /// shows from there, and the scale. A layer whose four are the same is moved, not drawn again.
+    private var drawn: [(size: CGSize, start: CGPoint, seen: CGSize, scale: Double)?] = []
     /// What of the part shows, on the surface.
     private var shows = CGRect.zero
     /// True while a press goes on that the part did not take: the parts around it are asked when it ends.
@@ -136,7 +136,8 @@ enum Gesture: Equatable {
             drawn[place] = nil
             return
         }
-        let now = (size: whole.size, start: CGPoint(x: seen.minX - whole.minX, y: seen.minY - whole.minY), scale)
+        let start = CGPoint(x: seen.minX - whole.minX, y: seen.minY - whole.minY)
+        let now = (size: whole.size, start: start, seen: seen.size, scale: scale)
         guard drawn[place].map({ $0 != now }) ?? true else { return }
         layer.contentsScale = scale
         drawn[place] = now
@@ -173,7 +174,7 @@ enum Gesture: Equatable {
             moverDrawCount += 1
         #endif
         context.clear(layer.bounds)
-        guard let (size, start, _) = drawn[place] else { return }
+        guard let (size, start, _, _) = drawn[place] else { return }
         var painter = Painter(context, theme: look.theme, scale: layer.contentsScale, fonts: look.fonts)
         painter.isRightToLeft = surface?.mirrored == true
         painter.moved(by: CGPoint(x: -start.x, y: -start.y)) { movers[place].draw(painter, size) }

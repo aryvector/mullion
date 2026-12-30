@@ -220,6 +220,25 @@ import Testing
         #expect(try firstPixel(of: mover) == bytes(.card))
     }
 
+    // A scroll shows more of a mover that is cut at its far end: its corner stays where it was, and the system would stretch
+    // what the layer holds over the larger one. One that shows whole is moved, not drawn.
+    @Test func aMoverThatComesFurtherIntoViewIsDrawnAgain() throws {
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 100))
+        surface.show(Scroll(.across) { Wide(at: Value(280.0)) })
+        surface.drawNow()
+        let (scroll, node) = (try #require(surface.root as? ScrollNode), try #require(find(in: surface.root)))
+        let mover = try layer(of: surface)
+        mover.displayIfNeeded()
+        for (place, wide, more) in [(0.0, 20.0, 0), (30, 50, 1), (10, 30, 1)] {
+            let drawn = node.moverDrawCount
+            scroll.move(to: place)
+            surface.drawNow()
+            mover.displayIfNeeded()
+            #expect(mover.frame.width == wide && node.moverDrawCount == drawn + more, "\(place): \(mover.frame)")
+            #expect(try #require(surface.stale()).isEmpty, "\(place)")
+        }
+    }
+
     private func find(in node: Node?) -> CustomNode? {
         guard let node else { return nil }
         return node as? CustomNode ?? node.children.lazy.compactMap { find(in: $0) }.first

@@ -4,6 +4,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- Fixed: a mover of a custom part that a scroll brought further into view showed its old drawing, stretched.
 - Fixed: the focus ring of a part at the window's edge was cut off there. It stands just inside, as at the edge of a scrolled
   area.
 - Changed: the fold arrow of a panel inside another panel says "Hides what is under this title."
