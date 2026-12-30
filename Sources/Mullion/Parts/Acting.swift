@@ -98,6 +98,32 @@ extension Part {
             node.acting.append(value.watch { [weak node] in node?.askForMenu() })
         }
     }
+
+    /// The same part, which comes into view when a press or a key in the same scrolled area changed a value: for what stands
+    /// under a list and follows the row that was chosen.
+    ///
+    /// ```swift
+    /// Scroll {
+    ///     List(properties, selected: chosen, named: "Properties") { Text($0.name) }.height(.fixed(300))
+    ///     Switcher(chosen) { field(for: $0) }.comesIntoView(with: chosen)
+    /// }
+    /// ```
+    ///
+    /// The areas around it move no further than it takes to show it whole, and what was pressed stays in sight, of a list the
+    /// row. They move once the press is over, and in a list that opens its rows by a double click once no second click can
+    /// come. A value that is changed from elsewhere, by the app or by a press in another panel, moves nothing.
+    ///
+    /// Cost: nothing between changes.
+    public func comesIntoView<T>(with value: Reading<T>) -> any Part {
+        Shaped(part: self) { [value] node in
+            node.acting.append(value)
+            node.acting.append(
+                value.watch { [weak node] in
+                    guard let node else { return }
+                    node.surface?.bringIntoView(node)
+                })
+        }
+    }
 }
 
 /// Tells an app that a part came on screen or went off.

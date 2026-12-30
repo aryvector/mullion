@@ -247,4 +247,120 @@ import Testing
         let inside = CGPoint(x: hosted.frame.minX + 20, y: hosted.frame.minY + 150)
         #expect(pressed(at: inside, in: surface)?.isDescendant(of: view) == true)
     }
+
+    // MARK: Coming into view
+
+    /// A list of a fixed height that reaches past the foot of its scrolled area, and what follows the chosen row under it.
+    private struct Chooser {
+        let surface: Surface
+        let chosen: Value<Int?>
+        let (scroll, rows, below): (ScrollNode, RowsNode, Node)
+
+        /// The box of a row, and whether the area shows all of a box.
+        @MainActor func shows(_ box: CGRect) -> Bool { scroll.frame.insetBy(dx: 0, dy: -0.01).contains(box) }
+        @MainActor func middle(_ row: Int) -> CGPoint { CGPoint(x: 50, y: rows.box(of: row).midY) }
+        @MainActor func press(_ row: Int, clicks: Int = 1) {
+            let point = middle(row)
+            surface.pointerDown(at: point, clicks: clicks)
+            surface.layoutSubtreeIfNeeded()
+            surface.pointerUp(at: point)
+            surface.layoutSubtreeIfNeeded()
+        }
+    }
+
+    private func chooser(
+        tall: Double = 40, area: Double = 200, opens: (@MainActor (Int) -> Void)? = nil
+    ) throws -> Chooser {
+        let chosen = Value<Int?>(nil)
+        let list = ListValue(Array(0..<20))
+        let surface = show {
+            Scroll {
+                List(list, selected: chosen, named: "Properties", onOpen: opens) { Text("\($0)") }.height(.fixed(220))
+                Switcher(chosen.map { $0 != nil }) { isChosen in
+                    if isChosen { box(200, tall) { _, _ in } }
+                }.comesIntoView(with: chosen)
+            }.height(.fixed(area))
+            Button("elsewhere") { chosen.value = 7 }
+        }
+        let scroll = try find(ScrollNode.self, in: surface)
+        let below = try #require(scroll.children.first?.children.last)
+        return Chooser(
+            surface: surface, chosen: chosen, scroll: scroll, rows: try find(RowsNode.self, in: surface), below: below)
+    }
+
+    @Test func whatFollowsAChosenRowComesIntoViewOnceThePressIsOver() throws {
+        let made = try chooser()
+        let point = made.middle(3)
+        made.surface.pointerDown(at: point)
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.chosen.value == 3 && made.scroll.offset == 0, "nothing moves under a button that is down")
+        made.surface.pointerUp(at: point)
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.scroll.offset > 0 && made.shows(made.below.frame) && made.shows(made.rows.box(of: 3)))
+        #expect(made.below.frame.maxY == made.scroll.frame.maxY, "no further than it takes")
+        // Another row: it shows already, and nothing moves.
+        let offset = made.scroll.offset
+        made.press(5)
+        #expect(made.chosen.value == 5 && made.scroll.offset == offset)
+    }
+
+    @Test func thePressedRowStaysInSightWhereBothDoNotFit() throws {
+        let made = try chooser(tall: 150)
+        made.press(2)
+        let row = made.rows.box(of: 2)
+        #expect(abs(row.minY - made.scroll.frame.minY) < 0.01 && made.shows(row))
+        #expect(made.below.frame.minY < made.scroll.frame.maxY && made.below.frame.maxY > made.scroll.frame.maxY)
+        // Where not even its start fits beside the row, a scroll would show nothing of it.
+        let low = try chooser(area: 100)
+        low.press(0)
+        #expect(low.chosen.value == 0 && low.scroll.offset == 0)
+    }
+
+    @Test func theArrowKeysBringItToo() throws {
+        let made = try chooser()
+        made.press(2)
+        made.scroll.move(to: 0)
+        made.surface.layoutSubtreeIfNeeded()
+        made.surface.keyPressed(.down)
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.chosen.value == 3 && made.shows(made.below.frame) && made.shows(made.rows.box(of: 3)))
+        let offset = made.scroll.offset
+        made.surface.keyPressed(.down)
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.chosen.value == 4 && made.scroll.offset == offset, "it does not go back and forth")
+    }
+
+    // The second click of a double click is on the row of the first.
+    @Test func aListThatOpensItsRowsWaitsForTheSecondClick() throws {
+        var opened: [Int] = []
+        let made = try chooser(opens: { opened.append($0) })
+        made.press(3)
+        #expect(made.chosen.value == 3 && made.scroll.offset == 0)
+        made.press(3, clicks: 2)
+        #expect(opened == [3] && made.scroll.offset == 0)
+        made.surface.beats.fireAll()
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.shows(made.below.frame) && made.shows(made.rows.box(of: 3)))
+        // Who scrolls meanwhile decides what shows.
+        let other = try chooser(opens: { _ in })
+        other.press(3)
+        other.surface.scroll(CGSize(width: 0, height: -5), phase: .changed, momentum: false, from: other.rows.parent)
+        let offset = other.scroll.offset
+        other.surface.beats.fireAll()
+        other.surface.layoutSubtreeIfNeeded()
+        #expect(other.scroll.offset == offset)
+    }
+
+    @Test func aValueChangedFromElsewhereMovesNothing() throws {
+        let made = try chooser()
+        made.chosen.value = 4
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.below.frame.height == 40 && made.scroll.offset == 0, "by the app")
+        let button = try find(ButtonNode.self, in: made.surface)
+        let point = CGPoint(x: button.frame.midX, y: button.frame.midY)
+        made.surface.pointerDown(at: point)
+        made.surface.pointerUp(at: point)
+        made.surface.layoutSubtreeIfNeeded()
+        #expect(made.chosen.value == 7 && made.scroll.offset == 0, "by a press beside the area")
+    }
 }

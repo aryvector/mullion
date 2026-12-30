@@ -231,6 +231,15 @@ import AppKit
     /// The part whose menu a value of the app's asked for (`Part.opensMenu`).
     weak var asksForMenu: Node? { didSet { broughtForMenu = false } }
     private var broughtForMenu = false
+    /// The part that comes into view (`Part.comesIntoView`), and what the user pressed or typed in for it. It is due once the
+    /// press is over; then the next layout brings it.
+    struct IntoView {
+        weak var part: Node?
+        weak var hand: Node?
+        var isDue = false
+        var waits: Beat?
+    }
+    var intoView: IntoView?
     /// True where a press or a key of the user asked for either: its window then takes the keyboard for it.
     var askedByUser = false
     /// The keys held at the last pointer event.
@@ -375,13 +384,15 @@ import AppKit
         // drawn.
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
-            guard lays || toldStale || asksForKeyboard != nil || asksForMenu != nil else { break }
+            let asks = asksForKeyboard != nil || asksForMenu != nil || intoView?.isDue == true
+            guard lays || toldStale || asks else { break }
             if lays {
                 layOut()
                 partsMoved()
             }
             giveAskedKeyboard()
             openAskedMenu()
+            showAskedPart()
             if toldStale { followWhatIsTold() }
         }
     }
@@ -434,6 +445,37 @@ import AppKit
         // It is the user's own press or key that opens it: a window without the keyboard takes it for the menu.
         if askedByUser { answer { found?.openMenu() } } else { found?.openMenu() }
         (overlay as? MenuStack)?.wasAsked = found != nil
+    }
+
+    /// A part follows what is pressed or typed in now, and comes into view with it (`Part.comesIntoView`). Only where that is
+    /// in a scrolled area with it: a press elsewhere moves nothing here.
+    func bringIntoView(_ part: Node) {
+        guard answering > 0, let hand = pressed ?? focused, !hand.isInside(part) else { return }
+        let areas = sequence(first: part, next: \.parent).dropFirst().filter { $0 is ScrollNode }
+        guard areas.contains(where: hand.isInside) else { return }
+        // Nothing moves under a pointer that is down: `pressIsOver` goes on.
+        intoView = IntoView(part: part, hand: hand, isDue: pressed == nil)
+        if pressed == nil { needsLayout = true }
+    }
+
+    /// The pointer was let go of on this part. A second click counts for what lies under it: where one means something, all
+    /// stays where it is until none can come.
+    func pressIsOver(on part: Node?) {
+        guard intoView != nil else { return }
+        let due = { [weak self] in
+            self?.intoView?.isDue = true
+            self?.needsLayout = true
+        }
+        guard part?.takesDoubleClick == true else { return due() }
+        intoView?.waits = beats.after(NSEvent.doubleClickInterval * Beats.millisecondsInASecond, due)
+    }
+
+    /// The part that is due comes into view: now it has its new size.
+    private func showAskedPart() {
+        guard let due = intoView, due.isDue, !isStale, !placesStale else { return }
+        intoView = nil
+        guard let part = due.part, part.surface === self, !part.frame.isEmpty else { return }
+        part.revealAround(part.frame, keeping: due.hand)
     }
 
     /// Data, not look: how many layouts one frame runs where each asks for the next.
@@ -720,6 +762,8 @@ import AppKit
     /// Passes a scroll on with its phase, for a part that wants it (spec section 11).
     func scroll(_ distance: CGSize, phase: Input.Phase, momentum: Bool, from start: Node?) {
         guard let start else { return }
+        // Who scrolls by hand decides what shows.
+        intoView = nil
         // The first part that takes it, from the part under the pointer out.
         _ = sequence(first: start, next: \.parent).contains {
             $0.scroll(by: distance, phase: phase, momentum: momentum)

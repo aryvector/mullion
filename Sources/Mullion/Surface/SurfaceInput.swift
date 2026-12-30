@@ -130,6 +130,8 @@ extension Surface {
     @discardableResult func pointerDown(at point: CGPoint, clicks: Int = 1) -> Bool {
         answering += 1
         defer { answering -= 1 }
+        // What waited for a second click waits for the end of this one.
+        intoView?.waits = nil
         // A drawn frame's edge resizes the window. A menu closes at that press, as at any press outside it
         // (CONTROLS, "Menu"); command search stays, as its size may be changed while it is open, and so does a
         // dialog, which is answered, never clicked away.
@@ -216,6 +218,7 @@ extension Surface {
             answering -= 1
             // What is typed into comes into view whole, once the press on it is over.
             if let editing, editing === pressed { editing.revealAround(editing.shownWithFocus) }
+            pressIsOver(on: pressed)
             pressed = nil
             // What the press did may have put another part under the pointer, which has not moved.
             self.point(at: bounds.contains(point) ? point : nil)

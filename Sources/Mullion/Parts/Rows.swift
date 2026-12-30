@@ -178,6 +178,7 @@ import Foundation
     override var speaksAlone: Bool { count > 0 }
     /// The keyboard's row, or the first: a collection that takes the focus in a scrolled area does not move
     /// the area to its end.
+    override var takesDoubleClick: Bool { onOpen != nil || source.cells?.isEdited() == true }
     override var shownWithFocus: CGRect { count > 0 ? box(of: min(lead ?? 0, count - 1)) : frame }
     /// CONTROLS: "Its focus ring goes round the rows", not round the room a collection that fills is given
     /// under its last row.

@@ -726,6 +726,9 @@ True of all three:
 - Scroll bars are thin, in `color.edge`, and show while scrolling or when the pointer is over the area, as the
   system setting says. They can be dragged. The track is `size.target` wide to grab.
 - **Keys:** arrows, page up and down, home and end. Scrolling follows the keyboard focus so it is never off screen.
+- **What follows a choice:** a part may ask to come into view when a press or a key in the same area changed a value. The area
+  moves as far as it takes, what was pressed stays in sight, and nothing moves under a pointer that is down or before a
+  second click that means something.
 - **Cost:** scrolling moves what is drawn already; only newly shown strips are drawn.
 - **As built:** a strip is 128 points long. An area whose content fits its view, whose view is
   shorter than one strip, that holds a list, tree or table, or that lies inside another scrolled area or under a

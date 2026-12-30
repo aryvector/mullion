@@ -403,14 +403,20 @@ enum Pointer: Equatable {
     func isOwnKey(_ key: Key) -> Bool { false }
     func ownKeyPressed(_ key: Key) {}
 
+    /// True for a part where a second click means something else than the first.
+    var takesDoubleClick: Bool { false }
+
     /// What the scrolled areas around it bring into view when it takes the focus, on the surface: all of it.
     var shownWithFocus: CGRect { frame }
 
-    /// Brings this box of the surface into view in each scrolled area around the part, the nearest first.
-    final func revealAround(_ box: CGRect) {
+    /// Brings this box of the surface into view in each scrolled area around the part, the nearest first. In the areas
+    /// that `kept` is in too, it stays in view, of a list its row.
+    final func revealAround(_ box: CGRect, keeping kept: Node? = nil) {
         var around = parent
         while let node = around {
-            (node as? ScrollNode)?.reveal(box)
+            if let area = node as? ScrollNode {
+                area.reveal(box, keeping: kept.flatMap { $0.isInside(area) ? $0.shownWithFocus : nil })
+            }
             around = node.parent
         }
     }

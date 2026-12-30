@@ -62,7 +62,7 @@ import Foundation
         return beat
     }
 
-    private static let millisecondsInASecond = 1000.0
+    static let millisecondsInASecond = 1000.0
     /// No beat is shorter, in milliseconds: a frame of the fastest screen. A theme file may give a time of
     /// nought, and a beat that asks for the next one would then come round without an end.
     static let shortest = 1000.0 / 120

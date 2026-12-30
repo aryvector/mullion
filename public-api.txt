@@ -317,6 +317,7 @@ Panel.init(_:id:count:note:folded:hidden:shown:smallest:padding:help:_:leading:a
 Panel.init(_:id:count:note:folded:hidden:shown:smallest:padding:help:_:leading:actions:): @MainActor init(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded: Value<Bool>? = nil, hidden: Bool = false, shown: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, @Parts _ content: () -> [any Part], @Parts leading: () -> [any Part] = { [] }, @Parts actions: () -> [any Part] = { [] })
 Panel: @MainActor struct Panel
 Part.body: @MainActor var body: any Part { get }
+Part.comesIntoView(with:): @MainActor func comesIntoView<T>(with value: Reading<T>) -> any Part
 Part.height(_:): @MainActor func height(_ wish: Wish) -> any Part
 Part.hint(_:): @MainActor func hint(_ line: String) -> any Part
 Part.largest(width:height:): @MainActor func largest(width: Double? = nil, height: Double? = nil) -> any Part

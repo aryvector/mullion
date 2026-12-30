@@ -169,6 +169,19 @@ part is never out of view.
 A list, a tree and a table scroll by themselves and need no `Scroll`. Inside one, the area also moves to show the row the
 arrow keys walk to.
 
+What stands under a list and follows its chosen row may lie below the edge. `comesIntoView(with:)` shows it when a press or a key
+in the same area changed the value:
+
+```swift
+Scroll {
+    List(properties, selected: chosen, named: "Properties") { Text($0.name) }.height(.fixed(300))
+    Switcher(chosen) { field(for: $0) }.comesIntoView(with: chosen)
+}
+```
+
+The area moves no further than it takes, and the pressed row stays in sight. It moves once the press is over, and in a list with
+`onOpen` once no second click can come. A value changed from elsewhere moves nothing.
+
 ### Switcher
 
 The braces of the other parts are read once. A `Switcher` reads its braces again after each change of a value, and shows

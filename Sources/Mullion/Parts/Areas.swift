@@ -237,8 +237,22 @@ public struct Scroll: BuiltIn {
     }
 
     /// Moves the content so that this box of the surface shows, as far as it fits: for the keyboard's focus.
+    /// It goes no further than `kept` stays in view: then only a piece of the box shows, its start first.
     // shortcut: counted from the leading edge; in a mirrored window an across-scroll may reveal the far end.
-    func reveal(_ box: CGRect) {
+    func reveal(_ box: CGRect, keeping kept: CGRect? = nil) {
+        var box = box
+        if let kept {
+            let (first, last) =
+                axis == .down
+                ? (max(box.minY, kept.maxY - frame.height), min(box.maxY, min(kept.minY, box.minY) + frame.height))
+                : (max(box.minX, kept.maxX - frame.width), min(box.maxX, min(kept.minX, box.minX) + frame.width))
+            guard first < last else { return }
+            if axis == .down {
+                (box.origin.y, box.size.height) = (first, last - first)
+            } else {
+                (box.origin.x, box.size.width) = (first, last - first)
+            }
+        }
         // The box is where the last layout put it: what the area scrolled since then moved it too.
         let moved = offset - (placedAt ?? offset)
         let (start, end) =
