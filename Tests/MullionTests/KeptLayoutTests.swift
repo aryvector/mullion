@@ -249,29 +249,31 @@ import os
     // where another workspace was shown meanwhile, and in the next run.
     @Test func anAreaThatGrewIsAsLongAfterAnotherWorkspaceAndInTheNextRun() throws {
         defer { try? FileManager.default.removeItem(at: folder) }
-        let tall = Value(60.0)
-        let front = Value("timeline")
-        let window = Window("app") {
-            Workspaces {
-                Workspace("edit") {
-                    Split(.down) {
-                        Panel("viewer") { Text("picture") }
-                        Area("low", hugs: true) {
-                            Tabs(front: front) {
-                                Panel("timeline") { Switcher(tall) { box(80, $0) } }
-                                Panel("mixer") { box(80, 30) }
+        // Each run has a window and values of its own: one window keeps one desk, which writes to its first settings.
+        func app(_ tall: Value<Double>, _ front: Value<String>) -> Window {
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split(.down) {
+                            Panel("viewer") { Text("picture") }
+                            Area("low", hugs: true) {
+                                Tabs(front: front) {
+                                    Panel("timeline") { Switcher(tall) { box(80, $0) } }
+                                    Panel("mixer") { box(80, 30) }
+                                }
                             }
                         }
                     }
+                    Workspace("export") { Panel("list") { Text("files") } }
                 }
-                Workspace("export") { Panel("list") { Text("files") } }
             }
         }
         func low(_ surface: Surface) throws -> Double {
             surface.layoutSubtreeIfNeeded()
             return try #require(find(SplitNode.self, in: surface.root)?.lengths.last)
         }
-        let first = run(window)
+        var (tall, front) = (Value(60.0), Value("timeline"))
+        let first = run(app(tall, front))
         let desk = try #require(first.surface.desk?.desk)
         let short = try low(first.surface)
         tall.value = 160
@@ -290,7 +292,8 @@ import os
         desk.write()
         first.settings.wait()
 
-        let second = run(window)
+        (tall, front) = (Value(60.0), Value("timeline"))
+        let second = run(app(tall, front))
         #expect(second.settings.problems.isEmpty)
         #expect(try low(second.surface) == short + 120)
         // Another panel in front of the stack is another area: as long as that one wants, and so after a visit elsewhere.

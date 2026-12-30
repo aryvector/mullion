@@ -1534,7 +1534,7 @@ import Testing
         try #require(fields.count == 5)
         for field in fields {
             let middle = CGPoint(x: field.box.midX, y: field.box.midY)
-            #expect(field.told(at: middle) == Told(name: "", key: nil, line: long))
+            #expect(field.told(at: middle) == Told(name: "", key: nil, line: long, isVerbatim: true))
         }
         // The label over the box is another text, and it fits.
         #expect(fields[0].told(at: .zero) == nil)
