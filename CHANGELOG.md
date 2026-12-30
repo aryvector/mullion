@@ -4,6 +4,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- Fixed: a part that wrote a value while it was drawn, as one that tells its own width does, could leave a piece of what went
+  with that value on the screen.
 - Changed: a number typed outside the `range` of a `NumberField` is held at the nearest one the range has, and the field shows
   it. Before, it was refused and the old number stayed. `refused` stays true for the press, the key or the command that did so,
   so that it does not work with a number the user has not seen. New: `onHeld(_:)` hears of it.

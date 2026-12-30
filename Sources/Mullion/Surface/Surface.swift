@@ -741,13 +741,14 @@ import AppKit
     }
 
     private func paint(_ cell: Cell, _ tile: TileLayer, in context: CGContext) {
+        // First: what a part changes while it is drawn may ask for this layer once more.
+        pending.remove(cell)
         let (painter, area) = painting(in: context, at: tile.frame.origin, scale: tile.contentsScale)
         if let root { paint(root, behind(painter), area) }
         if !focusIsInOverlay { paintRing(painter) }
         if let overlay { paint(overlay, painter, area) }
         if focusIsInOverlay { paintRing(painter) }
         if let tip { paint(tip, painter, area) }
-        pending.remove(cell)
         #if DEBUG
             counts.draws += 1
             counts.layerBits = max(counts.layerBits, context.bitsPerPixel)

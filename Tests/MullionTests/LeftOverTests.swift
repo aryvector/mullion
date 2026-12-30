@@ -276,6 +276,34 @@ import Testing
         }
     }
 
+    // A part may write a value while it is drawn, as one that says how wide it was drawn does: what goes with that may have
+    // stood on the layer that is being drawn, where nothing new comes. That layer is drawn once more.
+    @Test func whatGoesWhileItsLayerIsDrawnLeavesNothingBehind() throws {
+        final class Held { var isWide = true }
+        let (held, isWide) = (Held(), Value(true, undo: false))
+        let surface = try show(
+            Column(gap: .space3) {
+                box(300, 20) { _, _ in
+                    if isWide.value != held.isWide { isWide.value = held.isWide }
+                }
+                Switcher(isWide) { isWide in
+                    box(isWide ? 300 : 60, 30) { painter, size in
+                        painter.fill(CGRect(origin: .zero, size: size), isWide ? .accent : .card)
+                    }
+                }
+            }, 400)
+        for isWide in [false, true, false] {
+            held.isWide = isWide
+            // Only the second layer of the grid is asked to draw: the narrow part does not reach it.
+            surface.redraw(CGRect(x: 270, y: 0, width: 10, height: 10))
+            surface.drawNow()
+            let before = surface.counts.draws
+            surface.drawNow()
+            #expect(surface.counts.draws == before + 2, "both layers")
+            try same(surface, isWide ? "wide" : "narrow")
+        }
+    }
+
     // A part that draws something else for each layer that asks breaks at the layers' edges: that is found.
     @Test func aPartThatDrawsByTheAreaAskedIsFound() throws {
         let surface = Surface(look: look, size: CGSize(width: 600, height: 200))

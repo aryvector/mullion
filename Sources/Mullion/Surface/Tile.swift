@@ -20,21 +20,39 @@ final class TileLayer: CALayer {
         }
     }
 
+    /// What was asked for while the layer was being drawn, as by a value that a part writes then: the system forgets it
+    /// (seen in a test), so it is asked for again when the drawing is done. Nil while it is not being drawn.
+    private var askedMeanwhile: [CGRect]?
+
+    override func display() {
+        askedMeanwhile = []
+        super.display()
+        let asked = askedMeanwhile ?? []
+        askedMeanwhile = nil
+        for box in asked { super.setNeedsDisplay(box) }
+    }
+
+    override func setNeedsDisplay(_ box: CGRect) {
+        #if DEBUG
+            asked.append(box)
+        #endif
+        askedMeanwhile?.append(box)
+        super.setNeedsDisplay(box)
+    }
+
+    override func setNeedsDisplay() {
+        #if DEBUG
+            asked = [bounds]
+        #endif
+        askedMeanwhile?.append(bounds)
+        super.setNeedsDisplay()
+    }
+
     #if DEBUG
         /// What this layer drew since it was last drawn whole, for the comparison with a window drawn anew: for each time
         /// the pieces that were asked for since the time before. The system cuts a slanted line at each piece.
         private(set) var drawn: [[CGRect]] = []
         private var asked: [CGRect] = []
-
-        override func setNeedsDisplay(_ box: CGRect) {
-            asked.append(box)
-            super.setNeedsDisplay(box)
-        }
-
-        override func setNeedsDisplay() {
-            asked = [bounds]
-            super.setNeedsDisplay()
-        }
     #endif
 
     override func draw(in context: CGContext) {
