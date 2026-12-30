@@ -21,6 +21,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   can be jumped to while none of it shows.
 - New: the name of a thing is typed in its row of a list or a tree: `RowName` marks it, `List.takesNames(asks:_:)` and
   `Tree.takesNames(asks:_:)` take it, and a new row can ask for its name at once.
+- New: `TextArea(face:spelling:paragraphs:)`: a text area in the face a paragraph is read in, with dots under words the
+  system's spelling checker does not know, and with a rank and bold for single paragraphs (`TextArea.Paragraph`).
 - New: a line `"preset.*"` of a `Menu` stands for every command whose id begins so as the menu opens, as in a `BarMenu`: with
   `Command.each`, a line for each row of a list.
 - New: `ToggleButton.small()` is as narrow as its word and filled while it is on, for "mute" and "solo" of each row.

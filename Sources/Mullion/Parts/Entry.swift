@@ -154,6 +154,9 @@ import CoreGraphics
     /// A text area's lines stand in this box of the node, of which `view`, on the surface, shows.
     func place(area box: CGRect, showing view: CGRect) {}
 
+    /// The face of what is typed: a text area may have the one a paragraph is read in.
+    var face: Text.Face { .mono }
+
     /// Draws a text area's lines, and the placeholder in the box `placeholder` is given while it has no text.
     func drawLines(_ painter: Painter, placeholder: (CGRect) -> Void) {}
 
@@ -589,12 +592,12 @@ import CoreGraphics
             let shown = fitted(own.text, to: own.room, painter)
             let free = align == .start || hasLines ? 0 : own.room - painter.width(of: shown)
             let at = CGPoint(x: corner.x + align.before(max(free, 0)), y: corner.y)
-            painter.text(shown, at: at, own.ink, italic: own.isPlaceholder)
+            painter.text(shown, at: at, size: face.size, own.ink, face: face, italic: own.isPlaceholder)
         }
         if hasLines {
             // An empty area shows the placeholder on its first line.
             drawLines(painter) { inner in
-                guard let lift = surface?.areaLines().lift else { return }
+                guard let lift = surface?.areaLines(face).lift else { return }
                 drawOwnLine(at: CGPoint(x: inner.minX, y: inner.minY + lift))
             }
         } else {

@@ -13,9 +13,33 @@ import Foundation
 /// Return makes a new line; command-return takes the text. Escape puts back the text the area had when it got
 /// the focus. A screen reader says the label, "text area" and the text.
 ///
+/// For a text that is written to be read, such as a script, take the prose face, and give single paragraphs a look of their
+/// own:
+///
+/// ```swift
+/// TextArea("Script", text: script, face: .prose, spelling: true) { paragraph in
+///     paragraph.hasPrefix("#") ? TextArea.Paragraph(bold: true) : TextArea.Paragraph()
+/// }
+/// ```
+///
 /// Cost: one node and its text. The window has one text view for all its areas, lent to the one that has the
-/// keyboard. Only the lines that show are laid out and drawn, however long the text is.
+/// keyboard. Only the lines that show are laid out and drawn, however long the text is. With `paragraphs`, every
+/// paragraph is asked once as the area gets the keyboard, and then only the one that is typed in.
 public struct TextArea: BuiltIn {
+    /// How one paragraph of a text area looks.
+    ///
+    /// ```swift
+    /// TextArea.Paragraph(rank: .muted)
+    /// ```
+    ///
+    /// Cost: two bytes.
+    public struct Paragraph: Equatable, Sendable {
+        let rank: Rank
+        let bold: Bool
+
+        public init(rank: Rank = .ink, bold: Bool = false) { (self.rank, self.bold) = (rank, bold) }
+    }
+
     let label: String
     /// False where `labelled()` draws the label beside the area.
     var showsLabel = true
@@ -25,6 +49,9 @@ public struct TextArea: BuiltIn {
     let commit: TextField.Commit
     let enabled: Reading<Bool>?
     let check: (@MainActor (String) -> String?)?
+    let face: Text.Face
+    let spelling: Bool
+    let paragraphs: (@MainActor (String) -> Paragraph)?
 
     /// An area that reads and writes `text`.
     /// - Parameters:
@@ -34,10 +61,16 @@ public struct TextArea: BuiltIn {
     ///   - commit: after every key, or on command-return and on leaving the area.
     ///   - enabled: while it reads false the area is off.
     ///   - check: what is wrong with the text and how to fix it, or nil when nothing is.
+    ///   - face: `.prose` for a text that is written to be read, in `text.prose`.
+    ///   - spelling: true has the system mark the words its spelling checker does not know, while the area has the keyboard.
+    ///     The marks stay when the keyboard leaves. A right-click on such a word offers others.
+    ///   - paragraphs: how a paragraph looks, asked with its text: no more than its first 1,000 characters, without the line
+    ///     break. Keep it cheap, and let the text alone decide.
     public init(
         _ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8,
         commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil,
-        check: (@MainActor (String) -> String?)? = nil
+        check: (@MainActor (String) -> String?)? = nil, face: Text.Face = .mono, spelling: Bool = false,
+        paragraphs: (@MainActor (String) -> Paragraph)? = nil
     ) {
         self.label = label
         self.text = text
@@ -46,6 +79,9 @@ public struct TextArea: BuiltIn {
         self.commit = commit
         self.enabled = enabled
         self.check = check
+        self.face = face
+        self.spelling = spelling
+        self.paragraphs = paragraphs
     }
 
     func node() -> Node { TextAreaNode(self) }
@@ -61,6 +97,9 @@ public struct TextArea: BuiltIn {
 
     private let area: TextArea
     override var showsLabel: Bool { area.showsLabel }
+    override var face: Text.Face { area.face }
+    var spelling: Bool { area.spelling }
+    var paragraphs: (@MainActor (String) -> TextArea.Paragraph)? { area.paragraphs }
     /// What the area shows while another part has the keyboard.
     private(set) var shown: AreaText
     /// The steps of its typing, kept while another part has the keyboard. Made when it is first typed in.
@@ -141,10 +180,10 @@ public struct TextArea: BuiltIn {
     /// How the text breaks into rows in the box, in the theme worn now.
     private func rows() -> AreaRows? {
         guard let surface else { return nil }
-        let (theme, lines) = (surface.look.theme, surface.areaLines())
+        let (theme, lines) = (surface.look.theme, surface.areaLines(face))
         return AreaRows(
-            fonts: surface.look.fonts, family: theme[.fontMono], size: theme[.textBody], width: inner.width,
-            pitch: lines.pitch, lift: lines.lift)
+            fonts: surface.look.fonts, family: theme[face.family], size: theme[face.size], width: inner.width,
+            pitch: lines.pitch, lift: lines.lift, face: face, looks: paragraphs)
     }
 
     override func valueText() -> String { area.text.value }
@@ -193,7 +232,9 @@ public struct TextArea: BuiltIn {
             guard paragraph.count <= Self.mostMeasured else { return most }
             count +=
                 look.fonts.rows(
-                    of: String(paragraph), family: theme[.fontMono], size: theme[.textBody], bold: false, width: width
+                    of: String(paragraph), family: theme[face.family], size: theme[face.size],
+                    bold: area.paragraphs?(String(paragraph.prefix(AreaRows.mostAsked))).bold == true,
+                    evenDigits: face.isData, width: width
                 ).count
             if count >= most { return most }
         }
@@ -204,6 +245,6 @@ public struct TextArea: BuiltIn {
         guard let surface else { return theme[.sizeControl] }
         let inner = max(width - theme[.space3] - theme[.space3], 0)
         laid = (rows(of: lent?.string ?? shown.text, width: inner), inner)
-        return Double(laid.rows) * surface.areaLines().pitch + theme[.space2] + theme[.space2]
+        return Double(laid.rows) * surface.areaLines(face).pitch + theme[.space2] + theme[.space2]
     }
 }

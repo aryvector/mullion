@@ -66,6 +66,8 @@ public struct Text: BuiltIn {
         case prose
 
         var family: Token<String> { self == .prose ? .fontProse : .fontMono }
+        /// The size a text of this face has where none is asked for.
+        var size: Token<Double> { self == .prose ? .textProse : .textBody }
         /// True for every face but the one a paragraph is read in: data has digits of one width.
         var isData: Bool { self != .prose }
     }
@@ -285,7 +287,7 @@ public struct Heading: BuiltIn {
     ) {
         self.source = source
         self.rank = rank
-        self.size = size ?? (face == .prose ? .textProse : .textBody)
+        self.size = size ?? face.size
         self.face = face
         self.lines = lines
         self.cut = cut

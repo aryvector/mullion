@@ -10,11 +10,11 @@ extension Surface {
     /// How the system's text view sets lines of the theme's text: how far one line is from the next, and how
     /// far down from the top of such a line the painter's line box starts for its text to stand on the same
     /// baseline. The painter's box is the taller one, so this is less than nothing.
-    func areaLines() -> (pitch: Double, lift: Double) {
+    func areaLines(_ face: Text.Face = .mono) -> (pitch: Double, lift: Double) {
         let theme = look.theme
-        let font = look.fonts.line("", family: theme[.fontMono], size: theme[.textBody], bold: false).font
+        let font = self.font(face)
         let layout = NSLayoutManager()
-        let tall = theme.lineHeight()
+        let tall = theme.lineHeight(face.size)
         let lift =
             layout.defaultBaselineOffset(for: font as NSFont)
             - Painter.baseline(of: font, inLineAt: 0, tall: tall, scale: scale)
@@ -37,8 +37,10 @@ extension Surface {
         editing = node
         editor.setAccessibilityLabel(label)
         editor.setAccessibilityHelp(node.hintLine.isEmpty ? nil : look.written(node.hintLine))
+        editor.isContinuousSpellCheckingEnabled = (node as? TextAreaNode)?.spelling == true
         // The text first, which forgets the steps the view held, then the area's own steps.
         editor.string = kept.text
+        for word in kept.unknown { editor.setSpellingState(1, range: word) }
         editor.steps = steps
         editor.breakUndoCoalescing()
         editor.typed = typed
@@ -58,6 +60,7 @@ extension Surface {
             scroll.reflectScrolledClipView(scroll.contentView)
         }
         window?.makeFirstResponder(editor)
+        if editor.isContinuousSpellCheckingEnabled { editor.checkSpelling() }
         itemsChanged()
     }
 
@@ -96,6 +99,92 @@ extension Surface {
 }
 
 extension FieldEditor {
+    /// How the paragraphs of the area it is lent to look: the faces, the ink of each rank, and what the app says of each.
+    struct Dress {
+        let plain, bold: NSFont
+        let ink: @MainActor (Rank) -> NSColor
+        let looks: @MainActor (String) -> TextArea.Paragraph
+    }
+
+    /// Gives the paragraphs that this range touches their looks.
+    func dress(_ range: NSRange) {
+        guard let dress, let storage = textStorage else { return }
+        let text = storage.mutableString
+        let whole = text.paragraphRange(for: range)
+        storage.addAttributes([.font: dress.plain, .foregroundColor: dress.ink(.ink)], range: whole)
+        var place = whole.location
+        while place < NSMaxRange(whole) {
+            let paragraph = text.paragraphRange(for: NSRange(location: place, length: 0))
+            let look = dress.looks(AreaRows.asked(of: text, paragraph))
+            if look != TextArea.Paragraph() {
+                storage.addAttributes(
+                    [.font: look.bold ? dress.bold : dress.plain, .foregroundColor: dress.ink(look.rank)],
+                    range: paragraph)
+            }
+            place = max(NSMaxRange(paragraph), place + 1)
+        }
+    }
+
+    // Typed text wears what its paragraph wears. Here, before the lines are laid out, they are laid out once.
+    func textStorage(
+        _ storage: NSTextStorage, willProcessEditing edited: NSTextStorageEditActions, range: NSRange,
+        changeInLength delta: Int
+    ) {
+        if edited.contains(.editedCharacters) { dress(range) }
+    }
+
+    /// Data, not look: a text of no more characters has all its words looked up as its area gets the keyboard, and a longer
+    /// one those that show. What is typed the system looks up by itself.
+    private static let mostLookedUp = 20_000
+
+    /// Has the words of the text looked up, by the system and off the main thread. They are marked if the text is still the
+    /// same then. The text view does this for what is typed, and not for a text it was given.
+    func checkSpelling() {
+        guard let text = textStorage?.mutableString, text.length > 0 else { return }
+        var range = NSRange(location: 0, length: text.length)
+        if range.length > Self.mostLookedUp, let layoutManager, let textContainer, let scroll = enclosingScrollView {
+            let glyphs = layoutManager.glyphRange(forBoundingRect: scroll.documentVisibleRect, in: textContainer)
+            range = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        }
+        let (asked, start) = (text.substring(with: range), range.location)
+        NSSpellChecker.shared.requestChecking(
+            of: asked, range: NSRange(location: 0, length: range.length),
+            types: NSTextCheckingResult.CheckingType.spelling.rawValue, options: nil,
+            inSpellDocumentWithTag: spellCheckerDocumentTag
+        ) { @Sendable [weak self] _, results, _, _ in
+            let words = results.map(\.range)
+            Task { @MainActor in self?.mark(words, in: asked, at: start) }
+        }
+    }
+
+    private func mark(_ words: [NSRange], in asked: String, at start: Int) {
+        let range = NSRange(location: start, length: (asked as NSString).length)
+        guard isContinuousSpellCheckingEnabled, let text = textStorage?.mutableString, NSMaxRange(range) <= text.length,
+            text.substring(with: range) == asked
+        else { return }
+        for word in words {
+            setSpellingState(1, range: NSRange(location: word.location + start, length: word.length))
+        }
+    }
+
+    /// Data, not look: no more words than these stay marked when the keyboard leaves.
+    private static let mostMarked = 1_000
+
+    /// The words that are marked as unknown.
+    var unknownWords: [NSRange] {
+        guard isContinuousSpellCheckingEnabled, let layoutManager, let length = textStorage?.length else { return [] }
+        var (found, place): ([NSRange], Int) = ([], 0)
+        while place < length, found.count < Self.mostMarked {
+            var run = NSRange()
+            let state = layoutManager.temporaryAttribute(
+                .spellingState, atCharacterIndex: place, longestEffectiveRange: &run,
+                in: NSRange(location: place, length: length - place))
+            if (state as? Int ?? 0) != 0 { found.append(run) }
+            place = max(NSMaxRange(run), place + 1)
+        }
+        return found
+    }
+
     /// Scrolls by this many points, down for more than nothing. False when the rows did not move.
     ///
     /// Only the rows that showed are laid out, and the system guesses how tall the others are. Left to scroll by

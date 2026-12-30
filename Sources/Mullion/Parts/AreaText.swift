@@ -5,7 +5,9 @@ import AppKit
 /// character, so that the text view lent to the area next shows the same lines, and so that a row is found
 /// by looking at the rows that show, never at all the rows before them.
 struct AreaText {
-    var text: String { didSet { (pieces, broken, paragraph) = ([], nil, nil) } }
+    var text: String { didSet { (pieces, broken, paragraph, unknown) = ([], nil, nil, []) } }
+    /// The words the system's spelling checker marked while the text was typed in.
+    private(set) var unknown: [NSRange] = []
     /// Where the pieces start in which the paragraph of the row last looked back to was broken into rows: one number
     /// for some two thousand characters.
     private var pieces: [Int] = []
@@ -30,7 +32,7 @@ struct AreaText {
     @MainActor mutating func take(_ view: FieldEditor, text: String, _ rows: AreaRows) {
         self.text = text
         fit(rows)
-        selected = view.selectedRange()
+        (selected, unknown) = (view.selectedRange(), view.unknownWords)
         (top, shift) = (0, 0)
         guard let (character, fragment, y) = Self.topRow(of: view), y > 0, !text.isEmpty else { return }
         // The painter's row that holds that character: its rows may break where the system's do not.
@@ -76,25 +78,48 @@ struct AreaText {
         painter.clipped(to: box) {
             while let start = place, Double(row) * rows.pitch - shift < box.height {
                 let (found, next) = rows.rows(of: whole, from: start)
+                let look = rows.look(of: whole, at: start)
+                @MainActor func wide(_ text: String) -> Double {
+                    painter.width(of: text, size: rows.face.size, face: rows.face, bold: look.bold)
+                }
+                /// Where a part of a row stands in it, from side to side.
+                @MainActor func span(_ part: NSRange, in range: NSRange) -> (start: Double, width: Double) {
+                    let before = NSRange(location: range.location, length: part.location - range.location)
+                    return (box.minX + wide(whole.substring(with: before)), wide(whole.substring(with: part)))
+                }
                 for range in found {
                     let y = box.minY + Double(row) * rows.pitch - shift
                     guard y < box.maxY else { break }
                     let marked = NSIntersectionRange(selected, range)
                     if marked.length > 0 {
-                        let before = NSRange(location: range.location, length: marked.location - range.location)
-                        painter.fill(
-                            CGRect(
-                                x: box.minX + painter.width(of: whole.substring(with: before)), y: y,
-                                width: painter.width(of: whole.substring(with: marked)), height: rows.pitch),
-                            .tint)
+                        let (start, width) = span(marked, in: range)
+                        painter.fill(CGRect(x: start, y: y, width: width, height: rows.pitch), .tint)
                     }
                     painter.text(
                         whole.substring(with: range).trimmingCharacters(in: .newlines),
-                        at: CGPoint(x: box.minX, y: y + rows.lift), ink)
+                        at: CGPoint(x: box.minX, y: y + rows.lift), size: rows.face.size,
+                        ink == .off ? ink : look.rank.color, face: rows.face, bold: look.bold)
+                    for word in unknown {
+                        let part = NSIntersectionRange(word, range)
+                        guard part.length > 0 else { continue }
+                        let (start, width) = span(part, in: range)
+                        Self.dots(painter, from: start, width: width, under: y + rows.pitch)
+                    }
                     row += 1
                 }
                 place = next
             }
+        }
+    }
+
+    /// The marks under a word that is not known, as the system draws them while the text is typed in: dots, so that the
+    /// colour is not their only sign.
+    @MainActor private static func dots(_ painter: Painter, from start: Double, width: Double, under bottom: Double) {
+        let side = painter.theme[.lineFocus]
+        var x = start
+        while side > 0, x + side <= start + width {
+            painter.fill(CGRect(x: x, y: bottom - side, width: side, height: side), .bad)
+            x += side + side
         }
     }
 
@@ -193,6 +218,25 @@ struct AreaText {
     let width: Double
     let pitch: Double
     let lift: Double
+    var face = Text.Face.mono
+    /// What the app says of each paragraph's look. Nil where all look alike.
+    var looks: (@MainActor (String) -> TextArea.Paragraph)?
+
+    /// Data, not look: the app is asked with no more of a paragraph than this, so that one without an end costs no more.
+    static let mostAsked = 1_000
+
+    /// What the app is asked with: the start of the paragraph, without its line break.
+    static func asked(of text: NSString, _ paragraph: NSRange) -> String {
+        let start = NSRange(location: paragraph.location, length: min(paragraph.length, mostAsked))
+        return text.substring(with: start).trimmingCharacters(in: .newlines)
+    }
+
+    /// The look of the paragraph that holds this place.
+    func look(of text: NSString, at place: Int) -> TextArea.Paragraph {
+        guard let looks else { return TextArea.Paragraph() }
+        let (paragraph, asked) = (text.paragraphRange(for: NSRange(location: place, length: 0)), Self.asked)
+        return looks(asked(text, paragraph))
+    }
 
     /// Data, not look: how many characters are broken into rows at once. One long line is broken in pieces, so
     /// that a draw or a scroll costs what shows of it. No row of a window is nearly as long.
@@ -202,6 +246,7 @@ struct AreaText {
     /// piece of it goes; and where the next row or paragraph starts, nil after the last.
     func rows(of text: NSString, from place: Int) -> (rows: [NSRange], next: Int?) {
         var long = Self.piece
+        let isBold = look(of: text, at: place).bold
         while true {
             let isCut = long < text.length - place
             let range = NSRange(location: place, length: min(long, text.length - place))
@@ -209,7 +254,8 @@ struct AreaText {
             var (end, body) = (0, 0)
             part.getParagraphStart(nil, end: &end, contentsEnd: &body, for: NSRange(location: 0, length: 0))
             let found = fonts.breaks(
-                of: part.substring(to: body), family: family, size: size, bold: false, width: width
+                of: part.substring(to: body), family: family, size: size, bold: isBold, evenDigits: face.isData,
+                width: width
             )
             .map { NSRange(location: $0.location + place, length: $0.length) }
             guard isCut, end == part.length else {

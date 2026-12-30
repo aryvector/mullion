@@ -426,10 +426,27 @@ that show are laid out, however long the text is.
 Return makes a new line. With `.whenDone`, ⌘-return takes the text. Escape puts back the text the area had when it got the
 focus.
 
+For a text that is written to be read, take the prose face, have words looked up, and give single paragraphs a look:
+
+```swift
+TextArea("Script", text: script, face: .prose, spelling: true) { paragraph in
+    paragraph.hasPrefix("#") ? TextArea.Paragraph(bold: true) : TextArea.Paragraph()
+}
+```
+
+- `spelling: true` puts dots under words the system's spelling checker does not know. It looks them up once the area gets the
+  keyboard, and the dots stay when the keyboard leaves. An area that never had the keyboard shows none. Of a text over
+  20,000 characters, only the part that shows is looked up, and what is typed.
+- `paragraphs` is asked with the text of a paragraph, no more than its first 1,000 characters, and answers a
+  `TextArea.Paragraph(rank: Rank = .ink, bold: Bool = false)`. It is asked for every paragraph as the area gets the keyboard,
+  and then for the one that is typed in. Keep it cheap, and let the text alone decide: nothing tells the area that a value
+  the closure reads has changed.
+
 One known limit: a tooltip that reaches over a text area shows behind it.
 
 Full form: `TextArea(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit:
-TextField.Commit = .everyKey, when: Reading<Bool>? = nil, check: ((String) -> String?)? = nil)`.
+TextField.Commit = .everyKey, when: Reading<Bool>? = nil, check: ((String) -> String?)? = nil, face: Text.Face = .mono,
+spelling: Bool = false, paragraphs: ((String) -> TextArea.Paragraph)? = nil)`.
 
 ### Number field
 

@@ -4,8 +4,10 @@ import CoreText
 /// The system's own text view, which a surface puts into the box of the field that has the focus (spec
 /// section 19: "Text entry … use the system's own machinery. Mullion draws around them; it does not rebuild
 /// them"). Editing keys, selection, undo, input methods and the pointer inside the text are the system's.
-@MainActor final class FieldEditor: NSTextView {
+@MainActor final class FieldEditor: NSTextView, @preconcurrency NSTextStorageDelegate {
     weak var surface: Surface?
+    /// How the paragraphs of the text area look that it is lent to. Nil where all look alike.
+    var dress: Dress? { didSet { textStorage?.delegate = dress == nil ? nil : self } }
     /// Told after each change the user makes.
     var typed: ((String) -> Void)?
     /// The line box it was given, as the painter would draw a line of text there.
@@ -433,12 +435,46 @@ extension Surface {
     /// Gives a text view the face and the colours of the theme worn now, and answers the face.
     @discardableResult func wear(_ editor: FieldEditor, ink: Token<Color>) -> CTFont {
         let theme = look.theme
-        let font = look.fonts.line("", family: theme[.fontMono], size: theme[.textBody], bold: false).font
-        if editor.font !== font { editor.font = font as NSFont }
-        editor.textColor = NSColor(cgColor: theme[ink].cgColor)
+        let area = editor === self.editor ? editing as? TextAreaNode : nil
+        let font = font(area?.face ?? .mono)
+        if let area, let looks = area.paragraphs {
+            wear(editor, ink, looks, plain: font, bold: self.font(area.face, bold: true))
+        } else {
+            // Equal, and not the same: the system shares the attributes of texts that look alike.
+            if editor.font != font as NSFont { editor.font = font as NSFont }
+            editor.textColor = NSColor(cgColor: theme[ink].cgColor)
+        }
         editor.insertionPointColor = NSColor(cgColor: theme[.ink].cgColor)
         editor.selectedTextAttributes = [.backgroundColor: NSColor(cgColor: theme[.tint].cgColor) as Any]
         return font
+    }
+
+    /// The face that is typed in, in the theme worn now.
+    func font(_ face: Text.Face, bold: Bool = false) -> CTFont {
+        let theme = look.theme
+        return look.fonts.line(
+            "", family: theme[face.family], size: theme[face.size], bold: bold, evenDigits: face.isData
+        ).font
+    }
+
+    /// The same for an area whose paragraphs have looks of their own. A layout that changes none of it dresses nothing.
+    private func wear(
+        _ editor: FieldEditor, _ ink: Token<Color>, _ looks: @escaping @MainActor (String) -> TextArea.Paragraph,
+        plain: CTFont, bold: CTFont
+    ) {
+        let theme = look.theme
+        let isOff = ink == .off
+        func color(_ rank: Rank) -> NSColor { NSColor(cgColor: theme[isOff ? .off : rank.color].cgColor) ?? .textColor }
+        let was = editor.dress
+        let isWorn =
+            was?.plain === plain && was?.bold === bold
+            && [Rank.ink, .muted, .accent, .warning, .problem].allSatisfy { was?.ink($0) == color($0) }
+        guard !isWorn else { return }
+        editor.dress = FieldEditor.Dress(plain: plain as NSFont, bold: bold as NSFont, ink: color, looks: looks)
+        editor.typingAttributes = [.font: plain as NSFont, .foregroundColor: color(.ink)]
+        editor.textStorage?.beginEditing()
+        editor.dress(NSRange(location: 0, length: editor.textStorage?.length ?? 0))
+        editor.textStorage?.endEditing()
     }
 
     /// Takes the text view away. The part that had it reads its text before.
@@ -452,6 +488,7 @@ extension Surface {
         if !editor.isFieldEditor { (node as? TextAreaNode)?.handedBack(editor) }
         editor.steps = nil
         editor.typed = nil
+        editor.dress = nil
         // Neither the text nor the steps of this typing stay in the view lent to the next part.
         editor.string = ""
         editor.host?.removeFromSuperview()

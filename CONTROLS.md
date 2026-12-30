@@ -450,6 +450,10 @@ window frame ("Title bar", below). What a user must know:
 
 - A text field with several lines. It scrolls inside its box, and can grow with its content up to a largest height.
 - Return makes a new line; command-return commits.
+- **Face:** `font.mono`, or with `face: .prose` the face a paragraph is read in, for a script. `paragraphs` gives single paragraphs
+  a rank and bold, as the title lines of a script: in the box while it is typed, and at rest.
+- **Spelling:** with `spelling`, words the system's checker does not know have dots under them in `color.bad`. They are looked
+  up as the area gets the keyboard and while it is typed in, and stay marked at rest. Nothing is corrected by itself.
 - **Cost:** typing delay with 10,000 lines of text in it; only the visible lines are laid out.
 - As built: it scrolls inside its box at rest too, by the wheel or the trackpad, and keeps its
   text, its selection, how far it is scrolled and its undo steps while another part has the keyboard. One case
