@@ -43,7 +43,7 @@ import Foundation
     let hint: String
     /// What it would do now, asked as one of its controls is pointed at: `hint(_:)`.
     private(set) var hintNow: (@MainActor () -> String)?
-    /// What its line in the menu bar reads now, asked as its menu opens: `menuName(_:)`.
+    /// What its line in a menu reads now, asked as the menu opens: `menuName(_:)`.
     private(set) var menuNameNow: (@MainActor () -> String)?
     /// True for one that works with what is typed in a field: `takingTyped()`.
     private(set) var takesTyped = false
@@ -145,15 +145,17 @@ import Foundation
         return new
     }
 
-    /// Says in the menu bar what the command would do now, in place of its name:
+    /// Says in the menu bar, and in a `Menu` of commands, what the command would do now, in place of its name:
     ///
     /// ```swift
     /// Command("edit.undo", name: "Undo", key: .command("z")) { history.undo() }
     ///     .menuName { history.next.map { "Undo \($0.name)" } ?? "" }
     /// ```
     ///
-    /// `now` is asked as the menu opens and as the key is pressed, and at no other time. The text is shown as it is given.
-    /// Where it is empty, and everywhere else, the command's name stands.
+    /// `now` is asked as the menu opens and as the key is pressed, and at no other time. The text is not looked up in the
+    /// app's strings table. Where it is empty, and everywhere else, the command's name stands.
+    ///
+    /// For a text that changes by itself this is the way: a change of the commands makes the whole menu bar again.
     public func menuName(_ now: @escaping @MainActor () -> String) -> Command {
         var new = self
         new.menuNameNow = now
@@ -163,6 +165,12 @@ import Foundation
     /// The name as the user reads it. The library's own names are words already; an app's are looked up in
     /// its strings table.
     func named(by written: (String) -> String) -> String { isLibrarys && !isRenamed ? name : written(name) }
+
+    /// What its line reads in a menu that opens now.
+    func menuLine(by written: (String) -> String) -> String {
+        let now = menuNameNow?() ?? ""
+        return now.isEmpty ? named(by: written) : now
+    }
 
     /// "Its default shortcuts: none, one or two": the first two of these, each once.
     private static func two(_ keys: [Key]) -> [Key] {

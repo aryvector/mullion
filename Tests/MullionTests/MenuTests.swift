@@ -413,6 +413,42 @@ import Testing
         #expect(surface.keyPressed(.down) && surface.keyPressed(.return) && ran.ids == ["rename"])
     }
 
+    // A line whose command says what it would do now (`Command.menuName`) reads as in the menu bar: asked as the menu opens and
+    // at no other time, in a menu inside it too, and the command's name where the block says nothing.
+    @Test func aLineOfAButtonsMenuSaysWhatItsCommandWouldDoNow() throws {
+        var (now, asked) = ("Auto, now half size", 0)
+        let surface = show(Ran()) {
+            Button("Preview", menu: Menu(["size.auto", .submenu("More", ["size.auto"]), "text.rename"]))
+        }
+        surface.commands = CommandBook {
+            [
+                Command("size.auto", name: "Auto") {}
+                    .menuName {
+                        asked += 1
+                        return now
+                    },
+                Command("text.rename", name: "Rename") {},
+            ]
+        }
+        surface.keyPressed(.tab)
+        func names() throws -> [String] {
+            #expect(surface.keyPressed(.space))
+            let open = try #require(menus(surface).first).items.map(\.name)
+            #expect(surface.keyPressed(.down) && surface.keyPressed(.down) && surface.keyPressed(.right))
+            let inside = try #require(menus(surface).last).items.map(\.name)
+            surface.closeOverlay()
+            return open + inside
+        }
+        #expect(asked == 0)
+        #expect(try names() == ["Auto, now half size", "More", "Rename", "Auto, now half size"])
+        #expect(asked == 2)
+        now = "Auto, now full size"
+        #expect(try names() == ["Auto, now full size", "More", "Rename", "Auto, now full size"])
+        now = ""
+        #expect(try names() == ["Auto", "More", "Rename", "Auto"])
+        #expect(surface.commands?.find("size.auto")?.name == "Auto")
+    }
+
     // CONTROLS, "Layout menu": "the menu closes from the same button". A menu with more lines than the window
     // has room for under its button scrolls in that room: it never lies over the button it came from.
     @Test func aMenuTooTallForTheRoomUnderItsButtonLeavesTheButtonFree() throws {

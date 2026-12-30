@@ -6,6 +6,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
+- Changed: a line of a `Menu` reads what `Command.menuName` gives as the menu opens, as the line of the menu bar does.
 - Fixed: macOS changed what was typed into a field: two hyphens into a long dash, straight quotes into curly ones, a short form
   into its phrase. What is typed stays as it is typed.
 - Fixed: the focus ring was not seen on a part filled with the accent, where it stands inside the part: the chosen tool or the

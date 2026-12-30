@@ -53,7 +53,7 @@ struct MenuEntry {
         open(top, named: Words.menu, lit: nil)
     }
 
-    /// The lines of a menu of commands: the name, the key, the tick and whether a line can be chosen come
+    /// The lines of a menu of commands: the name or what it would do now, the key, the tick and whether a line can be chosen come
     /// from the command.
     private func entries(_ items: [Menu.Item]) -> [MenuEntry] {
         guard let surface, let book = surface.commands else { return [] }
@@ -64,7 +64,7 @@ struct MenuEntry {
                 guard let command = book.find(id) else { return nil }
                 let isOff = command.enabled?.value == false || !book.allows(command, on: surface)
                 let row = MenuRow(
-                    name: command.named { surface.look.written($0) }, isTicked: command.on?.value == true,
+                    name: command.menuLine { surface.look.written($0) }, isTicked: command.on?.value == true,
                     key: book.keys(of: id).first,
                     isOff: isOff
                 ) { [weak surface] in

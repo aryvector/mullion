@@ -48,8 +48,8 @@ Command("clip.insert", name: "Insert", hint: "Puts the clip in at the playhead."
 
 Where the block gives an empty text, and in command search, the fixed `hint` stands.
 
-In the menu bar a command can say what it would do now in place of its name. The block is asked as the menu opens, and its
-text is shown as it is. Where it gives an empty text the name stands:
+In the menu bar, and in a `Menu` that a button or a right click opens, a command can say what it would do now in place of its
+name. The block is asked as the menu opens. Where it gives an empty text the name stands:
 
 ```swift
 Command("edit.undo", name: "Undo", key: .command("z")) { history.undo() }
