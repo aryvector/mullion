@@ -270,6 +270,7 @@ Link.init(_:rank:when:action:): @MainActor init(_ name: String, rank: Rank = .in
 Link: @MainActor struct Link
 List.init(_:selected:named:rowHeight:columns:typeToJump:onOpen:reorder:onMove:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<IndexSet>, named name: String, rowHeight: Token<Double> = .sizeRow, columns: Token<Double>? = nil, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 List.init(_:selected:named:rowHeight:columns:typeToJump:onOpen:reorder:onMove:dragsOut:row:empty:): @MainActor init(_ rows: ListValue<T>, selected: Value<Int?>, named name: String, rowHeight: Token<Double> = .sizeRow, columns: Token<Double>? = nil, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (Int) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable (IndexSet, Int) -> Void)? = nil, dragsOut: Bool = false, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+List.takesNames(asks:_:): @MainActor func takesNames(asks: Value<Int?>? = nil, _ take: @escaping @MainActor @Sendable (Int, String) -> Void) -> List<T>
 List: @MainActor struct List<T> where T : Equatable
 ListValue.append(_:): @MainActor func append(_ row: T)
 ListValue.count: @MainActor let count: Reading<Int>
@@ -384,6 +385,8 @@ Reading.value: @MainActor var value: T { get }
 Reading: @MainActor class Reading<T>
 Row.init(gap:align:wraps:_:): @MainActor init(gap: Token<Double> = .space4, align: Align = .center, wraps: Bool = false, @Parts _ parts: () -> [any Part])
 Row: @MainActor struct Row
+RowName.init(_:rank:bold:cut:): @MainActor init(_ name: String, rank: Rank = .ink, bold: Bool = false, cut: Text.Cut = .end)
+RowName: @MainActor struct RowName
 Rule.init(): @MainActor init()
 Rule: @MainActor struct Rule
 Scheme.dark: case dark
@@ -445,7 +448,9 @@ Text.init(_:rank:size:face:bold:lines:cut:verbatim:selectable:): @MainActor init
 Text.init(_:rank:size:face:bold:lines:cut:verbatim:selectable:): @MainActor init(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, bold: Bool = false, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
 Text.onPress(when:_:): @MainActor func onPress(when enabled: Reading<Bool>? = nil, _ action: @escaping @MainActor @Sendable () -> Void) -> any Part
 Text: @MainActor struct Text
-TextArea.init(_:text:placeholder:lines:commit:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
+TextArea.Paragraph.init(rank:bold:): init(rank: Rank = .ink, bold: Bool = false)
+TextArea.Paragraph: struct Paragraph
+TextArea.init(_:text:placeholder:lines:commit:when:check:face:spelling:paragraphs:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil, face: Text.Face = .mono, spelling: Bool = false, paragraphs: (@MainActor @Sendable (String) -> TextArea.Paragraph)? = nil)
 TextArea.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
 TextArea: @MainActor struct TextArea
 TextCase.asWritten: case asWritten
@@ -560,6 +565,7 @@ ToolStrip.init(_:selected:showsNames:hasNamesItem:_:): @MainActor init(_ tools: 
 ToolStrip: @MainActor struct ToolStrip
 Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<Set<T>>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable ([T], Int, T?) -> Void)? = nil, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
 Tree.init(_:holds:children:open:selected:named:rowHeight:typeToJump:onOpen:reorder:onMove:row:empty:): @MainActor init(_ roots: ListValue<T>, holds: @escaping @MainActor @Sendable (T) -> Bool, children: @escaping @MainActor @Sendable (T) -> ListValue<T>, open: Value<Set<T>>, selected: Value<T?>, named name: String, rowHeight: Token<Double> = .sizeRow, typeToJump: (@MainActor @Sendable (T) -> String)? = nil, onOpen: (@MainActor @Sendable (T) -> Void)? = nil, reorder: Bool = false, onMove: (@MainActor @Sendable ([T], Int, T?) -> Void)? = nil, @Parts row: @escaping @MainActor @Sendable (T) -> [any Part], @Parts empty: () -> [any Part] = { [] })
+Tree.takesNames(asks:_:): @MainActor func takesNames(asks: Value<T?>? = nil, _ take: @escaping @MainActor @Sendable (T, String) -> Void) -> Tree<T>
 Tree: @MainActor struct Tree<T> where T : Hashable
 Undo.builtIn(steps:): static func builtIn(steps: Int) -> Undo
 Undo.builtIn: static let builtIn: Undo

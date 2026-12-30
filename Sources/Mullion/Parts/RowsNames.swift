@@ -17,6 +17,7 @@ import AppKit
 public struct RowName: BuiltIn {
     let make: @MainActor () -> RowNameNode
 
+    /// A name in a row, drawn as a `Text` of this rank, weight and cut is.
     public init(_ name: String, rank: Rank = .ink, bold: Bool = false, cut: Text.Cut = .end) {
         make = { RowNameNode(.fixed(name), rank: rank, cut: cut, verbatim: true, bold: bold) }
     }

@@ -37,6 +37,7 @@ public struct TextArea: BuiltIn {
         let rank: Rank
         let bold: Bool
 
+        /// A paragraph of this rank, bold or not.
         public init(rank: Rank = .ink, bold: Bool = false) { (self.rank, self.bold) = (rank, bold) }
     }
 
