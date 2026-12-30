@@ -221,6 +221,48 @@ import Testing
         #expect(Double(text.frame.height) == Double(text.rows.count * 16))
     }
 
+    /// The wrapped texts whose lines are wider than the text itself, or taller together, at that width.
+    private func runOut(_ part: any Part, _ room: Double) -> [String] {
+        let (_, root) = show(Scroll { part }, room, 600)
+        return texts(root).filter { $0.wrapsItself }.compactMap { text in
+            let widest = text.rows.map { width($0) }.max() ?? 0
+            // A word alone can be wider than its place: no line is broken inside a word.
+            let word = text.written.split(separator: " ").map { width(String($0)) }.max() ?? 0
+            let isWide = widest > max(Double(text.frame.width), word) + 0.5
+            let isTall = Double(text.rows.count * 16) > Double(text.frame.height) + 0.5
+            return isWide || isTall ? "\(room): \(widest) x \(text.rows.count * 16) in \(text.frame.size)" : nil
+        }
+    }
+
+    // SPEC 5: "In a row a part that wraps is measured at the width the row then gives it", also beside a part that wraps
+    // too and has a smallest width, a largest one or a long word: a form with fields beside a picture and its words.
+    @Test(arguments: ["smallest", "largest", "word", "nested", "form"])
+    func aWrappedTextKeepsNoLinesOfAWiderPlace(_ beside: String) {
+        let words = "built in. new theme makes a copy of it that you can change."
+        func part() -> any Part {
+            Row(align: .start) {
+                switch beside {
+                case "smallest": Text(Self.long, lines: .wrap).width(.fill).smallest(width: 200)
+                case "largest": Text(Self.long, lines: .wrap).largest(width: 120)
+                case "word": Text("a " + String(repeating: "m", count: 28), lines: .wrap).width(.fill)
+                case "nested":
+                    Row(align: .start) {
+                        Text(words, lines: .wrap).width(.fill).smallest(width: 120)
+                        Text(words, lines: .wrap).width(.fill)
+                    }.width(.fill)
+                default:
+                    Column { TextField("name", text: Value("a")).width(.fill) }.width(.fill).smallest(width: 200)
+                }
+                Column {
+                    Text("drawn again.", lines: .wrap).width(.fill)
+                    Switcher(Value(true)) { if $0 { Text(words, lines: .wrap).width(.fill) } }.width(.fill)
+                }.width(.fill)
+            }.width(.fill)
+        }
+        let found = stride(from: 280.0, through: 700, by: 7).flatMap { runOut(part(), $0) }
+        #expect(found.isEmpty, "\(found.count) of 61 widths, the first \(found.first ?? "")")
+    }
+
     // SPEC 5, "One pass": a wrapped text does not cost a second pass.
     @Test func aLayoutWithWrappedTextsStillMeasuresEachPartOnce() {
         let root = Column {

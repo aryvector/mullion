@@ -294,37 +294,50 @@ public struct Rule: BuiltIn {
             for name in names { name.nameWide = min(widest, pass.room / 2) }
             pass.turnsOnRoom = true
         }
-        var request = Request()
         let between = pass.theme[gap] * Double(gaps)
         let inner = pass.room - 2 * pass.theme[pad.width]
-        func count(_ child: Node, room: Double) {
+        func measure(_ child: Node, room: Double) {
             pass.room = room
-            let asked = child.measure(pass)
-            needs += needed(child)
-            request.least[axis] += asked.least[axis]
-            request.wanted[axis] += asked.wanted[axis]
-            request.least[axis.other] = max(request.least[axis.other], asked.least[axis.other])
-            request.wanted[axis.other] = max(request.wanted[axis.other], asked.wanted[axis.other])
+            _ = child.measure(pass)
         }
-        // In a row the parts that wrap are measured last, each once, with the width the row will give it:
-        // what the others leave, shared as `arrange` shares it with the others that fill.
+        // In a row the parts that wrap are measured last, with the width the row will give them: what the others leave,
+        // shared as `arrange` shares it with the others that fill.
         let wraps = axis == .across && children.contains(where: \.wraps)
-        for child in children where !(wraps && child.wraps) { count(child, room: axis == .down ? inner : .infinity) }
+        for child in children where !(wraps && child.wraps) { measure(child, room: axis == .down ? inner : .infinity) }
         if wraps {
             let shares =
                 inner.isFinite
                 ? Share.out(
                     inner - between,
                     among: children.map { child in
-                        child.wraps
-                            ? Share.Taker(least: 0, most: child.largest[axis] ?? .infinity)
-                            : child.held[axis].fills
-                                ? Share.Taker(
-                                    least: child.request.least[axis], most: child.largest[axis] ?? .infinity)
-                                : Share.Taker(fixed: child.request.wanted[axis])
+                        guard !child.wraps else {
+                            child.setLimits(pass.theme)
+                            return Share.Taker(
+                                least: child.smallest[axis] ?? 0, most: child.largest[axis] ?? .infinity)
+                        }
+                        return child.held[axis].fills
+                            ? Share.Taker(least: child.request.least[axis], most: child.largest[axis] ?? .infinity)
+                            : Share.Taker(fixed: child.request.wanted[axis])
                     })
                 : children.map { _ in Double.infinity }
-            for (child, share) in zip(children, shares) where child.wraps { count(child, room: max(share, 0)) }
+            for (child, share) in zip(children, shares) where child.wraps { measure(child, room: max(share, 0)) }
+            // One of them can need more than its share, as for a long word or a smallest width inside it. The others
+            // have less than they were asked for then, and are asked once more, for what they get.
+            if inner.isFinite {
+                needs = children.reduce(0) { $0 + needed($1) }
+                for (child, (asked, given)) in zip(children, zip(shares, share(inner - between, pass)))
+                where child.wraps && asked > given && child.request.wanted[axis] > given {
+                    measure(child, room: given)
+                }
+            }
+        }
+        needs = children.reduce(0) { $0 + needed($1) }
+        var request = Request()
+        for asked in children.map(\.request) {
+            request.least[axis] += asked.least[axis]
+            request.wanted[axis] += asked.wanted[axis]
+            request.least[axis.other] = max(request.least[axis.other], asked.least[axis.other])
+            request.wanted[axis.other] = max(request.wanted[axis.other], asked.wanted[axis.other])
         }
         for side in [Axis.across, .down] {
             let more = 2 * pass.theme[pad[side]] + (side == axis ? between : 0)

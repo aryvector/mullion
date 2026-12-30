@@ -123,8 +123,9 @@ flowchart LR
     A[a fixed part<br>gets its size] --> B[a hugging part gets its content's size] --> C[filling parts share what is left]
 ```
 
-Gaps come from the space scale. Each part is measured once and placed once, however deep it lies. In a right-to-left language
-the window is mirrored without a change to the app.
+Gaps come from the space scale. Each part is measured once and placed once, however deep it lies. A part that wraps
+is measured again only where its row has less room for it than it was measured for. In a right-to-left language the window is
+mirrored without a change to the app.
 
 ## 6. Values
 

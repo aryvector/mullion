@@ -79,7 +79,8 @@ enum Pointer: Equatable {
 /// One part as it lives in a window: its place in the tree, its wishes, its box.
 ///
 /// Layout is one pass (spec section 5, "One pass"): `measure` asks each node once, children first, what it
-/// needs; `place` then hands each node its box once, parents first. No node is asked again.
+/// needs; `place` then hands each node its box once, parents first. Only a part that wraps
+/// is asked once more, where its row or its area has less room for it than it was asked for.
 @MainActor class Node {
     private(set) weak var parent: Node?
     private(set) var children: [Node] = []
@@ -524,7 +525,7 @@ enum Pointer: Equatable {
         #if DEBUG
             pass.measured += 1
         #endif
-        for limit in limits { limit(self, pass.theme) }
+        setLimits(pass.theme)
         // A part of a fixed or limited width offers its children that width and no more.
         let offered = pass.room
         switch wish.width {
@@ -547,6 +548,9 @@ enum Pointer: Equatable {
             wanted: CGSize(width: width.wanted, height: height.wanted))
         return request
     }
+
+    /// Reads its smallest and largest size from the theme.
+    final func setLimits(_ theme: Theme) { for limit in limits { limit(self, theme) } }
 
     /// One axis of a request, after the wish and the limits. A part that hugs never shrinks under its content;
     /// one that fills shrinks down to its smallest size.
