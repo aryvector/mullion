@@ -125,17 +125,16 @@ import AppKit
 
     /// The rows for what is typed now: the commands that can run, then those that cannot, then the app's
     /// rows; in each the better match first, and otherwise the order the app gave. A name that only holds the letters
-    /// apart comes after all of those. Where no name holds what was typed side by side, those with the most of its words
-    /// come first.
+    /// apart comes after all of those. A name with every word that was typed is found too, after those that hold them side by
+    /// side. Where no name does that, those with the most of the words are found.
     private func filter() {
         let match = NameMatch(query.value)
         var places = entries.map { match.places(in: $0.folded) }
-        if !places.contains(where: { $0.map { $0.rank < NameMatch.Rank.words } ?? false }) {
-            let words = entries.map { match.words(in: $0.folded) }
-            let most = words.map(\.count).max() ?? 0
-            for (place, held) in words.enumerated() where most > 0 && held.count == most {
-                places[place] = (held.marks, NameMatch.Rank.words)
-            }
+        func isWhole(_ place: Int) -> Bool { places[place].map { $0.rank < NameMatch.Rank.words } ?? false }
+        let words = entries.map { match.words(in: $0.folded) }
+        let least = places.indices.contains(where: isWhole) ? match.wordCount : words.map(\.count).max() ?? 0
+        for (place, held) in words.enumerated() where least > 0 && held.count == least && !isWhole(place) {
+            places[place] = (held.marks, NameMatch.Rank.words)
         }
         var ranked: [(section: Int, rank: Int, place: Int, found: Found)] = []
         for (place, entry) in entries.enumerated() {

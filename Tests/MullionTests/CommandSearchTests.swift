@@ -887,6 +887,23 @@ import Testing
         #expect(search.found.map(\.name) == names)
     }
 
+    // A name that has every word that says something is found also where another one holds the letters side by side, and one that
+    // can run comes before one that cannot. A name with only some of the words is not.
+    @Test func aNameWithAllTheWordsIsFoundBesideOneWithTheTypedLetters() throws {
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("thumbnail.card", name: "Add a card", when: Value(false)) {},
+                Command("element.card", name: "Add card") {},
+                Command("title.add", name: "Add title") {},
+            ] + Standard.commands.map(\.id).map(Command.remove)
+        }
+        let surface = show(commands) { Text("clips") }
+        let search = try open(surface)
+        try type("add a card", into: surface)
+        #expect(search.found.map(\.name) == ["Add card", "Add a card"])
+        #expect(search.found.first?.marks == [0, 1, 2, 4, 5, 6, 7])
+    }
+
     @Test func whileItIsOpenAKeyWritesIntoTheFieldAndRunsNoCommand() throws {
         var ran: [String] = []
         let surface = show(clips { ran.append($0) }) { Button("Other") {} }

@@ -863,8 +863,9 @@ There is no toast (`SPEC.md` section 14).
 - One key opens a field over the window. Typing filters every command by name; the letters that matched are marked.
   Each row shows the name, its group and its key. Return runs the first or the selected row. Escape closes.
 - Commands that cannot run now are listed last, dimmed, with the reason in their hint.
-- **What is found:** first the names that hold what was typed side by side. Where none does, as for a question, those with the
-  most of the typed words, whatever their order: "how do I fade" finds "Fade the sound". Small words such as "how" and
+- **What is found:** first the names that hold what was typed side by side, then those with every typed word, whatever their
+  order: "add a card" finds "Add card" too. Where no name holds it side by side, as for a question, those with the most of the
+  typed words: "how do I fade" finds "Fade the sound". Small words such as "how" and
   "the" do not count; they are a text of the table, for a translation. Names that only hold the letters somewhere apart are
   listed after all others, also after the app's own rows.
 - It is the new user's way to find a command and the expert's fast way to run one.

@@ -4,6 +4,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 ## Unreleased
 
+- Fixed: command search did not list a name with all the typed words, "Add card" for "add a card", where another name held the
+  typed letters side by side.
 - Fixed: a mover of a custom part that a scroll brought further into view showed its old drawing, stretched.
 - Fixed: the focus ring of a part at the window's edge was cut off there. It stands just inside, as at the edge of a scrolled
   area.

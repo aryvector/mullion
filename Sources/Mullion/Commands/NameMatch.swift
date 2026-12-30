@@ -1,8 +1,8 @@
 /// What was typed into command search, held against a name (CONTROLS, "Command search": "Typing filters every
 /// command by name; the letters that matched are marked").
 ///
-/// A name matches when it holds the typed letters in their order, with or without the spaces that were typed. Where no name
-/// holds them side by side, as with a question, `words(in:)` finds the names by single words.
+/// A name matches when it holds the typed letters in their order, with or without the spaces that were typed. `words(in:)`
+/// finds the names by single words, as for a question.
 struct NameMatch {
     /// How well a name matches, the best first.
     enum Rank {
@@ -30,6 +30,9 @@ struct NameMatch {
         let telling = all.filter { !dropped.contains($0) }
         words = parts.count > 1 ? (telling.isEmpty ? all : telling) : []
     }
+
+    /// How many of the typed words are looked for. None for a single one.
+    var wordCount: Int { words.count }
 
     private static func words(of name: [Character]) -> [ArraySlice<Character>] {
         name.split { !$0.isLetter && !$0.isNumber }
