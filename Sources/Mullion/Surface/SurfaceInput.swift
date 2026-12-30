@@ -658,7 +658,9 @@ extension Surface {
         let new = ring().map { $0.box.intersection($0.view) }
         guard new != ringDrawn else { return }
         if let ringDrawn { redraw(ringDrawn) }
-        if let new { redraw(new) }
+        // All the room of a ring where the part stands now: one that went along with a scroll and now stands inside, or no
+        // longer, is there too.
+        if new != nil, let focused { redraw(focused.ring(in: look.theme).intersection(view(of: focused))) }
         ringDrawn = new
     }
 

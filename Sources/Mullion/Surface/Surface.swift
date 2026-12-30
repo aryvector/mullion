@@ -730,6 +730,11 @@ import AppKit
     /// its ring is drawn on that layer.
     private var focusIsInOverlay: Bool { overlay.map { focused?.isInside($0) == true } ?? false }
 
+    /// True while the part with the focus shows on the layers of a scrolled area around it.
+    private var focusIsLifted: Bool {
+        sequence(first: focused, next: { $0?.parent }).dropFirst().contains { ($0 as? ScrollNode)?.isLifted == true }
+    }
+
     /// Clears what a layer is asked to draw, moves the context to the layer's corner on the surface, and gives
     /// the painter and the area asked, on the surface.
     private func painting(in context: CGContext, at corner: CGPoint, scale: Double) -> (Painter, CGRect) {
@@ -745,7 +750,8 @@ import AppKit
         pending.remove(cell)
         let (painter, area) = painting(in: context, at: tile.frame.origin, scale: tile.contentsScale)
         if let root { paint(root, behind(painter), area) }
-        if !focusIsInOverlay { paintRing(painter) }
+        // The ring in a scrolled area moves with the area's own layers: one drawn here under them would stay behind.
+        if !focusIsInOverlay, !focusIsLifted { paintRing(painter) }
         if let overlay { paint(overlay, painter, area) }
         if focusIsInOverlay { paintRing(painter) }
         if let tip { paint(tip, painter, area) }

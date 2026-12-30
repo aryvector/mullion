@@ -128,6 +128,29 @@ import Testing
         }
     }
 
+    // The ring of a part in a scrolled area is on the area's own layers alone. The window's layer under them may be drawn while
+    // it shows, as for a part beside the area that changed: a ring on that one would stay when the area scrolls.
+    @Test func theRingOfAPartInAScrolledAreaGoesWithTheScroll() throws {
+        let surface = try show(
+            Row(gap: .space0) {
+                bars(4)
+                Scroll {
+                    Column { Button("Go") {} }.padding(.space8)
+                    bars(30, 80, gap: .space0)
+                }
+            }, 400, 300)
+        surface.focus(find(ButtonNode.self, in: surface.root))
+        try same(surface, "with the focus")
+        surface.redraw(surface.bounds)
+        try same(surface, "all drawn again")
+        let scroll = try #require(find(ScrollNode.self, in: surface.root))
+        #expect(scroll.isLifted)
+        for place in [10.0, 25, 0] {
+            scroll.move(to: place)
+            try same(surface, "scrolled to \(place)")
+        }
+    }
+
     // The ring of a part beside a scrolled area reaches over the edge of the area, and stays there while the area scrolls.
     @Test func theRingOfAPartBesideAScrolledAreaIsWhole() throws {
         let surface = try show(
