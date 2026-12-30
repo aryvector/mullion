@@ -584,6 +584,10 @@ extension Words {
     /// The step of undo of what was dragged and let go.
     static var drop: String { text("Drop") }
     static var editCell: String { text("Edit cell") }
+    /// The step of undo of a name typed in its row, and what a screen reader can do there.
+    static var rename: String { text("Rename") }
+    /// What a screen reader calls the field of such a name.
+    static var rowName: String { text("Name") }
     static var headSortHint: String { text("Click to sort by this column. Drag to move it.") }
     static var headMoveHint: String { text("Drag to move this column.") }
     static var headWidthHint: String { text("Drag to change the width of this column.") }

@@ -302,6 +302,8 @@ extension Surface {
         count(\.down)
         held = Key.Held(event.modifierFlags)
         let point = place(of: event)
+        // The window got the keyboard after the button went down: by this press.
+        pressBroughtWindow = event.timestamp < gotKeyboardAt
         let took = pointerDown(at: point, clicks: event.clickCount)
         // The system made the surface the window's first responder for this press. The keyboard goes back to
         // the text view of the part that has the focus still: after a press on a field's label or its clear

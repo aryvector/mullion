@@ -50,6 +50,39 @@ List(presets, selected: preset, named: "Presets", rowHeight: Token("app.size.pre
 The two sizes are [names of your own](tokens-and-themes.md#add-names-of-your-own). The things of a line share its width
 equally. Left and right go from one to the next, up and down from line to line. All else is as in any list.
 
+### Names typed in their rows
+
+`List.takesNames(asks: Value<Int?>? = nil, _ take: (Int, String) -> Void)` lets the user type the name of a thing in its row.
+In the row, `RowName(_ name: String, rank: Rank = .ink, bold: Bool = false, cut: Text.Cut = .end)` marks where the name stands:
+
+```swift
+let asksForName = Value<Int?>(nil, undo: false)
+
+List(folders, selected: folder, named: "Folders") { folder in
+    Icon(.folder)
+    RowName(folder.name)
+    Text("\(folder.files)", rank: .muted, verbatim: true)
+}
+.takesNames(asks: asksForName) { row, name in folders.replace(at: row, with: Folder(name)) }
+
+// in the command "new folder":
+folders.append(Folder("New folder"))
+asksForName.value = folders.rows.count - 1
+```
+
+- Return begins the typing, and so does a click on the name of the one row that is selected. The name is selected whole.
+- `asks` begins it from the app. The row is selected and brought into view, and the value goes back to nil by itself.
+- Return takes the new name, and so does leaving the row. Escape keeps the old one. Tab takes it and leaves the list. `take` gets
+  the row's place and the name; what it changes is one step of undo, "Rename". It does not get an empty name, or the one the row
+  had. Whether two rows may have one name is for the app to say.
+- With `onOpen`, a double click opens the row and return types the name; ⌘↓ opens the row from the keyboard. The click on the
+  name then waits as long as a double click may take. A row without a `RowName` is opened by return.
+- A `RowName` takes the room the other parts of the row leave. Without `takesNames` it is a text.
+
+Write `takesNames` directly after the list, before `width`, `menu` and the like. A screen reader is offered "Rename" for the row.
+
+A tree does the same with things in place of places: `Tree.takesNames(asks: Value<T?>? = nil, _ take: (T, String) -> Void)`.
+
 ## Tree
 
 ```swift
@@ -404,7 +437,7 @@ struct Library: App {
 
 ## Types on this page
 
-`List`, `Tree`, `Table`, `TableColumn`, `TableSort`, `CellEdit`, `Dragged`, `Part.takesDrops(hint:drop:)` and
+`List`, `RowName`, `Tree`, `Table`, `TableColumn`, `TableSort`, `CellEdit`, `Dragged`, `Part.takesDrops(hint:drop:)` and
 `EmptyState.takesRows(hint:_:)`.
 
 [Resources](resources.md) says what each part costs.

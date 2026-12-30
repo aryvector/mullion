@@ -156,6 +156,12 @@ import Foundation
     /// The cells of a table's row, where this is one.
     var cells: TableCellsNode? { content.children.first as? TableCellsNode }
 
+    /// The name in the row, where the app marked one.
+    var name: RowNameNode? {
+        func find(_ node: Node) -> RowNameNode? { node as? RowNameNode ?? node.children.lazy.compactMap(find).first }
+        return find(content)
+    }
+
     override var tone: Painter.Tone? {
         switch state {
         case .plain: nil

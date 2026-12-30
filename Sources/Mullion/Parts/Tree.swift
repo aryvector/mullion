@@ -130,6 +130,15 @@ public struct Tree<T: Hashable>: BuiltIn {
         return node
     }
 
+    /// The same tree with something more given to its rows.
+    init(from tree: Tree<T>, _ more: @escaping @MainActor (RowsNode) -> Void) {
+        make = {
+            let node = tree.make()
+            if let rows = node as? RowsNode { more(rows) }
+            return node
+        }
+    }
+
     func node() -> Node { make() }
 }
 

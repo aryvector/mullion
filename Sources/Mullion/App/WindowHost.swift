@@ -471,7 +471,10 @@ import AppKit
     /// What is typed in the window and not yet taken is taken, so that what the app saves as it closes has it.
     func takeTyped() { if surface.overlay?.isModal != true { surface.focused?.takeTyped() } }
 
-    func windowDidBecomeKey(_ notification: Notification) { gotKeyboard?(window) }
+    func windowDidBecomeKey(_ notification: Notification) {
+        surface.gotKeyboardAt = ProcessInfo.processInfo.systemUptime
+        gotKeyboard?(window)
+    }
 
     func windowWillClose(_ notification: Notification) {
         // Also where the app closes it, which asks nobody.

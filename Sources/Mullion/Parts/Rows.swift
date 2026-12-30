@@ -81,6 +81,10 @@ import Foundation
     private(set) var lanes = 1
     var hasColumns: Bool { least != nil }
     var onOpen: (@MainActor (Int) -> Void)?
+    /// The names its rows show, where the user types them (`RowsNames.swift`).
+    var names: Names?
+    /// True for the press that brought the keyboard here, until it is over.
+    var cameByPress = false
     /// What shows in place of the rows while there are none.
     private let blank: EmptyStateNode
     /// The rows that have nodes, by place.
@@ -177,6 +181,8 @@ import Foundation
 
     var count: Int { source.count() }
 
+    override func joined() { askForName() }
+
     override var clips: Bool { true }
     override var paints: Bool { true }
     // As many stand side by side as the width has room for, so the width says how tall they all are.
@@ -190,7 +196,7 @@ import Foundation
     override var speaksAlone: Bool { count > 0 }
     /// The keyboard's row, or the first: a collection that takes the focus in a scrolled area does not move
     /// the area to its end.
-    override var takesDoubleClick: Bool { onOpen != nil || source.cells?.isEdited() == true }
+    override var takesDoubleClick: Bool { onOpen != nil || names != nil || source.cells?.isEdited() == true }
     override var shownWithFocus: CGRect { count > 0 ? box(of: min(lead ?? 0, count - 1)) : frame }
     /// CONTROLS: "Its focus ring goes round the rows", not round the room a collection that fills is given
     /// under its last row.
@@ -369,6 +375,8 @@ import Foundation
     /// The app's list changed by these rows. What is selected stays on the things it was on.
     func rowsChanged(_ change: Change) {
         (firsts, sought) = ([], 0)
+        names?.pressed = nil
+        names?.waits = nil
         // A cell that is typed in stays with its row. The typing ends only where that row is gone, is another
         // now, or may stand elsewhere.
         switch change {
@@ -485,7 +493,7 @@ import Foundation
 
     override func focusChanged() {
         // Leaving the table takes what was typed in a cell, as leaving a field does.
-        if surface?.focused !== self { commitCell() }
+        if surface?.focused !== self { commitCell() } else { cameByPress = surface?.focusesByPress == true }
         showStates()
     }
 
@@ -529,10 +537,12 @@ import Foundation
             return setFold(folds, at: place, open: !open, deep: surface.held.contains(.option))
         }
         if let cells = source.cells, cells.isEdited(), let at = cells.at(frame.minX + point.x) { cell = at }
+        pressOnName(at: point, of: place, clicks: clicks)
         // The first press of a double click selected the row. "Return or double-click starts."
         if clicks == 2 {
             if edit(place) { return }
             if let onOpen { return onOpen(place) }
+            if typeName(place) { return }
         }
         let canDrag = source.moves != nil || source.drags
         let held = surface?.held ?? []
@@ -545,9 +555,22 @@ import Foundation
         if canDrag { (drag, scrollsUnderDrag) = ((point, nil), false) }
     }
 
-    override func pointerDragged(to point: CGPoint, inside: Bool) { dragRows(to: point) }
-    override func pointerUp(at point: CGPoint, inside: Bool) { dropRows() }
-    override func cancelPress() -> Bool { callOffDrag() }
+    override func pointerDragged(to point: CGPoint, inside: Bool) {
+        dragRows(to: point)
+        // Rows that go somewhere are no click.
+        if drag?.gap != nil || surface?.carried != nil { names?.pressed = nil }
+    }
+
+    override func pointerUp(at point: CGPoint, inside: Bool) {
+        dropRows()
+        cameByPress = false
+        clickedOnName(inside: inside && place(at: point) == names?.pressed)
+    }
+
+    override func cancelPress() -> Bool {
+        names?.pressed = nil
+        return callOffDrag()
+    }
 
     override var toldWhileHeld: Told? {
         drag?.gap == nil ? nil : Told(name: "", key: nil, line: Words.dropRow)
@@ -597,8 +620,13 @@ import Foundation
             showStates()
             return true
         }
+        // Where return types a name, the row is opened as in the Finder.
+        if key == Key.down.holding(.command), names != nil, let onOpen, let place = lead ?? selected.first {
+            onOpen(place)
+            return true
+        }
         if key == .return || key == .keypadEnter, let place = lead ?? selected.first {
-            if edit(place) { return true }
+            if edit(place) || typeName(place) { return true }
             if let onOpen {
                 onOpen(place)
                 return true
@@ -642,6 +670,10 @@ import Foundation
                 name: row.spoken, value: told.value, box: box
             ) { [weak self] in self?.pick(place, []) }
             item.hasFocus = focused && place == lead
+            if row.name != nil, names != nil {
+                let types: @MainActor () -> Void = { [weak self] in self?.typeName(place) }
+                item.actions = [(Words.rename, types)]
+            }
             return item
         }
     }

@@ -232,6 +232,11 @@ import AppKit
     var focusCameByPress = false
     /// The part that a value of the app's asked the keyboard for, until the layout that places it.
     weak var asksForKeyboard: Node?
+    /// The rows one of whose names a value of the app's asked for (`List.takesNames`).
+    weak var asksForName: RowsNode?
+    /// When the window got the keyboard last, and whether the press that is down now is the one that brought it.
+    var gotKeyboardAt = 0.0
+    var pressBroughtWindow = false
     /// The part whose menu a value of the app's asked for (`Part.opensMenu`).
     weak var asksForMenu: Node? { didSet { broughtForMenu = false } }
     private var broughtForMenu = false
@@ -388,13 +393,14 @@ import AppKit
         // drawn.
         for _ in 0..<Self.mostLayouts where !bounds.isEmpty {
             let lays = isStale || placesStale || laidOut != bounds.size
-            let asks = asksForKeyboard != nil || asksForMenu != nil || intoView?.isDue == true
+            let asks = asksForKeyboard != nil || asksForName != nil || asksForMenu != nil || intoView?.isDue == true
             guard lays || toldStale || asks else { break }
             if lays {
                 layOut()
                 partsMoved()
             }
             giveAskedKeyboard()
+            typeAskedName()
             openAskedMenu()
             showAskedPart()
             if toldStale { followWhatIsTold() }
@@ -415,6 +421,21 @@ import AppKit
         guard let stop = stop(in: asked) else { return }
         focus(stop)
         if askedByUser, window?.hasKeyboard == false { window?.makeKey() }
+    }
+
+    /// The name that a value of the app's asked for is typed: now its row has its place.
+    private func typeAskedName() {
+        guard let asked = asksForName, !isStale, !placesStale else { return }
+        asksForName = nil
+        guard asked.surface === self else { return }
+        // Another window with the same list may have the keyboard: the name is typed there.
+        let elsewhere =
+            window?.hasKeyboard == false
+            && NSApplication.shared.windows.contains { other in
+                other.hasKeyboard && (other.contentView as? Surface)?.asksForName?.names?.asked() != nil
+            }
+        guard !elsewhere else { return }
+        if asked.typeAskedName(), askedByUser, window?.hasKeyboard == false { window?.makeKey() }
     }
 
     /// False for a value that was answered meanwhile in another window with the same part, or will be in the one that

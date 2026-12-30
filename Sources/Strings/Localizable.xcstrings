@@ -1674,6 +1674,16 @@
         }
       }
     },
+    "Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
     "Name of the arrangement" : {
       "localizations" : {
         "en" : {
@@ -1980,6 +1990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
           }
         }
       }

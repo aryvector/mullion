@@ -101,5 +101,14 @@ public struct List<T: Equatable>: BuiltIn {
         return node
     }
 
+    /// The same list with something more given to its rows.
+    init(from list: List<T>, _ more: @escaping @MainActor (RowsNode) -> Void) {
+        make = {
+            let node = list.make()
+            if let rows = node as? RowsNode { more(rows) }
+            return node
+        }
+    }
+
     func node() -> Node { make() }
 }

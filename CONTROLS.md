@@ -629,6 +629,11 @@ True of all three:
 - **With `columns`** its things stand side by side, as many as the width has room for, all equally wide. Up and down go
   from line to line, left and right from one to the next, past a line's end too. In another width the chosen one stays in
   sight.
+- **Names** are typed in their rows where the app allows it (`takesNames`, with a `RowName` in the row), as a new folder's is at
+  once. Return begins it, and so does a click on the name of the one row that is selected: not the click that selected it, nor
+  the one that brought the keyboard or the window. Where a double click opens a row, that click waits for the second, and ⌘↓
+  opens from the keyboard. Return takes the name, as one step of undo, and so does leaving the row; escape keeps the old one;
+  tab takes it and leaves the list. An empty name is not taken. The field stands in the row, on the ground of a field.
 - **Spoken:** "kinds, list, 4 items", then "label, 3, 2 of 4, selected".
 - **Cost:** scrolling 100,000 rows, also side by side; one row inserted in the middle; memory against a 100-row list.
 </details>
@@ -643,6 +648,7 @@ True of all three:
 - **Keys:** right unfolds a row or goes to its first child; left folds it or goes to its parent. Option with the
   arrow does the same for everything below.
 - **Children are asked for when a row is unfolded**, not before.
+- **Names** are typed as in a list.
 - **Spoken:** "title bar, level 2, expanded, 2 of 3".
 </details>
 

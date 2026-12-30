@@ -26,13 +26,15 @@ extension RowsNode {
         edited = nil
         rows[now.place]?.spokenBefore = nil
         rows[now.place]?.cells?.blanked = nil
+        rows[now.place]?.name?.isTyped = false
         surface?.endEditing()
         if relays { relay() }
     }
 
     /// Ends the typing and hands what was typed to the app. What the app changes then is one step of undo.
     func commitCell() {
-        guard let now = edited, let cells = source.cells else { return }
+        guard let now = edited else { return }
+        guard let cells = source.cells else { return commitName(at: now.place) }
         let text = draft
         stopEditing()
         step(Words.editCell) { cells.take(now.place, now.cell, text) }
@@ -43,7 +45,13 @@ extension RowsNode {
         switch key {
         case .return, .keypadEnter: commitCell()
         case .escape: stopEditing()
-        case .tab, Key.tab.holding(.shift): editNext(back: key != .tab)
+        // From a name tab goes on to the next part.
+        case .tab, Key.tab.holding(.shift):
+            guard names == nil else {
+                commitCell()
+                return false
+            }
+            editNext(back: key != .tab)
         default: return false
         }
         return true
@@ -72,6 +80,8 @@ extension RowsNode {
 
     /// Marks the cell the keyboard is on, and gives the text view the box of the one that is typed in.
     func showCell(_ theme: Theme) {
+        defer { takeOfALostRow() }
+        if names != nil { return showName(theme) }
         guard let cells = source.cells, cells.isEdited() else { return }
         let at = edited?.place ?? lead ?? picked.rows.first
         let focused = surface?.focused === self
@@ -91,6 +101,9 @@ extension RowsNode {
                     x: span.start + pad, y: row.frame.midY - line / 2, width: max(span.width - pad - pad, 0),
                     height: line))
         }
+    }
+
+    private func takeOfALostRow() {
         // A cell whose row left the view, as when the window is made small, has no box to be typed in: what was
         // typed is taken, as at a scroll. Not here: a layout or a change of the list is under way, and what the app
         // does with it is a step of undo of its own, after that change.
