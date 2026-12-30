@@ -494,20 +494,40 @@ import CoreGraphics
     var savedNow: Int? { saved.firstIndex { $0.arrangement == space?.now } }
 
     /// "Save this arrangement"; and while the arrangement on screen is a kept one, the same line takes it
-    /// off the list again.
-    func saveOrRemove() {
+    /// off the list again. Without a name it gets the next number.
+    func saveOrRemove(as given: String? = nil) {
         guard let space else { return }
         var list = saved
         if let kept = savedNow {
             list.remove(at: kept)
         } else if list.count < Kept.mostSaved {
-            let taken = Set(list.map(\.name))
-            let name = (1...Kept.mostSaved + 1).lazy.map(Words.arrangement).first { !taken.contains($0) } ?? ""
-            list.append(Saved(name: name, arrangement: space.now))
+            list.append(Saved(name: given ?? nextName, arrangement: space.now))
         }
         if store == nil || space.name.isEmpty { unfiled[space.name] = list }
         keep([space.name: list])
         bringSaved(of: [space.name])
+    }
+
+    /// The first number that no kept arrangement of the workspace that shows is named by.
+    private var nextName: String {
+        let taken = Set(saved.map(\.name))
+        return (1...Kept.mostSaved + 1).lazy.map(Words.arrangement).first { !taken.contains($0) } ?? ""
+    }
+
+    /// The field beside "save this arrangement" that asks for the name it is kept under. The next number stands there already:
+    /// return keeps it.
+    func askName() -> NamingNode {
+        NamingNode(
+            Words.arrangementName, name: nextName, act: Words.save, check: { [weak self] in self?.wrong(with: $0) },
+            done: { [weak self] in self?.saveOrRemove(as: $0) })
+    }
+
+    /// What is wrong with a name for the arrangement on screen. Two that differ in capitals alone are one name: a theme may
+    /// write all of them small.
+    private func wrong(with name: String) -> String? {
+        if name.isEmpty { return Words.noName }
+        if !isName(name) { return Words.longName }
+        return saved.contains { $0.name.lowercased() == name.lowercased() } ? Words.nameTaken : nil
     }
 
     /// A command for each kept arrangement of a workspace (spec section 7: "a saved arrangement with its own

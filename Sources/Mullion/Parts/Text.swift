@@ -16,6 +16,8 @@ public enum Rank: Sendable {
     case accent
     /// The colour of a warning, `color.warn`. Always with words that say what is wrong, never colour alone.
     case warning
+    /// The colour of a problem, `color.bad`. With words, as a warning.
+    case problem
 
     var color: Token<Color> {
         switch self {
@@ -23,6 +25,7 @@ public enum Rank: Sendable {
         case .muted: .muted
         case .accent: .accent
         case .warning: .warn
+        case .problem: .bad
         }
     }
 }
@@ -334,6 +337,20 @@ public struct Heading: BuiltIn {
         return true
     }
 
+    /// The value it follows.
+    var follows: Reading<String>? { if case .value(let reading) = source { reading } else { nil } }
+
+    /// What it says now, before a layout too.
+    var words: String {
+        if let look = surface?.look { _ = shown(in: look.theme, look) }
+        return spokenAs ?? written
+    }
+
+    /// How wide its widest line is as it is drawn.
+    var wide: Double? {
+        surface.map { surface in rows.map { width($0, surface.look.theme, surface.look) }.max() ?? 0 }
+    }
+
     /// The text as the last layout showed it, and the width of what stands before it in a heading.
     private var asked = (shown: "", before: 0.0)
 
@@ -470,7 +487,7 @@ public struct Heading: BuiltIn {
     // "Text that does not fit is cut … The full text is in the tooltip."
     override func told(at point: CGPoint?) -> Told? {
         guard lines == .one, let row = rows.first, row != asked.shown else { return super.told(at: point) }
-        return Told(name: "", key: nil, line: asked.shown)
+        return Told(name: "", key: nil, line: asked.shown, isVerbatim: true)
     }
 
     override var items: [Item] {

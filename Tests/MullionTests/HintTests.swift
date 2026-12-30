@@ -90,7 +90,7 @@ import Testing
         let hint = try find(HintNode.self, in: surface)
         let buttons = try #require(surface.root?.children.prefix(3))
         // Nothing under the pointer: the app's own line.
-        #expect(hint.shown == Told(name: "", key: nil, line: "ready"))
+        #expect(hint.shown == Told(name: "", key: nil, line: "ready", isVerbatim: true))
         surface.pointerMoved(to: middle(buttons[0]))
         #expect(hint.shown == Told(name: "remove", key: .delete, line: "takes the selected task off the list"))
         surface.pointerMoved(to: middle(buttons[1]))
@@ -121,10 +121,12 @@ import Testing
             Hint(own, name: did)
         }
         let hint = try find(HintNode.self, in: surface)
-        #expect(hint.shown == Told(name: "", key: nil, line: "ready"))
+        #expect(hint.shown == Told(name: "", key: nil, line: "ready", isVerbatim: true))
         did.value = "undid"
         own.value = "delete Intro"
-        #expect(hint.shown == Told(name: "undid", key: nil, line: "delete Intro") && hint.line == "delete Intro")
+        #expect(
+            hint.shown == Told(name: "undid", key: nil, line: "delete Intro", isVerbatim: true)
+                && hint.line == "delete Intro")
         #expect(hint.items.map(\.name) == ["undid delete Intro"])
         surface.pointerMoved(to: middle(try #require(surface.root?.children.first)))
         #expect(hint.shown.name == "add" && hint.items.map(\.name) == ["add, puts the new task on the list"])
@@ -478,6 +480,23 @@ import Testing
         #expect(hint.items.first?.name == "add, Puts a new kind at the end of the list.")
     }
 
+    // Finding 183: the app's own sentence, and the hint of a part without a name, kept their capital in such a theme.
+    @Test func aSentenceOfTheAppsIsInTheThemesCaseAndANameOfTheUsersAsItIs() throws {
+        let (own, isWords) = (Value("Point at a setting to read what it does."), Value(false))
+        let surface = show {
+            Column { Text("") }.height(.fixed(.space9)).width(.fill).hint("Drop a file here.")
+            Hint(own, verbatim: isWords)
+        }
+        let hint = try find(HintNode.self, in: surface)
+        #expect(hint.line == "point at a setting to read what it does.")
+        #expect(hint.items.first?.name == own.value)
+        surface.pointerMoved(to: middle(try #require(surface.root?.children.first)))
+        #expect(hint.shown.name.isEmpty && hint.line == "drop a file here.")
+        isWords.value = true
+        own.value = "Saved Intro.fpproj"
+        #expect(hint.line == "Saved Intro.fpproj")
+    }
+
     // SPEC 10: "Text that does not fit is cut with "…" at the end … The full text is in the tooltip." A problem
     // of the settings file is longer than the status line: the pointer over the hint shows it whole.
     @Test func aLineOfTheHintThatIsCutIsWholeInItsTooltip() throws {
@@ -487,7 +506,7 @@ import Testing
         surface.notice = long
         surface.layoutSubtreeIfNeeded()
         _ = surface.picture()
-        #expect(hint.told(at: CGPoint(x: 4, y: 4)) == Told(name: "", key: nil, line: long))
+        #expect(hint.told(at: CGPoint(x: 4, y: 4)) == Told(name: "", key: nil, line: long, isVerbatim: true))
         // The pointer rests on the line, and the tooltip shows the whole of it: on as many lines as it takes, since
         // it is longer than the window is wide.
         surface.pointerMoved(to: middle(hint))
@@ -538,7 +557,7 @@ import Testing
         // The click itself: the pointer stays on the button that did it.
         surface.pointerDown(at: middle(button))
         surface.pointerUp(at: middle(button))
-        #expect(hint.shown == Told(name: "", key: nil, line: "added a task"))
+        #expect(hint.shown == Told(name: "", key: nil, line: "added a task", isVerbatim: true))
         // The same place told again, and a new layout, are no move.
         surface.pointerMoved(to: middle(button))
         surface.needsLayout = true
@@ -601,7 +620,7 @@ import Testing
         #expect(hint.shown.name == "write")
         if byKey { #expect(surface.keyPressed(.command("j"))) } else { tasks.set([]) }
         surface.layoutSubtreeIfNeeded()
-        #expect(tasks.rows.isEmpty && hint.shown == Told(name: "", key: nil, line: "ready"))
+        #expect(tasks.rows.isEmpty && hint.shown == Told(name: "", key: nil, line: "ready", isVerbatim: true))
     }
 
     // CONTROLS, "Tooltip": it belongs to a control and goes with it. A list that fills its room changes its rows

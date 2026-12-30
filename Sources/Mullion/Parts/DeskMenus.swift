@@ -96,10 +96,13 @@ extension Desk {
                     self?.use(saved.name, in: space.name)
                 })
         }
-        let save = MenuRow(
-            name: kept.map { Words.removeArrangement(list[$0].name) } ?? Words.saveArrangement,
-            isOff: kept == nil && list.count >= Kept.mostSaved)
-        entries.append(MenuEntry(row: save) { [weak self] in self?.saveOrRemove() })
+        if let kept {
+            let row = MenuRow(name: Words.removeArrangement(list[kept].name))
+            entries.append(MenuEntry(row: row) { [weak self] in self?.saveOrRemove() })
+        } else {
+            let row = MenuRow(name: Words.saveArrangement, isOff: list.count >= Kept.mostSaved, opens: true)
+            entries.append(MenuEntry(row: row, naming: { self.askName() }))
+        }
         let reset = MenuRow(
             name: canUndoReset ? Words.undoReset : Words.resetWorkspace, isOff: !canUndoReset && now == space.start)
         entries.append(MenuEntry(row: reset) { [weak self] in self?.resetOrUndo() })

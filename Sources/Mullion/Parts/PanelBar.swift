@@ -71,7 +71,7 @@ import CoreGraphics
     /// "Text that does not fit is cut … The full text is in the tooltip" (spec section 10).
     final func noteTold(at point: CGPoint?) -> Told? {
         guard let point, cutNote?.contains(point) == true, let line = owner?.head.told else { return nil }
-        return Told(name: "", key: nil, line: line)
+        return Told(name: "", key: nil, line: line, isVerbatim: true)
     }
 
     /// Places what stands after the arrow.
@@ -420,7 +420,8 @@ import CoreGraphics
                 in: CGRect(x: more.midX - mark / 2, y: more.midY - mark / 2, width: mark, height: mark), .muted)
             divide(at: more.maxX, painter)
         }
-        // The count or the note of the panel in front stands at the bar's end, before its actions.
+        // The count or the note of the panel in front starts after the names, as it does after the title of a panel alone. Between
+        // the names it would move those after it with every tab that is brought to the front.
         let told = note
         (cutNote, leavesNoteOut) = (nil, !told.isEmpty)
         if !told.isEmpty {
@@ -430,7 +431,7 @@ import CoreGraphics
                 let shown = fittedNote(told) { after($0, to: room, painter) }
                 leavesNoteOut = shown.isEmpty
                 if shown != told, !leavesNoteOut { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
-                painter.text(shown, at: CGPoint(x: start + room - painter.width(of: shown), y: top), .muted)
+                painter.text(shown, at: CGPoint(x: start, y: top), .muted)
             }
         }
         drawCovered(painter)

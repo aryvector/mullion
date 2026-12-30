@@ -246,7 +246,7 @@ import Testing
         #expect((bar.more?.maxX ?? bar.boxes[0].maxX) <= bar.frame.width - bar.taken)
     }
 
-    // In a stack they stand after the names, and the note stays at the bar's end, before the actions.
+    // In a stack they stand after the names, and the note starts after them, not at the bar's far end (finding 131).
     @Test func leadingPartsOfAStackFollowItsTabs() throws {
         let surface = Surface(look: look, size: CGSize(width: 700, height: 300))
         surface.commands = CommandBook { [] }
@@ -264,6 +264,16 @@ import Testing
         let button = try #require(find(ButtonNode.self, in: surface.root))
         #expect(button.frame.minX >= (bar.boxes.last?.maxX ?? .infinity) && bar.frame.contains(button.frame))
         #expect(button.frame.maxX < 350)
+        let picture = try #require(surface.picture().flatMap { Picture($0) })
+        let ground = look.theme[.bg]
+        let empty = [ground.red, ground.green, ground.blue, ground.alpha].map { UInt8(($0 * 255).rounded()) }
+        func isInked(_ from: Double, _ to: Double) -> Bool {
+            (Int(from * 2)..<Int(to * 2)).contains { x in
+                (8..<Int(bar.frame.height * 2) - 8).contains { picture.pixel(x, $0) != empty }
+            }
+        }
+        let start = button.frame.maxX + look.theme[.space3]
+        #expect(isInked(start, start + 20) && !isInked(start + 40, bar.frame.maxX - 2))
     }
 
     // One fold arrow stands at the start of the panel's title, in the same spot whether the panel is folded or open.

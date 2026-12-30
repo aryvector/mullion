@@ -311,7 +311,8 @@ import AppKit
     }
 
     /// Runs a command, if it can run now. What its block changes in values is one step of the window's undo.
-    @discardableResult func run(_ id: String, on surface: Surface?) -> Bool {
+    /// - Parameter key: The key that was pressed for it. Nil for a line of a menu, a button and command search.
+    @discardableResult func run(_ id: String, on surface: Surface?, by key: Key? = nil) -> Bool {
         guard let command = find(id), command.enabled?.value != false else { return false }
         // A panel's command is the panel's while the focus is inside it (spec section 7).
         if let panel = command.panel, surface?.hasFocus(in: panel) != true { return false }
@@ -321,7 +322,18 @@ import AppKit
         surface?.answering += 1
         defer { surface?.answering -= 1 }
         switch command.work {
-        case .block(let action):
+        case .block(var action):
+            if let held = command.held, let key, let surface {
+                // The key repeats while it is down.
+                if surface.heldKey?.id == id { return true }
+                surface.heldKey?.end()
+                surface.heldKey = HeldKey(key, of: id, in: surface.window) { [weak surface] in
+                    surface?.heldKey = nil
+                    let end = { @MainActor in held(false) }
+                    if let history = surface?.history { history.run(command.name, end) } else { end() }
+                }
+                action = { held(true) }
+            }
             if command.takesTyped { surface?.focused?.takeTyped() }
             // Inside the step: what a watcher changes because the command ran, a strip's tool, is undone with it.
             let work = { @MainActor in
@@ -361,7 +373,7 @@ import AppKit
     func press(_ key: Key, on surface: Surface, ofPanels: Bool = false) -> Bool {
         guard let command = command(for: key, on: surface), !ofPanels || command.panel != nil else { return false }
         if case .system = command.work, key.held.contains(.command) { return false }
-        return run(command.id, on: surface)
+        return run(command.id, on: surface, by: key)
     }
 
     /// The name of the command that has this key and why it cannot run now, for a press that nothing took. Nil where it can

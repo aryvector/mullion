@@ -133,6 +133,8 @@ import AppKit
     var ringDrawn: CGRect?
     /// What a screen reader was given last, until something it tells changes (`SurfaceSpoken.swift`).
     var elements: [NSObject]?
+    /// The jumps a screen reader is offered, one for each kind of thing, with the first part that has some of it.
+    var rotors: [Jumps] = []
     /// The elements made for each part, so that a part is the same object to a screen reader from one
     /// reading to the next and the reader keeps its place.
     var kept: [ObjectIdentifier: Spoken] = [:]
@@ -162,6 +164,8 @@ import AppKit
     /// True from the moment the app's own line says something new until the pointer moves or a key takes the focus
     /// on: what just happened comes before what would happen under a pointer that rests.
     var ownLineIsNews = false
+    /// The key that is down now of a command that lasts while it is: `Command.whileHeld(_:)`.
+    var heldKey: HeldKey?
     /// Why the key pressed last did nothing: the command that has it is off. The hint says it until the pointer moves or
     /// another key is pressed.
     var refused: Told? {

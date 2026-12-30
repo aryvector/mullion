@@ -792,7 +792,7 @@ import os
         #expect(rowNodes(rows).last.map(texts)?.first?.rows == ["short"])
         surface.pointerMoved(to: CGPoint(x: text.frame.midX, y: text.frame.midY))
         surface.beats.fireAll()
-        #expect(surface.tip?.told == Told(name: "", key: nil, line: long))
+        #expect(surface.tip?.told == Told(name: "", key: nil, line: long, isVerbatim: true))
     }
 
     // CONTROLS: "A press beside every control lets the focus go." An empty list has no row to press: a press in its

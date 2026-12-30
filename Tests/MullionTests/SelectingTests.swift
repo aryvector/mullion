@@ -120,6 +120,94 @@ import Testing
         #expect(try !loops.value && ground(button) == bytes(.bg))
     }
 
+    // Finding 117 (b): "mute" and "solo" of each row of a mixer have no room for a tick. "On, it is filled, as one with an icon
+    // is, in place of the tick. Its key stands in its tooltip."
+    @Test func aSmallToggleButtonIsAsNarrowAsItsWordAndFilledWhileItIsOn() throws {
+        let muted = Value(false)
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 260))
+        surface.commands = CommandBook {
+            [Command("track.solo", name: "Solo", key: Key("s"), on: muted) { muted.value.toggle() }]
+        }
+        let root = Column {
+            ToggleButton("Mute", on: muted).small()
+            ToggleButton("Mute", on: muted)
+            ToggleButton("Mute", on: muted, when: Value(false)).small()
+            ToggleButton(command: "track.solo").small()
+        }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        let controls = root.children.compactMap { $0 as? ToggleButtonNode }
+        let (button, usual, off, solo) = (controls[0], controls[1], controls[2], controls[3])
+        #expect(button.frame.width < usual.frame.width - look.theme[.sizeIcon])
+        #expect(button.frame.width >= look.theme[.sizeTarget] && button.frame.height >= look.theme[.sizeTarget])
+        func ground(_ control: ControlNode) throws -> [UInt8] {
+            try pixel(surface, CGPoint(x: box(control).minX + 2, y: box(control).midY))
+        }
+        let before = button.frame
+        #expect(try ground(button) == bytes(.bg) && ground(off) == bytes(.bg))
+        click(surface, middle(button))
+        #expect(try muted.value && ground(button) == bytes(.solid) && ground(off) == bytes(.track))
+        surface.layoutSubtreeIfNeeded()
+        #expect(button.frame == before)
+        surface.focus(button)
+        surface.keyPressed(.space)
+        surface.pointerMoved(to: nil)
+        #expect(try !muted.value && ground(button) == bytes(.bg))
+        guard case .toggleButton(on: false) = try #require(button.items.first).role else {
+            Issue.record("spoken as \(button.items)")
+            return
+        }
+        // The word is all there is to read, and the key of a command is read in the tooltip.
+        #expect(button.told(at: .zero) == nil && solo.told(at: .zero) == Told(name: "Solo", key: Key("s"), line: ""))
+    }
+
+    // Finding 117 (c): "words that are pressed, follow a value and can be bold or muted without a line under them."
+    @Test func aTextIsPressedAndSaysWhatItReads() throws {
+        let loud = Value("too loud at 02:41")
+        let can = Value(true)
+        var ran = 0
+        let (surface, controls) = show {
+            Text(loud, rank: .problem, bold: true).onPress(when: can) { ran += 1 }.width(.fixed(.space9))
+            Text(loud, rank: .problem, bold: true).onPress(when: can) { ran += 1 }.width(.fill)
+            Text(loud, rank: .problem, bold: true)
+        }
+        let (short, long) = (controls[0], controls[1])
+        let text = try #require(long.children.first as? TextNode)
+        let plain = try #require(long.parent?.children.last as? TextNode)
+        // It looks as the text does, with the words in the middle of a target, and nothing round or under it.
+        #expect(long.frame.height >= look.theme[.sizeTarget] && text.frame.minX == plain.frame.minX)
+        #expect(abs(text.frame.midY - long.frame.midY) <= 1 && text.rows == plain.rows)
+        let under = CGPoint(x: text.frame.minX + 40, y: text.frame.maxY - 0.25)
+        #expect(try pixel(surface, under) == bytes(.bg))
+        surface.pointerMoved(to: middle(long))
+        #expect(try pixel(surface, under) == bytes(.ink))
+        #expect(try pixel(surface, CGPoint(x: long.frame.maxX - 2, y: under.y)) == bytes(.bg), "only under the words")
+        // By pointer, by key and by a press of a screen reader, to which it is a button of these words.
+        click(surface, middle(long))
+        surface.focus(long)
+        #expect(surface.keyPressed(.space) && surface.keyPressed(.return) && ran == 3)
+        let item = try #require(long.items.first)
+        guard case .button = item.role else { return #expect(Bool(false), "\(item.role)") }
+        item.press?()
+        #expect(item.name == "too loud at 02:41" && ran == 4 && text.items.isEmpty)
+        // Cut, it is whole in its tooltip.
+        #expect(short.told(at: .zero)?.line == "too loud at 02:41" && long.told(at: .zero) == nil)
+        loud.value = "too loud at 03:12"
+        #expect(long.items.first?.name == "too loud at 03:12")
+        // Off, it does nothing.
+        can.value = false
+        click(surface, middle(long))
+        #expect(ran == 4 && surface.focused == nil && long.items.first?.isOff == true)
+        can.value = true
+        // Empty, there is nothing to press or to stop at.
+        surface.focus(long)
+        loud.value = ""
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.focused == nil && !long.takesFocus && long.items.isEmpty)
+        click(surface, middle(long))
+        #expect(ran == 4)
+    }
+
     @Test func aToggleButtonOfAnIconAloneTakesTheNameAndTheKeyOfItsCommand() throws {
         let loops = Value(false)
         let surface = Surface(look: look, size: CGSize(width: 400, height: 260))

@@ -179,6 +179,7 @@ flowchart LR
 - A command can be off. Its controls are then greyed out, and command search says why.
 - An app can take commands away for a time, as for a simpler view of itself. They are then in no menu, not in the search, and
   their keys do nothing.
+- A command can last while its key is down, and end as it comes up or the window loses the keyboard.
 - Users can change any key. Two commands on one key are reported, and keys that macOS keeps are refused with the reason.
 - Undo, copy and paste, close, quit, settings, command search and moving between panels come with Mullion. An app can rename
   them, change their keys or remove them.

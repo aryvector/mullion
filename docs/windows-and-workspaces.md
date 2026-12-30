@@ -187,8 +187,9 @@ The layout button, or `view.layout`, opens a menu with:
 
 - every panel of the workspace: shown (a tick), folded (a dash and the word "folded"), hidden (no mark) or "in its own window",
   which brings that window to the front
-- the kept arrangements ("arrangement 1", "arrangement 2")
-- "save this arrangement". While a kept one is on screen, it reads "remove arrangement N" and removes it.
+- the kept arrangements, by the names they were given ("arrangement 1", "logging")
+- "save this arrangement", which asks for a name in a small field. While a kept one is on screen, it reads "remove" and its name, and
+  removes it.
 - "reset this workspace". After a reset it reads "undo reset", until the layout changes again. This undo is apart from the
   app's history.
 
@@ -244,7 +245,7 @@ hint:
 }
 ```
 
-`Hint(_ own: Reading<String>? = nil, name: Reading<String>? = nil)` shows the name of the control under the pointer or with the focus, in bold and in the
+`Hint(_ own: Reading<String>? = nil, name: Reading<String>? = nil, verbatim: Reading<Bool>? = nil)` shows the name of the control under the pointer or with the focus, in bold and in the
 theme's case. After it stands what the control will do, as you wrote it: its `.hint("…")` or its command's hint. While the
 command is off, a button, a toggle button or a tool shows the command's `offHint` instead, where it has one. While rows are
 dragged over an empty state that takes them, the hint says what letting go will do.
@@ -254,6 +255,9 @@ it is. The hint is one line high, cuts what does not fit, and changes without mo
 
 `name` is a bold word before your own line, such as "undid" before "delete 17:05". Set the word first and then the line: the
 two are announced together when the line changes, and a new word alone is not announced.
+
+Your own line is shown as it is written, since it may hold a name of the user's. While `verbatim` reads false it is a sentence of
+the app's, shown in the theme's case as every label is. Set it before the line, as the word.
 
 ### Problems with the settings file
 

@@ -915,6 +915,8 @@ import Testing
         desk.change { $0.put("parts", at: .left) }
         try openLayout(surface)
         try choose("Save This Arrangement", surface)
+        #expect(surface.keyPressed(.return))
+        surface.layoutSubtreeIfNeeded()
         try openLayout(surface)
         // The arrangement on screen is the kept one: it has the tick, and the same line takes it off again.
         #expect(
@@ -928,6 +930,67 @@ import Testing
         try openLayout(surface)
         try choose("Remove Arrangement 1", surface)
         #expect(desk.saved.isEmpty)
+    }
+
+    // Finding 123 (b): "save this arrangement" asks for a name, and the next number stands in the field.
+    @Test func anArrangementIsKeptUnderANameOfOnesOwn() throws {
+        let surface = show(window())
+        let desk = try #require(surface.desk?.desk)
+        let button = try #require(find(LayoutButtonNode.self, in: surface.root))
+        func type(_ text: String) throws {
+            let editor = try #require(surface.editor)
+            editor.selectAll(nil)
+            editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+        }
+        func open() throws -> NamingNode {
+            try openLayout(surface)
+            try choose("Save This Arrangement", surface)
+            return try #require((surface.overlay as? MenuStack)?.naming)
+        }
+        desk.change { $0.put("parts", at: .left) }
+        // Beside its button, with the number selected and the keyboard in the field.
+        var naming = try open()
+        #expect(surface.layersOver == ["menu"] && surface.focused === naming.controls[0])
+        #expect(surface.editor?.string == "Arrangement 1" && surface.editor?.selectedRange().length == 13)
+        #expect(surface.bounds.contains(naming.frame) && naming.frame.minY >= button.frame.maxY - 1)
+        #expect((surface.overlay as? MenuStack)?.menus.allSatisfy { !$0.frame.intersects(naming.frame) } == true)
+        // Escape keeps nothing, and the keyboard is on the button again.
+        #expect(surface.keyPressed(.escape) && surface.overlay == nil && desk.saved.isEmpty)
+        #expect(surface.focused === button)
+        // Without a name it says so and stays, by return and by its button alike.
+        naming = try open()
+        try type("  ")
+        #expect(surface.keyPressed(.return) && naming.surface === surface)
+        let field = try #require(naming.controls[0] as? EntryNode)
+        #expect(field.problem == "Type a name.")
+        #expect(surface.keyPressed(.tab) && surface.focused === naming.controls[1])
+        #expect(surface.keyPressed(.space) && naming.surface === surface && surface.focused === field)
+        try type(" logging ")
+        #expect(surface.keyPressed(.return) && surface.overlay == nil)
+        #expect(desk.saved.map(\.name) == ["logging"] && surface.focused === button)
+        #expect(surface.commands?.find("view.arrangement.edit.logging")?.name == "logging in edit")
+        // The same name again is refused, whatever its capitals. A press beside it closes it.
+        desk.resetOrUndo()
+        surface.layoutSubtreeIfNeeded()
+        naming = try open()
+        #expect(surface.editor?.string == "Arrangement 1")
+        try type("Logging")
+        #expect(surface.keyPressed(.keypadEnter) && naming.surface === surface)
+        #expect((naming.controls[0] as? EntryNode)?.problem?.hasPrefix("Another arrangement") == true)
+        try type(String(repeating: "a", count: TokenNames.longestName + 1))
+        #expect(surface.keyPressed(.return) && naming.surface === surface)
+        #expect((naming.controls[0] as? EntryNode)?.problem?.hasPrefix("A name has at most") == true)
+        // Another line of the menu is chosen past it: the field goes with the keyboard, and the line does its work.
+        try choose("Undo Reset", surface)
+        #expect(surface.overlay == nil && surface.focused === button && surface.editor?.string != "a")
+        desk.resetOrUndo()
+        surface.layoutSubtreeIfNeeded()
+        naming = try open()
+        click(surface, at: CGPoint(x: 5, y: surface.bounds.maxY - 5))
+        #expect(surface.overlay == nil && desk.saved.count == 1)
+        try openLayout(surface)
+        try choose("logging", surface)
+        #expect(shape(surface) == "[parts | [kinds / themes] | stage+motion]")
     }
 
     // "Workspaces sit as tabs in the title bar. Each keeps its own arrangement." "The current one is filled
@@ -1891,7 +1954,7 @@ import Testing
     }
 
     // CONTROLS, "Panel": "Properties: `id`; title; `count` or `note` *value*". The count or the note of the
-    // panel in front stands at the end of the tab bar. It follows its value there as in a title bar: the bar
+    // panel in front starts after the names in the tab bar. It follows its value there as in a title bar: the bar
     // writes the new count, and is drawn again.
     @Test func theCountOfThePanelInFrontOfAStackFollowsItsValue() throws {
         let count = Value(3)

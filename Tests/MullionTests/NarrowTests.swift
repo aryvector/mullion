@@ -71,7 +71,8 @@ import Testing
         _ = surface.picture()
         let root = try #require(surface.root)
         let bar = try #require(all(PanelNode.self, in: root).first).bar
-        #expect(bar.told(at: CGPoint(x: bar.frame.width - 60, y: 10)) == Told(name: "", key: nil, line: Self.long))
+        let told = Told(name: "", key: nil, line: Self.long, isVerbatim: true)
+        #expect(bar.told(at: CGPoint(x: bar.frame.width - 60, y: 10)) == told)
         #expect(bar.told(at: CGPoint(x: 5, y: 10))?.line != Self.long)
     }
 }

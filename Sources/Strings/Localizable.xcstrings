@@ -454,6 +454,16 @@
         }
       }
     },
+    "A name has at most %lld characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A name has at most %lld characters."
+          }
+        }
+      }
+    },
     "A name in quotes is expected here." : {
       "localizations" : {
         "en" : {
@@ -630,6 +640,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "An undo step holds a value of another kind than the value it belongs to. The step changes nothing."
+          }
+        }
+      }
+    },
+    "Another arrangement has this name. Type a different one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another arrangement has this name. Type a different one."
           }
         }
       }
@@ -1654,6 +1674,16 @@
         }
       }
     },
+    "Name of the arrangement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name of the arrangement"
+          }
+        }
+      }
+    },
     "Next Panel" : {
       "localizations" : {
         "en" : {
@@ -1990,6 +2020,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Right Of"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
@@ -3662,6 +3702,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows what is under this title."
+          }
+        }
+      }
+    },
+    "Type a name." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a name."
           }
         }
       }

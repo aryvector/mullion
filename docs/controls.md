@@ -179,6 +179,9 @@ ToggleButton(icon: .loop, name: "Loop", on: loops)
 Space, return or a click flips it. On, it wears the accent colour and shows a tick before its name. The tick's room is always
 kept, so nothing beside it moves. Spoken: "snap, toggle button, on".
 
+`.small()` makes it as narrow as its word, in small letters, for a row that has several: `ToggleButton("Mute", on:
+muted).small()`. On, it is filled in place of the tick, and a command's key stands in its tooltip.
+
 With `icon:` it shows the picture and no word. On, it is filled with `color.solid`, as the active tool of a strip is. Its name is
 spoken and stands in the tooltip. Use it where everybody knows the picture.
 

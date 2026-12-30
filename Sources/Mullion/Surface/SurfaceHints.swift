@@ -25,7 +25,7 @@ extension Surface {
     /// What letting go of something dragged will do, where a part takes it.
     private var carriedTold: Told? {
         guard let carried, carried.over != nil else { return nil }
-        return Told(name: "", key: nil, line: look.written(carried.hint))
+        return Told(name: "", key: nil, line: look.written(carried.hint), isVerbatim: true)
     }
 
     /// Tells `tell` whenever the hint may say something else, until the watch is let go of.

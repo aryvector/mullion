@@ -32,7 +32,7 @@ import CoreGraphics
         guard let look = surface?.look else { return Request() }
         let theme = pass.theme
         (name, signs) = (look.shown(told.name), told.key?.signs ?? "")
-        let line = told.name.isEmpty ? told.line : look.shown(told.line)
+        let line = told.isVerbatim ? told.line : look.shown(told.line)
         func wide(_ text: String, _ size: Token<Double> = .textBody, bold: Bool = false) -> Double {
             look.fonts.width(of: text, family: theme[.fontMono], size: theme[size], bold: bold)
         }

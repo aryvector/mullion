@@ -6,6 +6,9 @@ struct Told: Equatable {
     var name: String
     var key: Key?
     var line: String
+    /// True where the line may be the user's own words, such as the whole of a text that was cut: it is then shown as it is
+    /// written, and else in the theme's case.
+    var isVerbatim = false
 }
 
 extension Part {
@@ -49,16 +52,25 @@ extension Part {
 /// Hint(line, name: did)   // did: "undid", line: "delete 17:05"
 /// ```
 ///
+/// The app's line is shown as it is written, since it may hold a name of the user's. A sentence that is all the app's own is
+/// shown in the theme's case, as every label is, while `verbatim` reads false. Set it before the line, as the word.
+///
 /// Cost: one node. It is drawn again when what it says changes, and at no other time.
 public struct Hint: BuiltIn {
     let own: Reading<String>?
     let name: Reading<String>?
+    let verbatim: Reading<Bool>?
 
     /// A hint with the app's own line for the time no control has anything to say.
-    /// - Parameter name: what stands before that line in bold. Nothing where it is empty.
-    public init(_ own: Reading<String>? = nil, name: Reading<String>? = nil) { (self.own, self.name) = (own, name) }
+    /// - Parameters:
+    ///   - name: what stands before that line in bold. Nothing where it is empty.
+    ///   - verbatim: false while that line is a sentence of the app's, shown in the theme's case. Left out, every line is
+    ///     shown as it is written.
+    public init(_ own: Reading<String>? = nil, name: Reading<String>? = nil, verbatim: Reading<Bool>? = nil) {
+        (self.own, self.name, self.verbatim) = (own, name, verbatim)
+    }
 
-    func node() -> Node { HintNode(own, name) }
+    func node() -> Node { HintNode(own, name, verbatim) }
 }
 
 @MainActor final class HintNode: Node {
@@ -67,6 +79,7 @@ public struct Hint: BuiltIn {
 
     private let own: Reading<String>?
     private let ownName: Reading<String>?
+    private let ownVerbatim: Reading<Bool>?
     /// The texts as they were cut to their room: searched for once, not at every draw (spec section 15).
     private var cut = (name: FittedText(), line: FittedText())
     private var ownWatches: [Watch] = []
@@ -76,12 +89,13 @@ public struct Hint: BuiltIn {
     /// True while it shows the app's own line or the library's, and nothing of a control.
     private var isOwn = true
 
-    init(_ own: Reading<String>?, _ ownName: Reading<String>? = nil) {
-        (self.own, self.ownName) = (own, ownName)
+    init(_ own: Reading<String>?, _ ownName: Reading<String>? = nil, _ ownVerbatim: Reading<Bool>? = nil) {
+        (self.own, self.ownName, self.ownVerbatim) = (own, ownName, ownVerbatim)
         super.init()
         shown.line = own?.value ?? ""
         ownWatches = [
             own?.watch { [weak self] in self?.ownChanged() }, ownName?.watch { [weak self] in self?.settle() },
+            ownVerbatim?.watch { [weak self] in self?.settle() },
         ].compactMap(\.self)
     }
 
@@ -98,7 +112,8 @@ public struct Hint: BuiltIn {
     /// The app's own line with its name. Without a line there is no name either.
     private var ownTold: Told {
         let name = ownLine.isEmpty ? "" : ownName?.value ?? ""
-        return Told(name: surface?.look.written(name) ?? name, key: nil, line: ownLine)
+        return Told(
+            name: surface?.look.written(name) ?? name, key: nil, line: ownLine, isVerbatim: ownVerbatim?.value ?? true)
     }
 
     /// The app's line as it is read: "undid delete 17:05".
@@ -114,7 +129,7 @@ public struct Hint: BuiltIn {
 
     private func settle() {
         // The app's own line comes first; the library's own, a problem of the settings file, where it is empty.
-        let rest = ownLine.isEmpty ? Told(name: "", key: nil, line: surface?.notice ?? "") : ownTold
+        let rest = ownLine.isEmpty ? Told(name: "", key: nil, line: surface?.notice ?? "", isVerbatim: true) : ownTold
         let control = surface?.toldNow
         let new = control ?? rest
         guard new != shown || isOwn != (control == nil) else { return }
@@ -151,11 +166,8 @@ public struct Hint: BuiltIn {
     }
 
     /// The line on what the control will do, as it is drawn: in the theme's case, as the name is (spec
-    /// section 10). It is spoken as written. A line without a name is shown as it is: the app's own, or the
-    /// whole of a text that was cut, which may be the user's.
-    var line: String {
-        isOwn || shown.name.isEmpty ? shown.line : surface?.look.shown(shown.line) ?? shown.line
-    }
+    /// section 10). It is spoken as written. One that may be the user's words is shown as it is.
+    var line: String { shown.isVerbatim ? shown.line : surface?.look.shown(shown.line) ?? shown.line }
 
     // "Text that does not fit is cut … The full text is in the tooltip" (spec section 10).
     override func told(at point: CGPoint?) -> Told? {

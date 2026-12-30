@@ -570,7 +570,7 @@ import CoreGraphics
             case false?: cutLabel
             case nil: cutLabel ?? cutText()
             }
-        return line.map { Told(name: "", key: nil, line: $0) }
+        return line.map { Told(name: "", key: nil, line: $0, isVerbatim: true) }
     }
 
     /// True while a drag on the field changes its value: it is then drawn as a control that is held.

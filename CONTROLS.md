@@ -92,8 +92,9 @@ window frame ("Title bar", below). What a user must know:
   the track beside it goes to what lies under it, so the last row and the last column can still be pressed.
 - **Folded panel.** A folded panel adds "folded" after its count where its bar has room. After a note it adds nothing: the
   note says what is in it, and the arrow that it is folded. Outside a workspace, as in a form, no line is drawn under it.
-- **Layout menu.** While the arrangement on screen is a kept one, "save this arrangement" reads "remove
-  arrangement N" and removes it. It is the one way to remove a kept arrangement.
+- **Layout menu.** While the arrangement on screen is a kept one, "save this arrangement" reads "remove" and
+  its name, and removes it. It is the one way to remove a kept arrangement. For another name, remove it and save it again: the
+  key that was given to it goes with the old name.
 - **Workspace tabs** take left and right while they have the keyboard, as Tabs do.
 - **A key nothing took.** An arrow, page or home key that no part and no command took scrolls the window's
   first scrolled area, so a text in which nothing takes the keyboard is still read to its end.
@@ -183,13 +184,16 @@ window frame ("Title bar", below). What a user must know:
 <summary><b>Text</b></summary>
 
 - **Use it for** any words the user reads but does not change.
-- **Properties:** the text (fixed or a *value*); `rank`: `.ink`, `.muted`, `.accent`, `.warning`; `bold`; `size`: a `text` token;
+- **Properties:** the text (fixed or a *value*); `rank`: `.ink`, `.muted`, `.accent`, `.warning`, `.problem`; `bold`; `size`: a `text`
+  token;
   `face`: `.mono` or `.prose`; `lines`: one line cut with "…", or wrap; `cut`: at the end or in the middle;
   `verbatim`: shown as given, never looked up in the text table and never re-cased (`SPEC.md` section 10).
 - **States:** shown, cut (the full text is in the tooltip). A text that follows a value and keeps its width
   is drawn again alone; one whose width changes has the window laid out again.
 - **Pointer:** text can be selected and copied when `selectable` is on. Off by default. A press selects the
   whole text; so does the tab key, which stops at such a text. Copy takes it as written. Escape lets go of it.
+- **Pressed** (`onPress`), it is a control that looks as the text does: a line under it while the pointer is over it, a thicker
+  one while it is held. Space and return press it. Empty, it is no stop. Spoken as a button.
 - **Spoken:** the text as written, not as shown (`SPEC.md` section 10).
 - **Cost:** memory per text, layout time for 1,000 texts, redraw when its value changes.
 </details>
@@ -300,6 +304,7 @@ window frame ("Title bar", below). What a user must know:
 - **States:** off, on (a tick before the name, and the accent colour), each with pointer over, pressed, focus. As an
   icon alone: on, the box is filled with `color.solid`, as the active tool of a strip is. The name is spoken and stands in
   the tooltip.
+- **Small**, for a row that has several: as narrow as its word, in `text.small`, filled while it is on as an icon is.
 - **Keys:** space or return flips it.
 - **Spoken:** "snap, toggle button, on".
 </details>
@@ -397,6 +402,9 @@ window frame ("Title bar", below). What a user must know:
   command "open the menu for this" (the system's context-menu key, ⌃↩ unless changed) opens the right-click menu
   of the thing with focus. A menu that a value of the app's opened closes for a letter or a digit that starts none of its
   names, and the part with the keyboard gets it.
+- **A line that asks for a name** ("save this arrangement") opens a field and its button where another line opens a submenu. The
+  keys are the field's then: return takes the name, tab goes to the button and back, escape closes the menu. It is a part of
+  the menu and no layer of its own.
 - **Pointer:** a menu never opens under a moving pointer by itself, and closes on a click outside. As built: a click
   beside it in its own window does nothing else; one in another window of the app does its work there too.
 - **Spoken:** "menu, 5 items", then "lowercase, ticked, 2 of 5".
@@ -701,7 +709,8 @@ True of all three:
 - **Look:** the fold arrow, then names in a row with a line between them. The front one is bold with a line of `color.accent`
   under it. Each name keeps its place whatever is in front. How many show follows from the width of the bar alone, beside the
   widest actions of the panels in the stack; the others are in a menu after them. A front one that is not among the first takes
-  the place of the last. The count or the note is cut to the room that is left.
+  the place of the last. The count or the note of the front one starts after the names, as after the title of a panel that is
+  alone, and is cut to the room that is left.
 - **Inside a panel** (`style: .row`) they are a boxed row, as a choice is, without an arrow: the panel around them folds. The
   row stands `space.6` from the edges, so that panel has no `padding` of its own. Under it is a gap of `space.4` and a line from
   edge to edge: they stay where they are when the parts under them scroll.
@@ -763,6 +772,9 @@ True of all three:
 - A panel whose area folded for want of room is folded here too. Choosing it brings it, and another area that may fold gives
   way.
 - After "reset this workspace", that item reads "undo reset" until the layout changes again.
+- "Save this arrangement" opens a small field for its name beside that line, as a line opens its submenu. The next number, "arrangement 2", stands there
+  selected: return keeps it, or what is typed over it. Escape and a press beside the field keep nothing. A name that another
+  arrangement of the workspace has is refused under the field, whatever its capitals.
 - On a page, which has no panels, the button stays in its place, turned off.
 - The button has an outline. It stays lit while the menu is open, and the menu closes from the same button.
 - **Spoken:** "layout, menu button", then "history, hidden", "mixer, folded", "media, shown".
@@ -796,6 +808,8 @@ There is no toast (`SPEC.md` section 14).
   empty and nothing is pointed at, and a screen reader hears each problem once: the app's own line comes before it.
 - As built: a line that is cut is whole in its own tooltip. The pointer on the line changes nothing in it: a new
   message shows there at once.
+- A line of a control is in the theme's case, also where the control has no name. The app's own line is shown as it is written, for a
+  name of the user's in it, or in the theme's case while the app says that it is a sentence (`verbatim`).
 - It changes without motion and never grows the status line.
 </details>
 

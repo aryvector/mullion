@@ -174,20 +174,7 @@ import AppKit
         case .down: move(by: 1)
         case .up: move(by: -1)
         case .return, .keypadEnter: run(lit)
-        default:
-            // What writes or works on the text is the field's. No other command runs from its key while the
-            // field is open, but the system's own, such as quit: those the menu bar runs. The bar may never be
-            // offered a key without ⌘, so such a key is answered here, and what works on a text works on the one typed
-            // here. The text's own menu opens by the system's key for it alone (CHANGELOG, "Known").
-            if key.writes || key.edits { return false }
-            if let book = surface?.commands, let command = book.command(for: key), case .system = command.work {
-                if key.held.contains(.command) || command.id == Standard.menu { return false }
-                if !Standard.edits.contains(command.id) {
-                    book.run(command.id, on: surface)
-                } else if let editor = surface?.editor {
-                    book.edit(command, in: editor)
-                }
-            }
+        default: return surface?.keyOverWindow(key) ?? false
         }
         return true
     }

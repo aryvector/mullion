@@ -149,8 +149,8 @@ ReaderItem(name: "timeline", value: "2 clips", items: [
 ```
 
 `ReaderItem(_ role: ReaderItem.Role = .group, name: String, value: String = "", hint: String = "", box: CGRect? =
-nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, press: (() -> Void)? = nil, adjust:
-((Int) -> Void)? = nil)`:
+nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, actions: [(name: String, run: () -> Void)] = [],
+kind: String = "", press: (() -> Void)? = nil, adjust: ((Int) -> Void)? = nil)`:
 
 | Parameter | What it is |
 |---|---|
@@ -162,6 +162,8 @@ nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, pr
 | `items` | The items inside it. |
 | `focused` | True for the item the keyboard is on. While the part has the focus, the screen reader is told and the focus ring is drawn round the item's box. |
 | `selected` | True for an item that is chosen. The screen reader is told; show it by more than a colour, such as a name in bold. |
+| `actions` | What else can be done with it, each by a name that the screen reader lists, such as "Split here". Give the same to everyone in a menu or as a command. |
+| `kind` | The name of what it is one of, in the plural: "clips", "marks". The screen reader then jumps from one of that kind to the next, in the whole window (macOS calls that a rotor). |
 | `press` | What a screen reader's "press" does. A trailing closure goes here. |
 | `adjust` | What a screen reader's "increase" and "decrease" do. It gets the number of steps up, negative for down. |
 
@@ -172,10 +174,32 @@ nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, pr
 - `.button`: something that acts when it is pressed
 - `.picture`: a picture with a name
 - `.slider(now: Double, in: ClosedRange<Double>)`: a number in a range that the user sets
+- `.layout`: an area whose items lie at places that mean something, such as a timeline. Give it to the part itself: all that it
+  lists is then told as being in it, with those that are selected
+- `.layoutItem`: one thing in such an area, such as a clip
 
 ```swift
 ReaderItem(.slider(now: zoom.value, in: 0.25...4), name: "zoom", adjust: { zoom.value += 0.25 * Double($0) })
 ```
+
+A part that lists only what shows, as a timeline does, says how a jump goes past that:
+
+```swift
+let kinds = ["clips", "marks"]
+
+func next(
+    of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool, in size: CGSize, _ theme: Theme
+) -> Int? {
+    guard kind == "clips", let clip = clip(after: place, forward, where: { fits($0.name) }) else { return nil }
+    scroll(to: clip)
+    return reader(in: size, theme).items.firstIndex { $0.name == clip.name }
+}
+```
+
+It is asked when the reader lists no other item of that kind on that side. Scroll the next one into view and answer its place
+among the reader's items as they are then. `fits` is false for a name that has not the letters the user looks for. Nil, the
+default, ends the jump there. `kinds` names what can be jumped to while none of it is listed; a kind that is listed is offered
+by itself.
 
 ## Follow
 

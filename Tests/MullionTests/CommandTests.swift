@@ -50,6 +50,66 @@ import os
         #expect(runs.value == 0)
     }
 
+    // Finding 99: "a command is told that its key went down, not that it came up."
+    @Test func aCommandLastsWhileItsKeyIsDown() throws {
+        var told: [String] = []
+        let b = Key("b", .option)
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("view.before", name: "Before", key: b) { told.append("ran") }.whileHeld {
+                    told.append("\($0)")
+                },
+                Command("view.other", name: "Other", key: Key("o")) { told.append("other") }
+                    .whileHeld { told.append("other \($0)") },
+            ]
+        }
+        let surface = show(commands) { Button(command: "view.before") }
+        func up(_ letter: String, _ flags: NSEvent.ModifierFlags, _ type: NSEvent.EventType = .keyUp) throws {
+            let event = try #require(
+                NSEvent.keyEvent(
+                    with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                    characters: letter, charactersIgnoringModifiers: letter, isARepeat: false, keyCode: 11))
+            surface.heldKey?.hear(event)
+        }
+        // Down once, however often it repeats, and up as that key comes up and no other.
+        #expect(surface.keyPressed(b) && surface.keyPressed(b) && surface.keyPressed(b) && told == ["true"])
+        try up("x", .option)
+        #expect(told == ["true"] && surface.heldKey != nil)
+        try up("b", .option)
+        #expect(told == ["true", "false"] && surface.heldKey == nil)
+        // The key held with it comes up first.
+        told = []
+        #expect(surface.keyPressed(b))
+        try up("", [.option, .shift], .flagsChanged)
+        #expect(told == ["true"])
+        try up("", [], .flagsChanged)
+        try up("b", [])
+        #expect(told == ["true", "false"])
+        // Another such key ends the first, so each true has its false.
+        told = []
+        #expect(surface.keyPressed(b) && surface.keyPressed(Key("o")))
+        #expect(told == ["true", "false", "other true"])
+        surface.heldKey?.end()
+        // What has no key that comes up runs the action.
+        told = []
+        #expect(surface.commands?.run("view.before", on: surface) == true && told == ["ran"] && surface.heldKey == nil)
+        try #require(nodes(ButtonNode.self, in: surface).first).act()
+        #expect(told == ["ran", "ran"])
+    }
+
+    // "Called too when the window loses the keyboard while the key is down."
+    @Test func aHeldKeyEndsAsItsWindowLosesTheKeyboard() {
+        var ends = 0
+        let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let held = HeldKey(Key("b"), of: "view.before", in: window) { ends += 1 }
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: nil)
+        #expect(ends == 0)
+        NotificationCenter.default.post(name: NSWindow.didResignKeyNotification, object: window)
+        held.end()
+        #expect(ends == 1)
+    }
+
     // A command's button with a shorter word still has the command's key, name and hint.
     @Test func aCommandsButtonCanShowAShorterWord() throws {
         let commands = { @MainActor @Sendable in [Command("view.fit", name: "Zoom to Fit", key: .command("0")) {}] }

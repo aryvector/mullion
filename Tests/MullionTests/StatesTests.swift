@@ -608,6 +608,7 @@ import Testing
         let filled: [(name: String, part: any Part, onlyAtAnEdge: Bool)] = [
             ("main button", Button("Go", style: .main) {}, true),
             ("toggle of a picture", ToggleButton(icon: .loop, name: "Loop", on: Value(true)), true),
+            ("small toggle", ToggleButton("Mute", on: Value(true)).small(), true),
             ("tools across", strip(.across), true), ("tools down", strip(.down), true),
             (
                 "tabs in a panel",

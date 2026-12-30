@@ -67,6 +67,19 @@ A command that works with what is typed in a field, such as an export or a save,
 number is then taken before it runs, as return would take it. Every other command leaves the typing alone, also half a number,
 and it goes on after it.
 
+A command with something that lasts while its key is down, such as a picture without its effects, ends with `.whileHeld`:
+
+```swift
+let isBefore = Value(false, undo: false)
+
+Command("view.before", name: "Before", key: Key("b", .option)) { isBefore.value.toggle() }
+    .whileHeld { isDown in isBefore.value = isDown }
+```
+
+The key runs that block in place of the action: with true as it goes down, once however long it is held, and with false as it
+comes up. A key held with it that comes up ends it too, and so does the window as it loses the keyboard. A menu, a button and
+command search have no key that comes up, so they run the action.
+
 ### Parts made from a command
 
 | Part | What the command gives |

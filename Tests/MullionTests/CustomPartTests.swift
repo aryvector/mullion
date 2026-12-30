@@ -358,6 +358,107 @@ struct Strip: CustomPart {
         #expect(log.pressed == 1)
     }
 
+    /// Forty clips in a row of which five show, with a mark on each tenth.
+    struct Clips: CustomPart {
+        let first: Value<Int>
+        let log: Value<[String]>
+        var follows: [Follow] { [Follow(first)] }
+        func size(in room: CGSize, _ theme: Theme) -> CGSize { CGSize(width: 100, height: 40) }
+        func draw(_ painter: Painter, in size: CGSize) {}
+        func reader(in size: CGSize, _ theme: Theme) -> ReaderItem {
+            var items = [ReaderItem(.text, name: "ruler", box: CGRect(x: 0, y: 0, width: 100, height: 10))]
+            for clip in first.value..<first.value + 5 {
+                let box = CGRect(x: Double(clip - first.value) * 20, y: 10, width: 20, height: 30)
+                items.append(
+                    ReaderItem(
+                        .layoutItem, name: "clip \(clip)", box: box, selected: clip == 2,
+                        actions: [("Split here", { log.value.append("split \(clip)") })], kind: "clips"
+                    ) { log.value.append("press \(clip)") })
+                if clip % 10 == 0 { items.append(ReaderItem(.button, name: "mark \(clip)", box: box, kind: "marks")) }
+            }
+            return ReaderItem(.layout, name: "timeline", value: "40 clips", items: items)
+        }
+        let kinds = ["marks"]
+        func next(
+            of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool, in size: CGSize,
+            _ theme: Theme
+        ) -> Int? {
+            let listed = reader(in: size, theme).items
+            let now = place.flatMap { Int(listed[$0].name.split(separator: " ").last ?? "") } ?? (forward ? -1 : 40)
+            let word = kind == "marks" ? "mark" : "clip"
+            let all = (0..<40).filter { (word == "clip" || $0 % 10 == 0) && fits("\(word) \($0)") }
+            guard let new = forward ? all.first(where: { $0 > now }) : all.last(where: { $0 < now }) else { return nil }
+            first.value = min(new, 35)
+            return reader(in: size, theme).items.firstIndex { $0.name == "\(word) \(new)" }
+        }
+    }
+
+    // Finding 137: "a timeline fits the layout area and layout item protocols, extra actions are custom actions, and jumping by
+    // kind (clips, marks) is a custom rotor."
+    @Test func aTimelineIsALayoutAreaWithActionsAndJumpsFromClipToClip() throws {
+        let (first, log) = (Value(0), Value([String]()))
+        let surface = Surface(look: look, size: CGSize(width: 200, height: 100))
+        surface.adopt(
+            Column {
+                Button("before") {}
+                Clips(first: first, log: log)
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        let children = try #require(surface.accessibilityChildren() as? [ItemElement])
+        #expect(children.map { $0.accessibilityRole() } == [.button, .layoutArea])
+        // What it lists is in it, with those that are selected.
+        let area = try #require(children.last)
+        let inside = try #require(area.accessibilityChildren() as? [ItemElement])
+        #expect(area.accessibilityLabel() == "timeline" && area.accessibilityValue() as? String == "40 clips")
+        #expect(
+            inside.map { $0.accessibilityLabel() } == [
+                "ruler", "clip 0", "mark 0", "clip 1", "clip 2", "clip 3", "clip 4",
+            ])
+        #expect(
+            inside[1].accessibilityRole() == .layoutItem
+                && inside.allSatisfy { $0.accessibilityParent() as? ItemElement === area })
+        #expect((area.accessibilitySelectedChildren() as? [ItemElement])?.map { $0.accessibilityLabel() } == ["clip 2"])
+        // Its actions are listed by name, and run as a press of the user.
+        let action = try #require(inside[3].accessibilityCustomActions()?.first)
+        #expect(action.name == "Split here" && action.handler?() == true && log.value == ["split 1"])
+        #expect(inside[1].accessibilityPerformPress() && log.value.last == "press 0")
+        #expect(inside[0].accessibilityCustomActions()?.isEmpty != false)
+        // A jump for each kind, in the whole window.
+        let rotors = surface.accessibilityCustomRotors()
+        #expect(rotors.map(\.label) == ["marks", "clips"] && rotors.allSatisfy { $0.itemSearchDelegate === surface })
+        #expect(surface.accessibilityCustomRotors().first === rotors.first)
+        let (marks, clips) = (0, 1)
+        func jump(
+            _ rotor: Int, from now: ItemElement?, _ way: NSAccessibilityCustomRotor.SearchDirection,
+            _ letters: String = ""
+        )
+            -> ItemElement?
+        {
+            let asked = NSAccessibilityCustomRotor.SearchParameters()
+            asked.currentItem = now.map { NSAccessibilityCustomRotor.ItemResult(targetElement: $0) }
+            (asked.searchDirection, asked.filterString) = (way, letters)
+            return surface.rotor(rotors[rotor], resultFor: asked)?.targetElement as? ItemElement
+        }
+        #expect(jump(clips, from: nil, .next)?.accessibilityLabel() == "clip 0")
+        // From something else on, from one to the next and back, past what is no clip.
+        #expect(jump(clips, from: children[0], .next)?.accessibilityLabel() == "clip 0")
+        #expect(jump(clips, from: inside[1], .next)?.accessibilityLabel() == "clip 1")
+        #expect(jump(clips, from: inside[3], .previous)?.accessibilityLabel() == "clip 0")
+        #expect(jump(marks, from: inside[4], .previous)?.accessibilityLabel() == "mark 0")
+        // Past the last that shows, the part brings the next one on.
+        let on = jump(clips, from: inside[6], .next)
+        #expect(on?.accessibilityLabel() == "clip 5" && first.value == 5)
+        #expect(jump(clips, from: on, .previous)?.accessibilityLabel() == "clip 4" && first.value == 4)
+        // Of those whose name has the letters.
+        #expect(jump(clips, from: nil, .next, "CLIP 33")?.accessibilityLabel() == "clip 33")
+        #expect(jump(clips, from: nil, .next, "nothing") == nil && first.value == 33)
+        // No mark shows here, and the jump from mark to mark is offered still, by the object the reader holds.
+        let clip = try #require(jump(clips, from: nil, .next, "clip 34"))
+        #expect(surface.accessibilityCustomRotors() == rotors)
+        #expect(jump(marks, from: clip, .previous)?.accessibilityLabel() == "mark 30" && first.value == 30)
+        #expect(jump(marks, from: jump(marks, from: nil, .next), .next) == nil, "there is no mark after the thirtieth")
+    }
+
     // SPEC 13: nothing is told without a name. A part that only draws what is said beside it says nothing; one that can be
     // pressed is told in any case, so that the missing name is found.
     @Test func aPartThatSaysNothingIsNotTold() throws {

@@ -43,6 +43,20 @@ import CoreGraphics
     /// when the pointer rests there. Asked by box when the part does not answer it, or answers nil.
     func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int?
 
+    /// The kinds of its items (`ReaderItem(kind:)`) a screen reader is offered to jump to while none of them is listed, as the
+    /// marks of a timeline that stand further on. A kind that is listed is offered by itself.
+    var kinds: [String] { get }
+
+    /// A screen reader jumps to the next item of a kind, or back to the one before, and the reader lists none any more on that
+    /// side: a timeline tells the clips that show. Scroll the next one there is into view, and answer its place among the
+    /// reader's items as they are then, counted from 0. Nil where there is no other, and where the part lists all it has.
+    /// - Parameters:
+    ///   - place: where the jump starts among the reader's items now. Nil when it starts outside them.
+    ///   - fits: false for a name that has not the letters the user looks for. Without such letters every name fits.
+    func next(
+        of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool, in size: CGSize, _ theme: Theme
+    ) -> Int?
+
     /// What it does with a key, a click, a drag, a scroll or a trackpad gesture. False passes the input on.
     func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool
 
@@ -93,6 +107,14 @@ extension CustomPart {
 
     /// None: Mullion asks the reader's items by box, the last whose box holds the point.
     public func item(at point: CGPoint, in size: CGSize, _ theme: Theme) -> Int? { nil }
+
+    /// None but those that are listed.
+    public var kinds: [String] { [] }
+
+    /// None: the reader lists all there is.
+    public func next(
+        of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool, in size: CGSize, _ theme: Theme
+    ) -> Int? { nil }
 
     /// Takes no input.
     public func take(_ input: Input, in size: CGSize, _ theme: Theme) -> Bool { false }
@@ -245,6 +267,11 @@ public enum Input {
         case picture
         /// A number in a range that the user sets.
         case slider(now: Double, in: ClosedRange<Double>)
+        /// An area whose items lie at places that mean something, as the clips of a timeline do. For the part itself: all that
+        /// it lists is told as being in it, with those that are selected.
+        case layout
+        /// One thing in such an area, as a clip.
+        case layoutItem
     }
 
     let role: Role
@@ -257,9 +284,13 @@ public enum Input {
     let selected: Bool
     let press: (@MainActor () -> Void)?
     let adjust: (@MainActor (Int) -> Void)?
+    let actions: [(name: String, run: @MainActor () -> Void)]
+    let kind: String
 
     /// True for one that a screen reader has nothing to say of, and nothing to do with.
-    var saysNothing: Bool { name.isEmpty && value.isEmpty && items.isEmpty && press == nil && adjust == nil }
+    var saysNothing: Bool {
+        name.isEmpty && value.isEmpty && items.isEmpty && press == nil && adjust == nil && actions.isEmpty
+    }
 
     /// The box of the first focused item inside it, in reading order. There may be thousands, so none is copied to look
     /// at it.
@@ -284,9 +315,14 @@ public enum Input {
     ///     by more than a colour (spec section 13), as a name in bold.
     ///   - press: what a screen reader's "press" does.
     ///   - adjust: what a screen reader's "increase" and "decrease" do, by that many steps up.
+    ///   - actions: what else can be done with it, each by a name that a screen reader lists, as "split here" of a clip. Give the
+    ///     same to everyone else in a menu or as a command.
+    ///   - kind: the name of what it is one of, in the plural, as "clips" or "marks". A screen reader then jumps from one of
+    ///     that kind to the next, in the whole window. See `CustomPart.next(of:after:forward:named:in:_:)`.
     public init(
         _ role: Role = .group, name: String, value: String = "", hint: String = "", box: CGRect? = nil,
         items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false,
+        actions: [(name: String, run: @MainActor () -> Void)] = [], kind: String = "",
         press: (@MainActor () -> Void)? = nil, adjust: (@MainActor (Int) -> Void)? = nil
     ) {
         self.role = role
@@ -299,6 +335,8 @@ public enum Input {
         self.selected = selected
         self.adjust = adjust
         self.press = press
+        self.actions = actions
+        self.kind = kind
     }
 }
 

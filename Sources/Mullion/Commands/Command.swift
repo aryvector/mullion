@@ -49,6 +49,8 @@ import Foundation
     private(set) var menuNameNow: (@MainActor () -> String)?
     /// True for one that works with what is typed in a field: `takingTyped()`.
     private(set) var takesTyped = false
+    /// What its key does while it is down, in place of the action: `whileHeld(_:)`.
+    private(set) var held: (@MainActor (Bool) -> Void)?
     let offHint: String
     let enabled: Reading<Bool>?
     let on: Reading<Bool>?
@@ -144,6 +146,24 @@ import Foundation
     public func takingTyped() -> Command {
         var new = self
         new.takesTyped = true
+        return new
+    }
+
+    /// The command with something that lasts while its key is down, such as a picture without its effects:
+    ///
+    /// ```swift
+    /// Command("view.before", name: "Before", key: Key("b", .option)) { isBefore.value.toggle() }
+    ///     .whileHeld { isDown in isBefore.value = isDown }
+    /// ```
+    ///
+    /// Its key then runs `changed` in place of the action: with true as it goes down, once however long it is held, and with
+    /// false as it comes up. A key held with it that comes up ends it too, and so does the window as it loses the keyboard, so
+    /// true is always followed by false. A menu, a button and command search have no key that comes up: they run the action.
+    ///
+    /// Give the value that it changes `undo: false`, or each press is two steps of undo.
+    public func whileHeld(_ changed: @escaping @MainActor (_ isDown: Bool) -> Void) -> Command {
+        var new = self
+        new.held = changed
         return new
     }
 

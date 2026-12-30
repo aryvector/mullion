@@ -23,7 +23,7 @@ text is drawn again. If its width changes too, the window is laid out again.
 
 | Parameter | Values | What it does |
 |---|---|---|
-| `rank` | `.ink`, `.muted`, `.accent`, `.warning` | How much the text stands out: `color.ink`, `color.muted`, `color.accent` or `color.warn`. Use `.warning` with words that say what is wrong. |
+| `rank` | `.ink`, `.muted`, `.accent`, `.warning`, `.problem` | How much the text stands out: `color.ink`, `color.muted`, `color.accent`, `color.warn` or `color.bad`. Use the last two with words that say what is wrong. |
 | `size` | `.textSmall`, `.textBody`, `.textTitle`, `.textProse`, `.textLarge` | A `text` token. Left out, it is `text.body`, or `text.prose` in the prose face. |
 | `face` | `.mono`, `.prose` | `font.mono` (JetBrains Mono) for controls, labels and data, or `font.prose` (Georgia) for paragraphs. |
 | `bold` | `true`, `false` | `true` for the one name or word of a line that counts most. The title of a section is a [heading](#heading). |
@@ -39,6 +39,12 @@ cannot translate your starting words and then show the user's as given.
 
 **Selecting.** A selectable text is a stop of the tab key. A press or the tab key selects all of it, ⌘C copies it as
 written, and escape lets go. The user cannot select a part of it.
+
+**Pressing.** `Text(loudest).onPress { goToLoudest() }` makes a text that is read first and pressed now and then, such as the
+name of a row that shows it elsewhere. It looks as the text does, and has a line under it while the pointer is over it. Space and
+return press it. While it is empty there is nothing to press. Spoken: "too loud at 02:41, button". With `when:` it is off while the
+reading is false. Where nothing else says that it can be pressed, use a [`Button`](controls.md#button), and for words that lead
+elsewhere a [`Link`](controls.md#link).
 
 The digits of the mono face have one width, so a counter does not jitter as it changes.
 

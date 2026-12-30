@@ -561,7 +561,7 @@
                 // no window to act on (measured on macOS 27). So the driver offers the press to its window, and then
                 // sends the bar's line there; a press nothing took goes on.
                 if type == .keyDown, key.isOffered {
-                    if window.performKeyEquivalent(with: event) { break }
+                    if window.performKeyEquivalent(with: event) { continue }
                     if let line = Self.menuLine(for: key), let action = line.action {
                         // A test never reads or writes the clipboard of the person at the Mac, and a text view has
                         // no other.

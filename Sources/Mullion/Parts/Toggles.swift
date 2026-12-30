@@ -22,6 +22,8 @@ public struct ToggleButton: BuiltIn {
     let command: String?
     /// Shown alone, with the name in the tooltip.
     private(set) var icon: Icon.Name?
+    /// Small letters, and filled while it is on.
+    private(set) var isSmall = false
 
     /// A toggle button that reads and writes `on`.
     /// - Parameter enabled: while it reads false the button is off.
@@ -82,12 +84,28 @@ public struct ToggleButton: BuiltIn {
         self.command = command
     }
 
+    /// The button as narrow as its word, in small letters, for a row that has several: "mute" and "solo" of each track.
+    ///
+    /// ```swift
+    /// ToggleButton("Mute", on: muted).small()
+    /// ```
+    ///
+    /// On, it is filled, as one with an icon is, in place of the tick. Its key stands in its tooltip.
+    ///
+    /// Cost: as a toggle button.
+    public func small() -> ToggleButton {
+        var new = self
+        new.isSmall = icon == nil
+        return new
+    }
+
     func node() -> Node { ToggleButtonNode(self) }
 }
 
 @MainActor final class ToggleButtonNode: ControlNode {
     private var button: ToggleButton
     private let icon: Icon.Name?
+    private let isSmall: Bool
     private var bound: Watch?
     private var onWatch: Watch?
     private var written = ""
@@ -98,7 +116,7 @@ public struct ToggleButton: BuiltIn {
 
     init(_ button: ToggleButton) {
         self.button = button
-        icon = button.icon
+        (icon, isSmall) = (button.icon, button.isSmall)
         super.init(when: button.enabled)
         onWatch = button.on.watch { [weak self] in self?.valueChanged() }
     }
@@ -133,8 +151,9 @@ public struct ToggleButton: BuiltIn {
     override func act() { button.flip() }
 
     override func told(at point: CGPoint?) -> Told? {
-        // What an icon alone does not show is read here.
-        var told = super.told(at: point) ?? (icon == nil ? nil : Told(name: written, key: nil, line: ""))
+        // What an icon alone does not show, or a small button of its command's key, is read here.
+        let isWhole = icon == nil && (!isSmall || shownKey == nil)
+        var told = super.told(at: point) ?? (isWhole ? nil : Told(name: written, key: nil, line: ""))
         told?.key = shownKey
         return told
     }
@@ -149,6 +168,12 @@ public struct ToggleButton: BuiltIn {
             let side = max(tall, theme[.sizeIcon] + 2 * theme[.space1], theme[.sizeTarget])
             return Request(least: CGSize(width: side, height: side), wanted: CGSize(width: side, height: side))
         }
+        if isSmall {
+            let size = CGSize(
+                width: max(2 * theme[.space4] + width(shown, theme, size: .textSmall), theme[.sizeTarget]),
+                height: max(tall, theme[.sizeTarget]))
+            return Request(least: size, wanted: size)
+        }
         var wide = 2 * theme[.space6] + theme[.sizeIcon] + theme[.space3] + width(shown, theme)
         if let shownKey { wide += theme[.space4] + width(shownKey.onButton(look), theme, size: .textSmall) }
         let size = CGSize(width: max(wide, theme[.sizeTarget]), height: max(tall, theme[.sizeTarget]))
@@ -159,11 +184,21 @@ public struct ToggleButton: BuiltIn {
         CGRect(x: 0, y: (frame.height - tall) / 2, width: frame.width, height: tall)
     }
 
-    override var filled: CGRect? { icon != nil && button.on.value && !isPressed && !isOff ? ringBox : nil }
+    override var filled: CGRect? { (icon != nil || isSmall) && button.on.value && !isPressed && !isOff ? ringBox : nil }
 
     override func draw(_ painter: Painter) {
         let (theme, box, on) = (painter.theme, ringBox, button.on.value)
-        if let icon { return draw(icon, on: on, painter) }
+        if let icon {
+            let (ink, side) = (ground(on: on, painter), theme[.sizeIcon])
+            return painter.stroke(
+                icon.strokes, grid: IconShapes.grid,
+                in: CGRect(x: box.midX - side / 2, y: box.midY - side / 2, width: side, height: side), ink ?? .ink)
+        }
+        if isSmall {
+            let (ink, wide) = (ground(on: on, painter), painter.width(of: shown, size: .textSmall))
+            let corner = CGPoint(x: (box.width - wide) / 2, y: box.midY - painter.lineHeight(.textSmall) / 2)
+            return painter.text(shown, at: corner, size: .textSmall, ink ?? .muted)
+        }
         if !isOff, isPressed {
             painter.fill(box, .track)
         } else if !isOff, isOver {
@@ -187,9 +222,9 @@ public struct ToggleButton: BuiltIn {
             size: .textSmall, isOff ? .off : (on ? .accent : .muted))
     }
 
-    // A state is never shown by colour alone: on, the box is filled.
-    private func draw(_ icon: Icon.Name, on: Bool, _ painter: Painter) {
-        let (box, side) = (ringBox, painter.theme[.sizeIcon])
+    // A state is never shown by colour alone: on, the box is filled. What stands in it has the ink it answers, or its own.
+    private func ground(on: Bool, _ painter: Painter) -> Token<Color>? {
+        let box = ringBox
         let isHeld = isPressed && !isOff
         if isHeld {
             painter.fill(box, .track)
@@ -199,10 +234,7 @@ public struct ToggleButton: BuiltIn {
             painter.fill(box, .tint)
         }
         painter.outline(box, isOff ? .line : (isHeld || isOver ? .ink : .edge))
-        painter.stroke(
-            icon.strokes, grid: IconShapes.grid,
-            in: CGRect(x: box.midX - side / 2, y: box.midY - side / 2, width: side, height: side),
-            isOff ? .off : (on && !isHeld ? .onSolid : .ink))
+        return isOff ? .off : (on && !isHeld ? .onSolid : (isHeld || isOver ? .ink : nil))
     }
 
     override var items: [Item] { [item(.toggleButton(on: button.on.value), name: written)] }

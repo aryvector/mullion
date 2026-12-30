@@ -107,6 +107,7 @@ Command.menuName(_:): @MainActor func menuName(_ now: @escaping @MainActor @Send
 Command.remove(_:): @MainActor static func remove(_ id: String) -> Command
 Command.standard(_:name:keys:): @MainActor static func standard(_ id: String, name: String? = nil, keys: [Key]? = nil) -> Command
 Command.takingTyped(): @MainActor func takingTyped() -> Command
+Command.whileHeld(_:): @MainActor func whileHeld(_ changed: @escaping @MainActor @Sendable (Bool) -> Void) -> Command
 Command: @MainActor struct Command
 ContrastFailure.background: let background: String
 ContrastFailure.floor: let floor: Double
@@ -129,10 +130,14 @@ CustomPart.keyBox(in:_:): @MainActor func keyBox(in size: CGSize, _ theme: Theme
 CustomPart.keyBox(in:_:): @MainActor func keyBox(in size: CGSize, _ theme: Theme) -> CGRect?
 CustomPart.keyboardLeft(): @MainActor func keyboardLeft()
 CustomPart.keyboardLeft(): @MainActor func keyboardLeft()
+CustomPart.kinds: @MainActor var kinds: [String] { get }
+CustomPart.kinds: @MainActor var kinds: [String] { get }
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.lifts(at:in:_:): @MainActor func lifts(at point: CGPoint, in size: CGSize, _ theme: Theme) -> String?
 CustomPart.movers: @MainActor var movers: [Mover] { get }
 CustomPart.movers: @MainActor var movers: [Mover] { get }
+CustomPart.next(of:after:forward:named:in:_:): @MainActor func next(of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool, in size: CGSize, _ theme: Theme) -> Int?
+CustomPart.next(of:after:forward:named:in:_:): @MainActor func next(of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool, in size: CGSize, _ theme: Theme) -> Int?
 CustomPart.pointerMoved(to:in:_:): @MainActor func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
 CustomPart.pointerMoved(to:in:_:): @MainActor func pointerMoved(to point: CGPoint?, in size: CGSize, _ theme: Theme)
 CustomPart.reader(in:_:): @MainActor func reader(in size: CGSize, _ theme: Theme) -> ReaderItem
@@ -164,7 +169,7 @@ Grid.init(columns:_:): @MainActor init(columns: Int, @Parts _ cells: () -> [any 
 Grid: @MainActor struct Grid
 Heading.init(_:level:prefix:): @MainActor init(_ text: String, level: Int = 1, prefix: Bool = true)
 Heading: @MainActor struct Heading
-Hint.init(_:name:): @MainActor init(_ own: Reading<String>? = nil, name: Reading<String>? = nil)
+Hint.init(_:name:verbatim:): @MainActor init(_ own: Reading<String>? = nil, name: Reading<String>? = nil, verbatim: Reading<Bool>? = nil)
 Hint: @MainActor struct Hint
 Hosted.init(_:view:lifts:wears:): @MainActor init(_ name: String, view: NSView, lifts: (@MainActor @Sendable (CGPoint) -> String?)? = nil, wears: (@MainActor @Sendable (Theme) -> Void)? = nil)
 Hosted: @MainActor struct Hosted
@@ -361,15 +366,18 @@ Progress: @MainActor struct Progress
 Rank.accent: case accent
 Rank.ink: case ink
 Rank.muted: case muted
+Rank.problem: case problem
 Rank.warning: case warning
 Rank: enum Rank
 ReaderItem.Role.button: case button
 ReaderItem.Role.group: case group
+ReaderItem.Role.layout: case layout
+ReaderItem.Role.layoutItem: case layoutItem
 ReaderItem.Role.picture: case picture
 ReaderItem.Role.slider(now:in:): case slider(now: Double, in: ClosedRange<Double>)
 ReaderItem.Role.text: case text
 ReaderItem.Role: enum Role
-ReaderItem.init(_:name:value:hint:box:items:focused:selected:press:adjust:): @MainActor init(_ role: ReaderItem.Role = .group, name: String, value: String = "", hint: String = "", box: CGRect? = nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, press: (@MainActor @Sendable () -> Void)? = nil, adjust: (@MainActor @Sendable (Int) -> Void)? = nil)
+ReaderItem.init(_:name:value:hint:box:items:focused:selected:actions:kind:press:adjust:): @MainActor init(_ role: ReaderItem.Role = .group, name: String, value: String = "", hint: String = "", box: CGRect? = nil, items: [ReaderItem] = [], focused: Bool = false, selected: Bool = false, actions: [(name: String, run: @MainActor @Sendable () -> Void)] = [], kind: String = "", press: (@MainActor @Sendable () -> Void)? = nil, adjust: (@MainActor @Sendable (Int) -> Void)? = nil)
 ReaderItem: @MainActor struct ReaderItem
 Reading.map(_:): @MainActor func map<U>(_ work: @escaping @MainActor @Sendable (T) -> U) -> Reading<U> where U : Equatable
 Reading.value: @MainActor var value: T { get }
@@ -435,6 +443,7 @@ Text.Lines.wrap: case wrap
 Text.Lines: enum Lines
 Text.init(_:rank:size:face:bold:lines:cut:verbatim:selectable:): @MainActor init(_ text: Reading<String>, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, bold: Bool = false, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
 Text.init(_:rank:size:face:bold:lines:cut:verbatim:selectable:): @MainActor init(_ text: String, rank: Rank = .ink, size: Token<Double>? = nil, face: Text.Face = .mono, bold: Bool = false, lines: Text.Lines = .one, cut: Text.Cut = .end, verbatim: Bool? = nil, selectable: Bool = false)
+Text.onPress(when:_:): @MainActor func onPress(when enabled: Reading<Bool>? = nil, _ action: @escaping @MainActor @Sendable () -> Void) -> any Part
 Text: @MainActor struct Text
 TextArea.init(_:text:placeholder:lines:commit:when:check:): @MainActor init(_ label: String, text: Value<String>, placeholder: String = "", lines: ClosedRange<Int> = 3...8, commit: TextField.Commit = .everyKey, when enabled: Reading<Bool>? = nil, check: (@MainActor @Sendable (String) -> String?)? = nil)
 TextArea.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part
@@ -478,6 +487,7 @@ ToggleButton.init(_:on:when:): @MainActor init(_ name: String, on: Value<Bool>, 
 ToggleButton.init(command:): @MainActor init(command id: String)
 ToggleButton.init(icon:command:): @MainActor init(icon: Icon.Name, command id: String)
 ToggleButton.init(icon:name:on:when:): @MainActor init(icon: Icon.Name, name: String, on: Value<Bool>, when enabled: Reading<Bool>? = nil)
+ToggleButton.small(): @MainActor func small() -> ToggleButton
 ToggleButton: @MainActor struct ToggleButton
 Token.accent: static var accent: Token<Color> { get }
 Token.bad: static var bad: Token<Color> { get }

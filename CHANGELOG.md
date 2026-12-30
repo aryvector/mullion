@@ -13,10 +13,23 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `List(columns:)` puts the things of a list side by side, as many as the width has room for: small pictures of presets.
   Left and right go from one to the next, up and down from line to line.
 - New: `Command.hide(while:_:)` takes commands away for as long as a value is true, from the menus, command search and the keys.
+- New: `Command.whileHeld(_:)` hears the key of a command go down and come up, for something that lasts while it is held.
+- New: `Hint(verbatim:)`: while it reads false, the app's own line is a sentence, shown in the theme's case.
+- New: a screen reader knows a timeline as one: `ReaderItem.Role.layout` and `.layoutItem` tell an area and the things in it,
+  `ReaderItem(actions:)` gives a thing more to do than a press, and `ReaderItem(kind:)` lets the reader jump from one of a kind to
+  the next. `CustomPart.next(of:after:forward:named:in:_:)` brings on one that does not show, and `CustomPart.kinds` names what
+  can be jumped to while none of it shows.
 - New: a line `"preset.*"` of a `Menu` stands for every command whose id begins so as the menu opens, as in a `BarMenu`: with
   `Command.each`, a line for each row of a list.
+- New: `ToggleButton.small()` is as narrow as its word and filled while it is on, for "mute" and "solo" of each row.
+- New: `Text.onPress(when:_:)` makes a text that can be pressed and looks as the text does. `Rank.problem` is the colour of a
+  problem. A `switch` over `Rank` needs the new case.
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
+- Changed: "Save This Arrangement" asks for a name in a small field beside its line. The next number stands there: return keeps it as
+  before.
+- Changed: in a bar of tabs the count or the note of the front panel starts after the names, as it does after the title of a panel
+  that is alone. It stood at the far end, before the actions.
 - Changed: a line of a `Menu` reads what `Command.menuName` gives as the menu opens, as the line of the menu bar does.
 - Changed: a change in a list of `Command.each` makes only the commands of that list again, tells only their controls and
   touches only their lines of the menu bar. The app's `commands` are not asked for again.
@@ -25,6 +38,7 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: the tooltip of a control that a key's command passed on its way to a text stayed over that text.
 - Fixed: an area with `hugs` that had grown was as short as its parts again after another workspace had shown, and at the next
   start. It is as long as it was, until its split has another width.
+- Fixed: the hint of a part without a name kept its capital in a theme of small letters, in the status line and in its tooltip.
 - Fixed: a menu kept a divider at its end, or two together, where the commands of a group were not there.
 - Fixed: a button, a tick box and a switch whose command had gone from its list still showed its key and the reason it had been
   off for.

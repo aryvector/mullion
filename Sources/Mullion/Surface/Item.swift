@@ -56,6 +56,10 @@ package struct Item {
         case tab(place: Int, count: Int, selected: Bool)
         /// An area an app draws itself, which holds the items that follow it (spec section 11).
         case area
+        /// The same, where the places of the items mean something: they are told as inside it.
+        case layout
+        /// One of the things in such an area.
+        case layoutItem
         /// A button that opens a menu (CONTROLS, "Layout menu").
         case menuButton(open: Bool)
     }
@@ -79,6 +83,12 @@ package struct Item {
     var isDefault = false
     /// True for an item of an app's own part that is chosen (spec section 11).
     var isSelected = false
+    /// What else can be done with an item of an app's own part, by name.
+    var actions: [(name: String, run: @MainActor () -> Void)] = []
+    /// The name of what an item of an app's own part is one of: a screen reader jumps from one to the next.
+    var kind = ""
+    /// Its place among the items the app's own part lists. Nil for the part itself and for an item of an item.
+    var place: Int?
 
     package init(_ role: Role, name: String, value: String = "", box: CGRect, press: (() -> Void)? = nil) {
         self.role = role
@@ -118,13 +128,19 @@ extension Item.Role {
 }
 
 /// One item as the system's accessibility sees it.
-final class ItemElement: NSAccessibilityElement {
+final class ItemElement: NSAccessibilityElement, NSAccessibilityElementProtocol {
     /// True for what is open or folded: a panel, and a button that opens a menu.
     var folds = false
     var press: (() -> Void)?
     var adjust: ((Int) -> Void)?
     var box = CGRect.zero
     weak var surface: Surface?
+    /// The group or the area it is told in. Nil for one that is told in its window.
+    weak var holder: ItemElement?
+    /// The part it is told of, the kind of thing it is there, and its place among the part's items.
+    weak var node: Node?
+    var kind = ""
+    var place: Int?
 
     override func accessibilityFrame() -> NSRect {
         let (surface, box) = (surface, box)
@@ -134,6 +150,10 @@ final class ItemElement: NSAccessibilityElement {
             return window.convertToScreen(surface.convert(box, to: nil))
         }
     }
+
+    // The protocol, which a jump's result asks for, wants these two said here.
+    override func accessibilityParent() -> Any? { super.accessibilityParent() }
+    override func accessibilityIdentifier() -> String { super.accessibilityIdentifier() ?? "" }
 
     override func accessibilityPerformPress() -> Bool {
         guard let press else { return false }

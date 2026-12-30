@@ -124,12 +124,12 @@ import CoreGraphics
                 look.fonts.width(
                     of: $0, family: theme[.fontMono], size: theme[.textBody], bold: false, kept: false)
             }
-            return shown == text ? nil : Told(name: "", key: nil, line: text)
+            return shown == text ? nil : Told(name: "", key: nil, line: text, isVerbatim: true)
         }
         guard let row = point.flatMap(row(at:)), let look = surface?.look,
             isCut(found[row], frame.width - 2 * look.theme[.space4], look)
         else { return nil }
-        return Told(name: "", key: nil, line: found[row].shown)
+        return Told(name: "", key: nil, line: found[row].shown, isVerbatim: true)
     }
 
     override var tipMayCoverItsOtherRows: Bool { true }

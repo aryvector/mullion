@@ -5,6 +5,8 @@ struct MenuEntry {
     var row: MenuRow
     var items: [MenuEntry] = []
     var run: (@MainActor () -> Void)?
+    /// For a line that opens a field for a name in place of a menu.
+    var naming: (@MainActor () -> NamingNode)?
 
     static let divider = MenuEntry(row: .divider)
 
@@ -24,6 +26,8 @@ struct MenuEntry {
     private var kept: [[MenuEntry]] = []
     /// The row of each menu that opened the next.
     private var opened: [Int] = []
+    /// The field for a name that a line opened, beside that line as a menu of its own.
+    private(set) var naming: NamingNode?
     /// True for a menu that a value of the app's opened (`Part.opensMenu`): nobody pressed its button, so what is typed
     /// may be meant for the part that has the keyboard.
     var wasAsked = false
@@ -45,7 +49,7 @@ struct MenuEntry {
 
     override var takesPointer: Bool { true }
     override var keepsKeys: Bool { true }
-    override var covering: [CGRect] { menus.map(\.frame) }
+    override var covering: [CGRect] { menus.map(\.frame) + (naming.map { [$0.frame] } ?? []) }
 
     override func joined() {
         guard menus.isEmpty else { return }
@@ -114,7 +118,10 @@ struct MenuEntry {
         let entry = kept[level][index]
         if entry.row.opens {
             opened.append(index)
-            open(entry.items, named: entry.row.name, lit: 0)
+            guard let new = entry.naming?() else { return open(entry.items, named: entry.row.name, lit: 0) }
+            naming = new
+            adopt(menus + [new])
+            surface.focus(new.controls.first)
         } else if let run = entry.run {
             // Closed first: what runs may open something over the window itself.
             surface.closeOverlay()
@@ -127,7 +134,9 @@ struct MenuEntry {
             surface?.closeOverlay()
             return
         }
-        guard menus.count > level else { return }
+        guard menus.count > level || naming != nil else { return }
+        if let naming, let surface, surface.focused?.isInside(naming) == true { surface.focus(surface.overlayOwner) }
+        naming = nil
         menus.removeSubrange(level...)
         kept.removeSubrange(level...)
         opened.removeSubrange((level - 1)...)
@@ -136,11 +145,12 @@ struct MenuEntry {
     }
 
     /// True for a sign that is none of this menu's: the menu closes, and the part with the keyboard gets it.
-    func passesOn(_ key: Key) -> Bool { wasAsked && menus.last?.knows(key) == false }
+    func passesOn(_ key: Key) -> Bool { wasAsked && naming == nil && menus.last?.knows(key) == false }
 
     // "Arrows move, right opens a submenu, left closes it, typing jumps, return runs, escape closes." While
     // a menu is open every key is its own.
     override func key(_ key: Key) -> Bool {
+        if let naming { return naming.key(key) }
         // Left is "after" in a window that reads from the right (spec section 5).
         let key = surface?.mirrored == true ? key.turned : key
         keysAreUsed()
@@ -163,7 +173,7 @@ struct MenuEntry {
 
     override func arrange(_ pass: LayoutPass) {
         var before: MenuNode?
-        for (level, menu) in menus.enumerated() {
+        for (level, menu) in (menus + (naming.map { [$0] } ?? [])).enumerated() {
             let wanted = menu.measure(pass).wanted
             var size = CGSize(width: min(wanted.width, frame.width), height: min(wanted.height, frame.height))
             var corner: CGPoint
@@ -192,7 +202,7 @@ struct MenuEntry {
             corner.x = min(max(corner.x, frame.minX), frame.maxX - size.width)
             corner.y = min(max(corner.y, frame.minY), frame.maxY - size.height)
             menu.place(in: CGRect(origin: corner, size: size), pass)
-            before = menu
+            before = menu as? MenuNode
         }
     }
 }

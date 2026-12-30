@@ -663,6 +663,12 @@ extension Words {
     /// The command that shows a kept arrangement of a workspace: "Arrangement 2 in edit".
     static func keptArrangement(_ name: String, in workspace: String) -> String { text("\(name) in \(workspace)") }
     static var saveArrangement: String { text("Save This Arrangement") }
+    /// The field that asks for its name, its button, and what may be wrong with a name.
+    static var arrangementName: String { text("Name of the arrangement") }
+    static var save: String { text("Save") }
+    static var noName: String { text("Type a name.") }
+    static var longName: String { text("A name has at most \(TokenNames.longestName) characters.") }
+    static var nameTaken: String { text("Another arrangement has this name. Type a different one.") }
     static func removeArrangement(_ name: String) -> String { text("Remove \(name)") }
     static var resetWorkspace: String { text("Reset This Workspace") }
     static var undoReset: String { text("Undo Reset") }

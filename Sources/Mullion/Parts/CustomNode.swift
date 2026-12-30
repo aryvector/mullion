@@ -227,11 +227,23 @@ enum Gesture: Equatable {
     // MARK: The screen reader, and what is under a point
 
     /// The part and every item inside it, items of items too, in reading order.
-    private var read: [ReaderItem] {
+    private var read: [(item: ReaderItem, place: Int?)] {
         func all(_ read: ReaderItem) -> [ReaderItem] { [read] + read.items.flatMap(all) }
         guard let theme = surface?.look.theme else { return [] }
-        return all(part.reader(in: frame.size, theme))
+        let whole = part.reader(in: frame.size, theme)
+        return [(whole, nil)]
+            + whole.items.enumerated().flatMap { place, item in
+                [(item, place)] + item.items.flatMap(all).map { ($0, nil) }
+            }
     }
+
+    /// A screen reader wants the next item of a kind, and no other is listed on that side.
+    func next(of kind: String, after place: Int?, forward: Bool, named fits: (String) -> Bool) -> Int? {
+        guard let theme = surface?.look.theme else { return nil }
+        return part.next(of: kind, after: place, forward: forward, named: fits, in: frame.size, theme)
+    }
+
+    var kinds: [String] { part.kinds }
 
     /// The box the ring goes round, for the size the part had. It is asked for with every layer that is drawn, and the
     /// part's items once after a change: of what it follows, of its place, or by an input.
@@ -240,8 +252,9 @@ enum Gesture: Equatable {
     override var items: [Item] {
         let whole = CGRect(origin: .zero, size: frame.size)
         let read = self.read
-        let onItem = surface?.focused === self && read.dropFirst().contains { $0.focused && $0.box != nil }
-        return read.enumerated().compactMap { place, read in
+        let onItem = surface?.focused === self && read.dropFirst().contains { $0.item.focused && $0.item.box != nil }
+        return read.enumerated().compactMap { number, told in
+            let (read, place) = told
             if read.saysNothing { return nil }
             // What reaches past the part, as a clip of a timeline zoomed in, is told by the part of it that shows.
             let box = (read.box ?? whole).intersection(whole)
@@ -250,7 +263,8 @@ enum Gesture: Equatable {
             item.isSelected = read.selected
             item.press = read.press
             item.adjust = read.adjust
-            item.hasFocus = surface?.focused === self && (onItem ? read.focused && read.box != nil : place == 0)
+            (item.actions, item.kind, item.place) = (read.actions, read.kind, place)
+            item.hasFocus = surface?.focused === self && (onItem ? read.focused && read.box != nil : number == 0)
             return item
         }
     }
@@ -435,6 +449,8 @@ extension ReaderItem.Role {
         case .button: .button
         case .picture: .image
         case .slider(let now, let range): .slider(now: now, in: range)
+        case .layout: .layout
+        case .layoutItem: .layoutItem
         }
     }
 }

@@ -110,16 +110,16 @@ import AppKit
 
 /// The title of a window whose app gave it a command: a button without a box, where the title always stands. While the
 /// command is off it is a title like any other, and a press on it moves the window.
-@MainActor final class TitleNode: ControlNode {
-    private let title: TextNode
+@MainActor final class TitleNode: PressedTextNode {
     private let command: String
     private var bound: Watch?
     private var said = (name: "", key: Key?.none)
 
     init(_ title: TextNode, command: String) {
-        (self.title, self.command) = (title, command)
-        super.init(when: Reading(false))
-        adopt([title])
+        self.command = command
+        super.init(title, when: Reading(false))
+        // Off it is no greyed control, but a title.
+        title.enabled = nil
     }
 
     override func joined() {
@@ -129,7 +129,7 @@ import AppKit
 
     private func bind() {
         guard let look = surface?.look, let book = surface?.commands, let found = book.find(command) else {
-            return obey(Reading(false))
+            return loseCommand()
         }
         said = (found.named { look.written($0) }, book.keys(of: command).first)
         hintLine = found.hint
@@ -138,35 +138,12 @@ import AppKit
     }
 
     override var takesPointer: Bool { !isOff }
+    override var ringBox: CGRect { CGRect(origin: .zero, size: frame.size) }
     override func act() { surface?.commands?.run(command, on: surface) }
 
     override func told(at point: CGPoint?) -> Told? {
         guard !isOff, let look = surface?.look else { return nil }
         return Told(name: said.name, key: said.key, line: look.written(hintLine))
-    }
-
-    override func ask(_ pass: LayoutPass) -> Request {
-        var request = title.measure(pass)
-        request.least.height = max(request.least.height, pass.theme[.sizeTarget])
-        request.wanted.height = max(request.wanted.height, request.least.height)
-        return request
-    }
-
-    private var text = CGRect.zero
-
-    override func arrange(_ pass: LayoutPass) {
-        let tall = pass.theme.lineHeight(.textTitle)
-        text = CGRect(x: 0, y: pass.onPixels((frame.height - tall) / 2), width: frame.width, height: tall)
-        title.place(in: text.offsetBy(dx: frame.minX, dy: frame.minY), pass)
-    }
-
-    override func narrowest(_ theme: Theme) -> Double { title.narrowest(theme) }
-
-    // The pointer over it draws a line under the title, and a press a thicker one.
-    override func draw(_ painter: Painter) {
-        guard !isOff, isOver || isPressed else { return }
-        let thick = painter.theme[isPressed ? .lineFocus : .lineThin]
-        painter.fill(CGRect(x: 0, y: text.maxY - thick, width: frame.width, height: thick), .ink)
     }
 
     override var items: [Item] { isOff ? [] : [item(.button, name: said.name, value: said.key?.spoken ?? "")] }

@@ -11,6 +11,13 @@ struct Spoken {
     var groups: [String: ItemElement] = [:]
 }
 
+/// The jumps from one thing of a kind to the next, as a screen reader is offered them.
+struct Jumps {
+    let kind: String
+    let rotor: NSAccessibilityCustomRotor
+    weak var part: Node?
+}
+
 /// A change of a part that a screen reader is told of.
 enum Announced {
     case value, selection
@@ -32,6 +39,10 @@ extension Surface {
         var made: [NSObject] = []
         var main: ItemElement?
         var next: [ObjectIdentifier: Spoken] = [:]
+        var kinds: [(name: String, part: Node)] = []
+        func offer(_ kind: String, of part: Node) {
+            if !kind.isEmpty, !kinds.contains(where: { $0.name == kind }) { kinds.append((kind, part)) }
+        }
         // `view` is what shows of the surface here: what a scrolled area cuts off is not on screen, and is
         // not handed over as if it were.
         func read(_ node: Node, in view: CGRect) {
@@ -44,22 +55,34 @@ extension Surface {
             // A part with the keyboard and no item that has it, as a list with no row selected, is told as
             // focused by its first group.
             var (first, itemFocused): (ItemElement?, Bool) = (nil, false)
+            // The area of an app's own part that its items are told in, and those of them that show.
+            var (area, inside): (ItemElement?, [ItemElement]) = (nil, [])
             // The text view of the field with the focus speaks for the field.
             if let own = node.hostedView as? NSObject {
                 made.append(own)
             } else if node === editing, let editor {
                 made.append(editor)
             }
+            for kind in (node as? CustomNode)?.kinds ?? [] { offer(kind, of: node) }
             for (place, item) in node.items.enumerated() {
                 let element = place < old.items.count ? old.items[place] : ItemElement()
                 new.items.append(element)
+                element.holder = nil
                 fill(element, with: item, in: node)
                 itemFocused = itemFocused || item.hasFocus
                 guard element.box.intersects(view) else { continue }
                 if item.isDefault, main == nil { main = element }
+                offer(item.kind, of: node)
+                if let area {
+                    (element.holder, group) = (area, nil)
+                    element.setAccessibilityParent(area)
+                    inside.append(element)
+                    continue
+                }
                 guard let (name, kind) = item.role.group else {
                     group = nil
                     made.append(element)
+                    if case .layout = item.role { area = element }
                     continue
                 }
                 if group?.name != name {
@@ -84,6 +107,7 @@ extension Surface {
                 }
                 if let parent = group?.element {
                     parent.box = parent.box.union(element.box)
+                    element.holder = parent
                     element.setAccessibilityParent(parent)
                     members.append((parent, element))
                 }
@@ -91,6 +115,10 @@ extension Surface {
             for parent in new.groups.values {
                 parent.setAccessibilityChildren(members.filter { $0.group === parent }.map(\.element))
                 parent.setAccessibilityFocused(parent === first && node === focused && !itemFocused)
+            }
+            if let area {
+                area.setAccessibilityChildren(inside)
+                area.setAccessibilitySelectedChildren(inside.filter { $0.isAccessibilitySelected() })
             }
             if !new.items.isEmpty { next[ObjectIdentifier(node)] = new }
             guard !node.speaksAlone else { return }
@@ -107,6 +135,14 @@ extension Surface {
         window?.setAccessibilityDefaultButton(main)
         kept = next
         elements = made
+        // The same objects from one reading to the next, as the elements are: a reader holds on to the one it jumps by.
+        rotors = kinds.map { kind, part in
+            let old = rotors.first { $0.kind == kind }?.rotor
+            return Jumps(
+                kind: kind,
+                rotor: old ?? NSAccessibilityCustomRotor(label: look.written(kind), itemSearchDelegate: self),
+                part: part)
+        }
         return made
     }
 
@@ -204,7 +240,24 @@ extension Surface {
         // A screen reader's press is a press of the user.
         element.press = item.press.map { press in { [weak self] in self?.answer(press) } }
         element.adjust = nil
-        element.setAccessibilityParent(self)
+        element.setAccessibilityParent(element.holder ?? self)
+        (element.node, element.kind, element.place) = (node, item.kind, item.place)
+        // One that was an area and is told as another thing now holds nothing.
+        if case .layout = item.role {
+        } else if element.accessibilityChildren()?.isEmpty == false {
+            element.setAccessibilityChildren(nil)
+            element.setAccessibilitySelectedChildren(nil)
+        }
+        if !item.actions.isEmpty || element.accessibilityCustomActions()?.isEmpty == false {
+            element.setAccessibilityCustomActions(
+                item.actions.map { action in
+                    NSAccessibilityCustomAction(name: look.written(action.name)) { [weak self] in
+                        guard let self else { return false }
+                        answer(action.run)
+                        return true
+                    }
+                })
+        }
         element.setAccessibilityLabel(item.name)
         // "The hint is part of the control's description, so nothing extra is announced."
         let hint = item.hint.isEmpty ? look.written(node.hintLine) : item.hint
@@ -313,6 +366,12 @@ extension Surface {
         case .area:
             element.setAccessibilityRole(.group)
             if !item.value.isEmpty { element.setAccessibilityValue(item.value) }
+        case .layout:
+            element.setAccessibilityRole(.layoutArea)
+            if !item.value.isEmpty { element.setAccessibilityValue(item.value) }
+        case .layoutItem:
+            element.setAccessibilityRole(.layoutItem)
+            if !item.value.isEmpty { element.setAccessibilityValue(item.value) }
         case .group(let open):
             element.setAccessibilityRole(.group)
             element.setAccessibilityExpanded(open)
@@ -334,5 +393,55 @@ extension Surface {
             if !item.value.isEmpty { element.setAccessibilityValue(item.value) }
         }
         if item.isSelected { element.setAccessibilitySelected(true) }
+    }
+}
+
+// The jumps of a screen reader from one thing of a kind to the next: from clip to clip, from mark to mark. macOS calls such a
+// list a rotor. AppKit asks on the main thread; its protocol does not say so, and a call from another one stops the app.
+extension Surface: @preconcurrency NSAccessibilityCustomRotorItemSearchDelegate {
+    package override func accessibilityCustomRotors() -> [NSAccessibilityCustomRotor] {
+        _ = accessibilityChildren()
+        return rotors.map(\.rotor)
+    }
+
+    package func rotor(
+        _ rotor: NSAccessibilityCustomRotor, resultFor asked: NSAccessibilityCustomRotor.SearchParameters
+    ) -> NSAccessibilityCustomRotor.ItemResult? {
+        guard let kind = rotors.first(where: { $0.rotor === rotor })?.kind else { return nil }
+        let now = asked.currentItem?.targetElement as? ItemElement
+        let found = thing(of: kind, after: now, forward: asked.searchDirection == .next, asked.filterString)
+        return found.map { NSAccessibilityCustomRotor.ItemResult(targetElement: $0) }
+    }
+
+    /// Every element in reading order, those that are told in a group or an area too.
+    private var spokenInOrder: [ItemElement] {
+        func all(_ element: Any) -> [ItemElement] {
+            guard let element = element as? ItemElement else { return [] }
+            return [element] + (element.accessibilityChildren() ?? []).flatMap(all)
+        }
+        return (accessibilityChildren() ?? []).flatMap(all)
+    }
+
+    /// The next thing of this kind after `now`, or the one before it. `letters`, where there are any, are in its name.
+    func thing(of kind: String, after now: ItemElement?, forward: Bool, _ letters: String = "") -> ItemElement? {
+        func fits(_ name: String) -> Bool { letters.isEmpty || name.localizedCaseInsensitiveContains(letters) }
+        let all = spokenInOrder
+        let at = now.flatMap { now in all.firstIndex { $0 === now } }
+        let rest = (forward ? all[(at.map { $0 + 1 } ?? 0)...] : all[..<(at ?? all.count)]).filter { $0.kind == kind }
+        func isMeant(_ element: ItemElement) -> Bool { fits(element.accessibilityLabel() ?? "") }
+        if let next = forward ? rest.first(where: isMeant) : rest.last(where: isMeant) { return next }
+        // None that shows is left: the part has the next one come into view. It goes on from the last it listed.
+        let edge = forward ? rest.last : rest.first
+        let own = (edge?.node ?? now?.node) as? CustomNode
+        let offers = own.map { own in own.kinds.contains(kind) || all.contains { $0.node === own && $0.kind == kind } }
+        guard let part = offers == true ? own : rotors.first(where: { $0.kind == kind })?.part as? CustomNode else {
+            return nil
+        }
+        let place = [edge, now].lazy.compactMap { $0?.node === part ? $0?.place : nil }.first
+        guard let new = part.next(of: kind, after: place, forward: forward, named: fits) else { return nil }
+        itemsChanged()
+        layoutSubtreeIfNeeded()
+        _ = accessibilityChildren()
+        return kept[ObjectIdentifier(part)]?.items.first { $0.place == new }
     }
 }
