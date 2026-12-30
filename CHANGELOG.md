@@ -21,6 +21,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: a text that wraps, in a row beside a part that wraps too and has a smallest width, as a form with fields, kept the
   lines of a wider place and ran out of its own.
 - Fixed: the tooltip of a control that a key's command passed on its way to a text stayed over that text.
+- Fixed: an area with `hugs` that had grown was as short as its parts again after another workspace had shown, and at the next
+  start. It is as long as it was, until its split has another width.
 - Fixed: a button, a tick box and a switch whose command had gone from its list still showed its key and the reason it had been
   off for.
 - Fixed: macOS changed what was typed into a field: two hyphens into a long dash, straight quotes into curly ones, a short form

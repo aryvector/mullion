@@ -170,6 +170,10 @@ import CoreGraphics
         let split = SplitNode(spot.isAcross ? .across : .down, areas)
         (split.panelIds, split.asked) = (shown.map { spot.areas[$0].ids }, { [weak desk] in desk?.asked })
         split.moved = { [weak desk] in desk?.shared($0, hugging: $1, at: path) }
+        for (place, index) in shown.enumerated() where spot.areas[index].hugs {
+            split.grown[place] = desk.grown[space.name]?[spot.areas[index].inOrder]
+        }
+        split.grew = { [weak desk] in desk?.grew(to: $1, at: path + [shown[$0]], width: $2) }
         // "Double-click the line for the default size": the app's own shares where this split is the app's,
         // with the same panels in each area, and one share each where the user made it by moving a panel.
         let own = space.start.root?.spot(at: path[...])

@@ -16,6 +16,8 @@ import CoreGraphics
         /// How wide the folded panels were when they were last open, by id: their places keep that in the next run too.
         /// Beside the arrangement and not in it, so that two arrangements are the same whatever fitted into them.
         var widths: [String: Double]?
+        /// How long the areas that hug had grown, where that is more than their panels wanted at the end.
+        var grown: [Grown]?
 
         static let mostSaved = 32
 
@@ -24,9 +26,23 @@ import CoreGraphics
             // A name is a line of the layout menu: one that is empty, hides or breaks a line, or is given
             // twice was not written here.
             return saved.count <= Self.mostSaved && now?.isSound != false
+                && (grown ?? []).count <= Arrangement.mostPanels && (grown ?? []).allSatisfy(\.isSound)
                 && (widths ?? [:]).allSatisfy { Arrangement.isId($0) && Arrangement.isLength($1) }
                 && saved.allSatisfy { $0.arrangement.isSound && isName($0.name) }
                 && Set(saved.map(\.name)).count == saved.count
+        }
+    }
+
+    /// How long an area that hugs had grown in a split of this width: it does not shrink there until the split has another.
+    struct Grown: Encodable, Equatable, Sendable {
+        /// The panels of the area, the one in front of a stack first: with another in front it is as long as that one wants.
+        var panels: [String]
+        var length: Double
+        var width: Double
+
+        var isSound: Bool {
+            (1...Arrangement.mostPanels).contains(panels.count) && panels.allSatisfy(Arrangement.isId)
+                && Arrangement.isLength(length) && Arrangement.isLength(width)
         }
     }
 
@@ -90,6 +106,8 @@ import CoreGraphics
     var follow: ((Window) -> Void)?
     /// The smallest width of each panel when it was last open: its place keeps that while it is folded.
     var openWidths: [String: Double] = [:]
+    /// How long the areas that hug have grown, by workspace and the panels of the area.
+    private(set) var grown: [String: [[String]: Grown]] = [:]
     /// The panels that floated in a window of their own, by workspace and id, each with the value that
     /// keeps its window open, and whether it floats now. A panel has one window and one value, however
     /// often it floats.
@@ -315,6 +333,13 @@ import CoreGraphics
         keep()
     }
 
+    /// An area that hugs has this length now, more than its panels want, or no more than they want.
+    func grew(to length: Double?, at path: [Int], width: Double) {
+        guard let space, let area = space.now.root?.spot(at: path[...])?.inOrder else { return }
+        let new = length.map { Grown(panels: area, length: $0, width: width) }
+        if grown[space.name]?[area] != new { grown[space.name, default: [:]][area] = new }
+    }
+
     func setHidden(_ id: String, _ hidden: Bool) {
         change(focus: hidden ? nil : id) { if hidden { $0.hidden.insert(id) } else { $0.hidden.remove(id) } }
     }
@@ -449,6 +474,7 @@ import CoreGraphics
             guard spaces[place].now != spaces[place].start else { return }
             (spaces[place].beforeReset, spaces[place].now) = (spaces[place].now, spaces[place].start)
         }
+        grown[spaces[place].name] = nil
         keep()
         node?.build()
         settleFloats()
@@ -531,6 +557,7 @@ import CoreGraphics
             guard let read = kept.spaces[space.name], read.isSound else { continue }
             // What was measured before the settings were read is the start of a panel that is folded in them.
             openWidths.merge((read.widths ?? [:]).filter { space.panels[$0.key] != nil }) { _, kept in kept }
+            for area in read.grown ?? [] { grown[space.name, default: [:]][area.panels] = area }
             if var now = read.now?.fitted(to: space.start) {
                 // Where no layout button is, nothing brings a panel back: none is hidden or floats there
                 // but those the app wrote so, whatever the file says.
@@ -551,6 +578,11 @@ import CoreGraphics
     private func keep(_ changed: [String: [Saved]] = [:], brought: String? = nil) {
         nameFronts(brought)
         tellShown()
+        write(changed)
+    }
+
+    /// Writes how the workspaces are now, as at the end of a run: an area may have grown since anything was arranged.
+    func write(_ changed: [String: [Saved]] = [:]) {
         guard let store else { return }
         let filed = store.read().spaces
         var kept: [String: Kept] = [:]
@@ -558,9 +590,11 @@ import CoreGraphics
             // A workspace as the app wrote it is not kept: the app may write it anew.
             let list = changed[space.name] ?? filed[space.name]?.saved ?? []
             let widths = openWidths.filter { space.now.folded.contains($0.key) }
+            // Only of areas there are, in the order they stand in.
+            let grown = (space.now.root?.all ?? []).compactMap { $0.hugs ? self.grown[space.name]?[$0.inOrder] : nil }
             kept[space.name] = Kept(
                 now: space.now == space.start ? nil : space.now, saved: list.isEmpty ? nil : list,
-                widths: widths.isEmpty ? nil : widths)
+                widths: widths.isEmpty ? nil : widths, grown: grown.isEmpty ? nil : grown)
         }
         store.write(current.value, kept)
     }

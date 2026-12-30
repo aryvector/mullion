@@ -168,6 +168,12 @@ enum Least: Equatable, Sendable {
 
     private var mostIsOld = false
 
+    /// It grew to this length before it was built again, at the width it has now.
+    func grow(to length: Double) { (kept, mostIsOld) = (max(kept, length), false) }
+
+    /// The length it has grown to, where that is more than its parts want now.
+    var grown: Double? { kept > request.wanted[axis].rounded(.up) ? kept : nil }
+
     override var clips: Bool { true }
 
     override func ownWish() -> Pair<Wish.Kind> { Pair(width: .fill, height: .fill) }
@@ -243,6 +249,10 @@ enum Least: Equatable, Sendable {
     var asked: (() -> String?)?
     /// The panels in the areas that folded for want of room.
     var outOfRoom: [String] { squeezed.flatMap { panelIds.indices.contains($0) ? panelIds[$0] : [] } }
+    /// In a workspace: how far the areas that hug grew before the split was built, by their places, and at which width.
+    var grown: [Int: Desk.Grown] = [:]
+    /// Told with each layout how far an area has grown, by its place, and at which width: nil where it has not.
+    var grew: ((Int, _ length: Double?, _ width: Double) -> Void)?
     /// What a double-click on a line gives back, where it is not what the areas were made with.
     var defaults: (shares: [Double], hugging: Set<Int>)?
 
@@ -337,6 +347,9 @@ enum Least: Equatable, Sendable {
         squeeze(into: room, pass)
         // What the parts wanted in a wider window, as a picture that keeps its shape does, says nothing in this one.
         if frame.width != width { for holder in holders { holder.measureMostAnew() } }
+        // Built again as wide as it was: an area that hugs is as long as it had grown.
+        for (place, was) in grown where was.width == frame.width { holders[place].grow(to: was.length) }
+        grown = [:]
         width = frame.width
         lengths = shared(room)
         // Another width than it was offered: one beside it folded for want of room.
@@ -364,6 +377,11 @@ enum Least: Equatable, Sendable {
                 height: max(pass.onPixels(own.maxY) - top, 1 / pass.scale))
             lines[index].place(in: grab.laid(in: frame, mirrored: pass.mirrored), pass)
             along += thin
+        }
+        if let grew {
+            for (place, holder) in holders.enumerated() {
+                grew(place, hugging.contains(place) ? holder.grown : nil, frame.width)
+            }
         }
     }
 

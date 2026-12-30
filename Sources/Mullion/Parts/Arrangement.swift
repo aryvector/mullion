@@ -232,6 +232,9 @@ extension Arrangement.Spot {
     /// The tab in front: the one named, or the first.
     var inFront: String? { front.flatMap { tabs.contains($0) ? $0 : nil } ?? tabs.first }
 
+    /// Its panels, the one in front of a stack before the others.
+    var inOrder: [String] { inFront.map { front in [front] + tabs.filter { $0 != front } } ?? ids }
+
     func without(_ id: String) -> Self? {
         var new = self
         if isStack {
@@ -272,7 +275,7 @@ extension Arrangement.Spot {
     }
 
     /// This area and every area inside it.
-    private var all: [Self] { [self] + areas.flatMap(\.all) }
+    var all: [Self] { [self] + areas.flatMap(\.all) }
 
     /// This area with a smallest length and a fold only as the app gave them to one of its own areas, and
     /// with neither otherwise: the two are the app's to say, and a file is not believed for them. A user who

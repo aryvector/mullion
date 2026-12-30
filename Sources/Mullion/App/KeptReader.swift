@@ -141,7 +141,24 @@ struct KeptReader {
         kept.widths = member(file, "widths") {
             $0.group($1, most: Arrangement.mostPanels, fits: Arrangement.isId) { $1.length }
         }
+        kept.grown = member(file, "grown") {
+            $0.list($1, most: Arrangement.mostPanels) { $0.grown($1) }
+        }
         return kept == Desk.Kept() && leftCount > before ? nil : kept
+    }
+
+    private mutating func grown(_ value: JSONValue) -> Desk.Grown? {
+        guard let file = value.members, let length = member(file, "length", { $1.length }),
+            let width = member(file, "width", { $1.length }),
+            let panels = member(
+                file, "panels",
+                {
+                    $0.list($1, most: Arrangement.mostPanels) {
+                        $1.text.flatMap { Arrangement.isId($0) ? $0 : nil }
+                    }
+                }), !panels.isEmpty
+        else { return nil }
+        return Desk.Grown(panels: panels, length: length, width: width)
     }
 
     private mutating func saved(_ value: JSONValue) -> Desk.Saved? {

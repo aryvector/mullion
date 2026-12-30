@@ -306,6 +306,7 @@ import AppKit
     func keep() {
         for host in hosts {
             if let name = host.keptName, let frame = host.keptFrame { settings.keep(window: name, frame) }
+            host.surface.desk?.desk.write()
         }
         settings.keep(look.choice, contrast: look.ownContrast, textStep: look.textStep)
         settings.save()

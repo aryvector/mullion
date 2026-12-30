@@ -245,6 +245,131 @@ import os
         #expect(try side(third.surface).panel.isFolded && side(third.surface).wide < open)
     }
 
+    // Finding 205: "It follows its parts as they grow, and does not shrink again until the split has another width", also
+    // where another workspace was shown meanwhile, and in the next run.
+    @Test func anAreaThatGrewIsAsLongAfterAnotherWorkspaceAndInTheNextRun() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tall = Value(60.0)
+        let front = Value("timeline")
+        let window = Window("app") {
+            Workspaces {
+                Workspace("edit") {
+                    Split(.down) {
+                        Panel("viewer") { Text("picture") }
+                        Area("low", hugs: true) {
+                            Tabs(front: front) {
+                                Panel("timeline") { Switcher(tall) { box(80, $0) } }
+                                Panel("mixer") { box(80, 30) }
+                            }
+                        }
+                    }
+                }
+                Workspace("export") { Panel("list") { Text("files") } }
+            }
+        }
+        func low(_ surface: Surface) throws -> Double {
+            surface.layoutSubtreeIfNeeded()
+            return try #require(find(SplitNode.self, in: surface.root)?.lengths.last)
+        }
+        let first = run(window)
+        let desk = try #require(first.surface.desk?.desk)
+        let short = try low(first.surface)
+        tall.value = 160
+        #expect(try low(first.surface) == short + 100)
+        tall.value = 60
+        #expect(try low(first.surface) == short + 100)
+        desk.show("export")
+        first.surface.layoutSubtreeIfNeeded()
+        desk.show("edit")
+        #expect(try low(first.surface) == short + 100)
+        // It grows on from there, and the app's end writes it though nothing was arranged since.
+        tall.value = 180
+        #expect(try low(first.surface) == short + 120)
+        tall.value = 60
+        _ = try low(first.surface)
+        desk.write()
+        first.settings.wait()
+
+        let second = run(window)
+        #expect(second.settings.problems.isEmpty)
+        #expect(try low(second.surface) == short + 120)
+        // Another panel in front of the stack is another area: as long as that one wants, and so after a visit elsewhere.
+        front.value = "mixer"
+        #expect(try low(second.surface) == short - 30)
+        let again = try #require(second.surface.desk?.desk)
+        again.show("export")
+        second.surface.layoutSubtreeIfNeeded()
+        again.show("edit")
+        #expect(try low(second.surface) == short - 30)
+        front.value = "timeline"
+        #expect(try low(second.surface) == short)
+        // In another width what it had grown to is over, for good.
+        tall.value = 160
+        _ = try low(second.surface)
+        tall.value = 60
+        #expect(try low(second.surface) == short + 100)
+        again.write()
+        second.settings.wait()
+        #expect(try String(contentsOf: file, encoding: .utf8).contains("\"grown\""))
+        second.surface.setFrameSize(CGSize(width: 700, height: 500))
+        #expect(try low(second.surface) == short)
+        second.surface.setFrameSize(CGSize(width: 800, height: 500))
+        #expect(try low(second.surface) == short)
+        again.show("export")
+        again.show("edit")
+        #expect(try low(second.surface) == short)
+        second.settings.wait()
+        #expect(try !String(contentsOf: file, encoding: .utf8).contains("\"grown\""))
+        // "Reset this workspace" is the start again.
+        again.change { $0.put("viewer", at: .bottom, of: "timeline") }
+        again.change { $0.put("viewer", at: .top, of: "timeline") }
+        tall.value = 160
+        _ = try low(second.surface)
+        tall.value = 60
+        _ = try low(second.surface)
+        again.setHidden("mixer", true)
+        again.resetOrUndo()
+        #expect(try low(second.surface) == short)
+    }
+
+    // The same through a whole program: a window is made without a size and laid out as wide as it was, and the program's end
+    // notes what grew.
+    @Test func anAreaThatGrewIsAsLongWhenTheProgramStartsAgain() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tall = Value(60.0)
+        func start() throws -> (program: Program, low: Double) {
+            let program = Program(look: look, settings: Settings(folder: folder), undo: .builtIn, driven: true)
+            program.open(
+                Window("app", width: 640, height: 480) {
+                    Workspaces {
+                        Workspace("edit") {
+                            Split(.down) {
+                                Panel("viewer") { Text("picture") }
+                                Area("low", hugs: true) { Panel("timeline") { Switcher(tall) { box(80, $0) } } }
+                            }
+                        }
+                    }
+                })
+            return (program, try low(program))
+        }
+        func low(_ program: Program) throws -> Double {
+            let surface = try #require(program.hosts.first?.surface)
+            surface.drawNow()
+            return try #require(find(SplitNode.self, in: surface.root)?.lengths.last)
+        }
+        let (first, short) = try start()
+        tall.value = 160
+        #expect(try low(first) == short + 100)
+        tall.value = 60
+        #expect(try low(first) == short + 100)
+        first.keep()
+        first.settings.wait()
+        for host in first.hosts { host.window.close() }
+        let (second, long) = try start()
+        #expect(second.settings.problems.isEmpty && long == short + 100)
+        for host in second.hosts { host.window.close() }
+    }
+
     // Nothing gets lost. An area the line folded away is part of the arrangement: what the user does after it is
     // kept, the next run starts with the area folded, and the layout menu is the one place that brings its panels
     // back.
