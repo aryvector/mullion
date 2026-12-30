@@ -310,9 +310,19 @@ import AppKit
         init(action: Selector) { self.action = action }
     }
 
+    /// What a command that lasts while it is held does as it is let go: a step of its own, whatever changed meanwhile.
+    static func letGo(_ command: Command, on surface: Surface?) {
+        guard let held = command.held else { return }
+        let end = { @MainActor in held(false) }
+        if let history = surface?.history { history.run(command.name, end) } else { end() }
+    }
+
     /// Runs a command, if it can run now. What its block changes in values is one step of the window's undo.
     /// - Parameter key: The key that was pressed for it. Nil for a line of a menu, a button and command search.
-    @discardableResult func run(_ id: String, on surface: Surface?, by key: Key? = nil) -> Bool {
+    /// - Parameter held: True where a button of it goes down that is held: `letGo(_:on:)` follows.
+    @discardableResult func run(
+        _ id: String, on surface: Surface?, by key: Key? = nil, held isHeld: Bool = false
+    ) -> Bool {
         guard let command = find(id), command.enabled?.value != false else { return false }
         // A panel's command is the panel's while the focus is inside it (spec section 7).
         if let panel = command.panel, surface?.hasFocus(in: panel) != true { return false }
@@ -329,9 +339,10 @@ import AppKit
                 surface.heldKey?.end()
                 surface.heldKey = HeldKey(key, of: id, in: surface.window) { [weak surface] in
                     surface?.heldKey = nil
-                    let end = { @MainActor in held(false) }
-                    if let history = surface?.history { history.run(command.name, end) } else { end() }
+                    Self.letGo(command, on: surface)
                 }
+                action = { held(true) }
+            } else if isHeld, let held = command.held {
                 action = { held(true) }
             }
             if command.takesTyped { surface?.focused?.takeTyped() }

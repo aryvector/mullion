@@ -129,7 +129,7 @@ extension Token where Value == Double {
     public static var lineFocus: Token { KnownDouble.lineFocus }
     /// `line.icon`: the stroke of an icon, in points.
     public static var lineIcon: Token { KnownDouble.lineIcon }
-    /// `radius`: corner rounding, in points. 0 in the bundled look.
+    /// `radius`: how far the corners of controls, menus, tooltips and dialogs are rounded, in points. 0 in the bundled look.
     public static var radius: Token { KnownDouble.radius }
 
     /// `motion.fast`: a short motion, in milliseconds.

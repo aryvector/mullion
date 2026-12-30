@@ -72,6 +72,8 @@ Button.init(icon:name:style:menu:): @MainActor init(icon: Icon.Name, name: Strin
 Button.short(_:): @MainActor func short(_ word: Reading<String>) -> Button
 Button.short(_:): @MainActor func short(_ word: String) -> Button
 Button.takesReturn(_:): @MainActor func takesReturn(_ takes: Bool) -> Button
+Button.whileHeld(): @MainActor func whileHeld() -> Button
+Button.whileHeld(_:): @MainActor func whileHeld(_ changed: @escaping @MainActor @Sendable (Bool) -> Void) -> Button
 Button: @MainActor struct Button
 CellEdit.init(text:take:): init(text: @escaping @MainActor @Sendable (T) -> String, take: @escaping @MainActor @Sendable (T, String) -> T?)
 CellEdit: struct CellEdit<T>
@@ -309,14 +311,14 @@ NumberField.unlabelled(): @MainActor func unlabelled() -> any Part
 NumberField: @MainActor struct NumberField
 Painter.area: @MainActor var area: CGRect { get }
 Painter.clipped(to:_:): @MainActor func clipped(to box: CGRect, _ draw: () -> Void)
-Painter.fill(_:_:): @MainActor func fill(_ box: CGRect, _ color: Token<Color>)
+Painter.fill(_:_:rounded:): @MainActor func fill(_ box: CGRect, _ color: Token<Color>, rounded: Bool = false)
 Painter.fill(_:color:): @MainActor func fill(_ box: CGRect, color: Color)
 Painter.fitted(_:to:size:): @MainActor func fitted(_ text: String, to width: Double, size: Token<Double> = .textBody) -> String
 Painter.isRightToLeft: @MainActor var isRightToLeft: Bool { get }
 Painter.line(from:to:_:width:): @MainActor func line(from start: CGPoint, to end: CGPoint, _ color: Token<Color> = .ink, width: Token<Double> = .lineThin)
 Painter.lineHeight(_:): @MainActor func lineHeight(_ size: Token<Double> = .textBody) -> Double
 Painter.moved(by:scale:_:): @MainActor func moved(by offset: CGPoint, scale: Double = 1, _ draw: () -> Void)
-Painter.outline(_:_:width:): @MainActor func outline(_ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin)
+Painter.outline(_:_:width:rounded:): @MainActor func outline(_ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin, rounded: Bool = false)
 Painter.path(_:fill:line:width:): @MainActor func path(_ path: CGPath, fill: Token<Color>? = nil, line: Token<Color>? = nil, width: Token<Double> = .lineThin)
 Painter.picture(_:in:fit:): @MainActor func picture(_ image: CGImage, in box: CGRect, fit: Picture.Fit = .fit)
 Painter.rule(across:_:width:): @MainActor func rule(across box: CGRect, _ color: Token<Color> = .line, width: Token<Double> = .lineThin)

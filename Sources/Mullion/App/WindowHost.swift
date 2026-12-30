@@ -20,8 +20,13 @@ import AppKit
     /// used: no window is minimised in full screen.
     private var bar: Chrome.Bar?
     private let canMinimise = Value(true, undo: false)
-    /// What command search added to the window: height, and how far it moved to stay on the screen.
+    /// What command search, or content that needs more height for a while, added to the window: height, and how far it moved
+    /// to stay on the screen.
     private var grown = (height: 0.0, across: 0.0, up: 0.0)
+    /// The height the content needed last, and the sizes of the look it needed it in.
+    private var need: (height: CGFloat, measures: [String: TokenValue])?
+    /// How much of that height is for content that came since the window was opened, as a message.
+    private var extra: CGFloat = 0
     /// True while the host changes the window's frame itself, or zooms it.
     private var isHolding = false
     /// True for a window over the whole screen (`Window.Kind.screen`).
@@ -29,8 +34,7 @@ import AppKit
     /// The frame the window was given before it went to full screen, whose frame is the system's; none outside it. A
     /// window over the whole screen has the screen's, for as long as it is open.
     private var windowed: CGRect?
-    /// The size a pull on a side alone leads to, how much of its height is command search's, and the window's top
-    /// before it.
+    /// The size a pull on a side alone leads to, how much of its height was added, and the window's top before it.
     private var sidePull: (size: CGSize, grown: Double, top: Double)?
     /// The window's height as the system's pull on an edge began.
     private var pulledFrom: Double?
@@ -165,9 +169,16 @@ import AppKit
                 CGPoint(
                     x: size.width < room.width ? kept.minX : room.minX,
                     y: size.height < room.height ? kept.minY : room.minY))
+            // Higher than it was left, for what the content needs now: that is no height it was given.
+            if size.height > kept.height { noteGrown(from: kept) }
         } else {
             window.center()
+            if compact == nil, let own = kept?.height ?? described.height.map({ CGFloat($0.rounded(.up)) }) {
+                grown.height = max(window.frame.height - own, 0)
+            }
         }
+        extra = grown.height
+        noteNeed()
         surface.requestChanged = { [weak self] in self?.took($0) }
         following = described.compact?.watch { [weak self] in self?.follow() }
     }
@@ -309,8 +320,8 @@ import AppKit
 
     private var isSearching: Bool { surface.overlay is CommandSearchNode }
 
-    /// The frame the window was last given by a person, a command, the app or the system: what command search
-    /// added is not in it, nor the frame of full screen. It is what zoom comes back to and what is kept between runs.
+    /// The frame the window was last given by a person, a command, the app or the system: the height that command search or
+    /// the content added is not in it, nor the frame of full screen. It is what zoom comes back to and what is kept between runs.
     var askedFrame: CGRect {
         if let windowed { return windowed }
         let frame = window.frame
@@ -320,9 +331,9 @@ import AppKit
     }
 
     /// The content needs another size than before: after a theme with other sizes, or a step of the text size.
-    /// "Then the window refuses to shrink further" (spec section 5), so a window that is now too small grows.
-    /// Command search grows a low window to hold it, and the window gets the frame it was given back when the
-    /// search closes.
+    /// "Then the window refuses to shrink further" (spec section 5), so a window that is now too small grows. It gets the
+    /// height it was given back when the content needs no more than that again, as after a message that is gone, and when
+    /// the command search that a low window grew for closes.
     private func took(_ request: Request) {
         roomNow = roomOnScreen()
         defer { roomNow = nil }
@@ -330,8 +341,32 @@ import AppKit
         // In full screen the size is the system's: the window is held to its content as it comes back.
         guard windowed == nil else { return }
         if isSearching { return growForSearch() }
-        giveBack()
-        if let compact { keepBar(compactSize(compact)) } else { fit(window.frame.size) }
+        if let compact {
+            giveBack()
+            return keepBar(compactSize(compact))
+        }
+        noteNeed()
+        let asked = askedFrame
+        if needed(for: asked.size) != window.frame.size {
+            giveBack()
+            fit(asked.size)
+        }
+        // A larger look makes the window larger for good: only what content added is taken off again.
+        if extra > 0 { noteGrown(from: asked) } else { grown = (0, 0, 0) }
+    }
+
+    /// Notes how much more height the content needs than it did, where the look is the same. The need is that of the widest
+    /// window, which a change of the width leaves alone.
+    private func noteNeed() {
+        let now = (height: window.contentMinSize.height, measures: surface.look.theme.measures)
+        if let need, need.measures == now.measures { extra = max(extra + now.height - need.height, 0) }
+        need = now
+    }
+
+    /// Notes what was added to the window's height since it had this frame.
+    private func noteGrown(from asked: CGRect) {
+        let now = window.frame
+        grown = (now.height - asked.height, now.minX - asked.minX, now.maxY - asked.maxY)
     }
 
     /// Holds the window to what it needs at the size it has now.
@@ -345,11 +380,10 @@ import AppKit
         guard isSearching, !givesNone else { return }
         let asked = askedFrame
         fit(window.frame.size)
-        let now = window.frame
-        grown = (now.height - asked.height, now.minX - asked.minX, now.maxY - asked.maxY)
+        noteGrown(from: asked)
     }
 
-    /// Takes what command search added off the window.
+    /// Takes what command search or the content added off the window.
     func giveBack() {
         guard windowed == nil else { return }
         let asked = askedFrame
@@ -386,9 +420,9 @@ import AppKit
         if compact != nil { return sender.frame.size }
         let least = smallest(for: surface.request(room: frameSize.width)).height
         let held = CGSize(width: frameSize.width, height: max(frameSize.height, least))
-        // A pull on a side alone gives a width: the height command search added stays its own.
+        // A pull on a side alone gives a width: the height that was added stays its own.
         let from = surface.frameHeld?.frame.height ?? pulledFrom ?? sender.frame.height
-        let isSide = isSearching && frameSize.height == from
+        let isSide = (isSearching || grown.height > 0) && frameSize.height == from
         sidePull = isSide ? (held, max(held.height - askedFrame.height, 0), sender.frame.maxY) : nil
         return held
     }
@@ -399,7 +433,7 @@ import AppKit
     func windowDidResize(_ notification: Notification) {
         guard !givesNone else { return }
         if let sidePull, sidePull.size == window.frame.size {
-            // The height the search needs at the new width may have moved the window up, off the screen's edge.
+            // The height that is needed at the new width may have moved the window up, off the screen's edge.
             grown = (sidePull.grown, 0, grown.up + window.frame.maxY - sidePull.top)
         } else {
             grown = (0, 0, 0)
@@ -408,7 +442,7 @@ import AppKit
         growForSearch()
     }
 
-    /// Whoever moves the window gives it that place: what the search moved it by is no longer taken off. The system
+    /// Whoever moves the window gives it that place: what it moved by as it grew is no longer taken off. The system
     /// says so only of a move without another size (measured on macOS 27).
     func windowDidMove(_ notification: Notification) {
         guard !givesNone else { return }
@@ -422,11 +456,16 @@ import AppKit
         grown = (0, 0, 0)
     }
 
-    private func fit(_ size: CGSize) {
+    /// This size, or the smallest the window may have where that is more.
+    private func needed(for size: CGSize) -> CGSize {
         // The smallest height is that of the width the window gets: text that wraps needs less of a wide one.
         let wide = max(size.width, window.contentMinSize.width)
         let least = smallest(for: surface.request(room: wide))
-        let new = fitted(CGSize(width: max(wide, least.width), height: max(size.height, least.height)))
+        return fitted(CGSize(width: max(wide, least.width), height: max(size.height, least.height)))
+    }
+
+    private func fit(_ size: CGSize) {
+        let new = needed(for: size)
         guard new != window.frame.size else { return }
         if new.height < window.contentMinSize.height { window.contentMinSize.height = new.height }
         holding {

@@ -211,7 +211,7 @@ public struct Dialog: BuiltIn {
 
     override func draw(_ painter: Painter) {
         let whole = CGRect(origin: .zero, size: frame.size)
-        painter.fill(whole, .raised)
-        painter.outline(whole, .muted)
+        painter.fill(whole, .raised, rounded: true)
+        painter.outline(whole, .muted, rounded: true)
     }
 }

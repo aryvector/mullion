@@ -270,7 +270,8 @@ take the keyboard too. A key typed into another window, or a press there, makes 
 ### Its size
 
 A size is in whole points, never larger than the screen and never smaller than the content needs. If the content comes to need
-more, as with a larger text size, the window grows with it. Rows added to a list do not count, because a list scrolls.
+more, as with a larger text size or a message that appears, the window grows with it. When the message is gone it gets its own
+height back; the height that a larger text size made it take stays. Rows added to a list do not count, because a list scrolls.
 
 - **Give a window with a list a `height`.** Without one, the window fits the rows the list has when it opens. A row added later
   lies below the edge, with no sign that it is there. `Samples/tasks` uses `height: 360`.

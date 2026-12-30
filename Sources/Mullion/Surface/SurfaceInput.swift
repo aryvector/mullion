@@ -672,6 +672,12 @@ extension Surface {
         ringDrawn = new
     }
 
+    /// The corners of the ring keep the same distance from those of the part as its sides do.
+    private func corner(_ ring: CGRect, _ painter: Painter) -> Double {
+        guard let part = focused?.ringBox, painter.theme[.radius] > 0 else { return 0 }
+        return max(painter.corner(of: part) + (ring.width - part.width) / 2, 0)
+    }
+
     func paintRing(_ painter: Painter) {
         if let dropBox { painter.outline(dropBox, .accent, width: .lineFocus) }
         guard let ring = ring() else { return }
@@ -685,7 +691,8 @@ extension Surface {
         let holes = overlayOwner === focused ? overlay?.covering ?? [] : []
         painter.clipped(to: ring.view) {
             painter.clipped(to: bounds, around: holes) {
-                painter.outline(onFill ? further : ring.box, onFill ? .onSolid : .focus, width: .lineFocus)
+                let box = onFill ? further : ring.box
+                painter.outline(box, onFill ? .onSolid : .focus, width: .lineFocus, corner: corner(box, painter))
             }
         }
     }

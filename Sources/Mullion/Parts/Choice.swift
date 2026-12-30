@@ -176,10 +176,9 @@ public struct Choice: BuiltIn {
             switch choice.shape {
             case .row:
                 let drawn = CGRect(x: box.minX, y: (box.height - tall) / 2, width: box.width, height: tall)
-                if taken {
-                    painter.fill(drawn, isOff ? .track : .solid)
-                } else if over {
-                    painter.fill(drawn, isPressed ? .track : .tint)
+                if taken || over {
+                    let ground: Token<Color> = taken ? (isOff ? .track : .solid) : (isPressed ? .track : .tint)
+                    painter.rounded(ringBox) { painter.fill(drawn, ground) }
                 }
                 // A line between two options, and the outline around them all below.
                 if index > 0 { painter.upright(at: drawn.minX, top: drawn.minY, tall: tall, edge) }
@@ -188,16 +187,16 @@ public struct Choice: BuiltIn {
                 painter.text(name, at: CGPoint(x: start, y: drawn.midY - line / 2), ink, bold: taken)
             case .list:
                 let square = CGRect(x: 0, y: box.midY - tall / 2, width: tall, height: tall)
-                painter.outline(square, isOff ? .line : (taken ? .accent : (over ? .ink : .edge)))
+                painter.outline(square, isOff ? .line : (taken ? .accent : (over ? .ink : .edge)), rounded: true)
                 if taken {
                     let inset = theme[.space1] + theme[.lineThin]
-                    painter.fill(square.insetBy(dx: inset, dy: inset), isOff ? .off : .solid)
+                    painter.fill(square.insetBy(dx: inset, dy: inset), isOff ? .off : .solid, rounded: true)
                 }
                 painter.text(
                     name, at: CGPoint(x: tall + theme[.space4], y: box.midY - line / 2), isOff ? .off : .ink)
             }
         }
-        if choice.shape == .row { painter.outline(ringBox, edge) }
+        if choice.shape == .row { painter.outline(ringBox, edge, rounded: true) }
         if isMixed { painter.text(mixedWord.shown, at: mixedWord.at, isOff ? .off : .muted) }
     }
 

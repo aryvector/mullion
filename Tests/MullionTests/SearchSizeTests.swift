@@ -77,6 +77,71 @@ import Testing
         #expect(host.window.frame == second)
     }
 
+    // Section 4: a window that grew for what its content needs has its own height again when that is gone, at the same top.
+    @Test(arguments: ["dark", "drawn"]) func aWindowIsAsHighAsItWasWhenAMessageIsGone(theme: String) throws {
+        look.choose(.pinned(theme))
+        let (shown, more) = (Value(false, undo: false), Value(false, undo: false))
+        func message(_ on: Value<Bool>) -> Switcher<Bool> {
+            Switcher(on) { on in if on { Message(.note, "Export stopped. The disk is full, free up some space.") } }
+        }
+        func host(kept: CGRect?) -> WindowHost {
+            let host = WindowHost(
+                Window("w", width: 300, height: 80) {
+                    Text("one label")
+                    message(shown)
+                    message(more)
+                }, look: look, undo: .builtIn, driven: true, kept: kept
+            ) { $0.commands = CommandBook { [] } }
+            host.show(driven: true)
+            host.surface.layoutSubtreeIfNeeded()
+            return host
+        }
+        func set(_ value: Value<Bool>, _ on: Bool, _ host: WindowHost) -> CGRect {
+            value.value = on
+            host.surface.layoutSubtreeIfNeeded()
+            return host.window.frame
+        }
+        let first = host(kept: nil)
+        defer { first.window.close() }
+        first.window.setFrame(CGRect(x: 300, y: 400, width: 300, height: 90), display: false)
+        first.surface.layoutSubtreeIfNeeded()
+        let given = first.window.frame
+        let one = set(shown, true, first)
+        #expect(one.height > given.height && first.keptFrame == given)
+        let two = set(more, true, first)
+        #expect(two.height > one.height && first.keptFrame == given)
+        #expect(set(more, false, first) == one && set(shown, false, first) == given)
+        // Command search over a window that has grown, and the message goes while it is open.
+        _ = set(shown, true, first)
+        open(first.surface)
+        _ = set(shown, false, first)
+        press(.escape, in: first.surface)
+        #expect(first.window.frame == given)
+        // A height that is given while the message shows is the window's own.
+        _ = set(shown, true, first)
+        size(first, 300, 260)
+        let own = first.window.frame
+        #expect(own.height == 260 && set(shown, false, first) == own && first.keptFrame == own)
+        // What a larger text made it grow by stays, and a message that comes and goes after that takes nothing of it.
+        size(first, 300, 1)
+        look.setTextStep(3)
+        first.surface.layoutSubtreeIfNeeded()
+        let larger = first.window.frame
+        #expect(larger.height > one.height - given.height && first.keptFrame == larger)
+        _ = set(shown, true, first)
+        #expect(first.window.frame.height > larger.height && first.keptFrame == larger)
+        #expect(set(shown, false, first) == larger)
+        look.setTextStep(nil)
+        first.surface.layoutSubtreeIfNeeded()
+        #expect(first.window.frame == larger)
+        // Opened again with the message there: it is remembered at the height it was left, and has that when it goes.
+        shown.value = true
+        let second = host(kept: given)
+        defer { second.window.close() }
+        #expect(second.window.frame.height > given.height && second.keptFrame == given)
+        #expect(set(shown, false, second) == given)
+    }
+
     // The search never makes a window wider: a pull on a side gives a width, and the height it was not given
     // stays the search's own.
     @Test func aPullOnASideGivesNoHeight() throws {

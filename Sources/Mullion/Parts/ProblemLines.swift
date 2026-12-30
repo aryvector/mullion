@@ -79,7 +79,9 @@ import CoreGraphics
         let (theme, tall) = (painter.theme, painter.lineHeight(size))
         let pad = pad(theme)
         let top = bottom - (whole ?? height(theme))
-        if kind != nil { painter.outline(CGRect(x: 0, y: top, width: wide, height: bottom - top), colors.outline) }
+        if kind != nil {
+            painter.outline(CGRect(x: 0, y: top, width: wide, height: bottom - top), colors.outline, rounded: true)
+        }
         // In an outline taller than the lines need, they stand in its middle, level with what is at its end.
         let spare = max((bottom - top - under - height(theme)) / 2, 0)
         let mark = CGRect(x: pad.width, y: top + above(theme) + pad.height + spare, width: tall, height: tall)

@@ -297,6 +297,12 @@ public struct ToolStrip: BuiltIn {
             ink)
     }
 
+    /// The first and the last box of a strip on its own end in its corners.
+    private func fill(_ box: CGRect, _ color: Token<Color>, _ painter: Painter) {
+        guard !liesOnPanelsEdge else { return painter.fill(box, color) }
+        painter.rounded(CGRect(origin: .zero, size: frame.size)) { painter.fill(box, color) }
+    }
+
     override func draw(_ painter: Painter) {
         let theme = painter.theme
         let line = painter.lineHeight()
@@ -304,7 +310,7 @@ public struct ToolStrip: BuiltIn {
             let over = place == pointed
             switch slots[place] {
             case .names:
-                if over { painter.fill(box, isPressed ? .track : .tint) }
+                if over { fill(box, isPressed ? .track : .tint, painter) }
                 let named = strip.showsNames.value
                 // The words take the names away and a plus brings them back, in the same spot.
                 let down = strip.axis == .down
@@ -322,9 +328,9 @@ public struct ToolStrip: BuiltIn {
                 let tool = tools[index]
                 let (active, named) = (tool.id == strip.selected.value, isNamed(tool))
                 if active {
-                    painter.fill(box, tool.isOff ? .track : .solid)
+                    fill(box, tool.isOff ? .track : .solid, painter)
                 } else if over, !tool.isOff {
-                    painter.fill(box, isPressed ? .track : .tint)
+                    fill(box, isPressed ? .track : .tint, painter)
                 }
                 let ink: Token<Color> = tool.isOff ? .off : (active ? .onSolid : .ink)
                 var x = box.minX + theme[.space6]
@@ -341,7 +347,7 @@ public struct ToolStrip: BuiltIn {
                     size: .textSmall, tool.isOff ? .off : (active ? .onSolid : .muted))
             }
         }
-        if !liesOnPanelsEdge { painter.outline(CGRect(origin: .zero, size: frame.size), .edge) }
+        if !liesOnPanelsEdge { painter.outline(CGRect(origin: .zero, size: frame.size), .edge, rounded: true) }
     }
 
     /// True where it runs down a panel without room round its parts (`Panel(padding:)`), from side to side: the panel's

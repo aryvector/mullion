@@ -49,9 +49,9 @@ actions: () -> parts = { [] })`
 | `help` | The id of a command that the panel's menu lists as its help. |
 | content | The parts between the first braces: a column under the title bar. |
 | `leading` | Parts after the title and its count or note, such as what changes the view. In a stack of tabs they stand after the names. |
-| `actions` | Parts at the end of the title bar. `.bare` buttons sit well there. They keep to one line: put what has no room in a [menu](controls.md#button) behind `Button(icon: .more, name: "More", menu:)`. One with `.width(.fill)`, such as a slider, gives its room to the names, down to its least width. |
+| `actions` | Parts at the end of the title bar. `.bare` buttons sit well there. They keep to one line: put what has no room in a [menu](controls.md#button) behind `Button(icon: .more, name: "More", menu:)`, or all of them in a `Row(wraps: true)`, which goes on in a line under the first. One with `.width(.fill)`, such as a slider, gives its room to the names, down to its least width. |
 
-The title bar is `size.head` tall: the fold arrow, the title, the count or the note, the leading parts, free
+The title bar is `size.head` tall, and taller only where its actions wrap: the fold arrow, the title, the count or the note, the leading parts, free
 room, the actions. With the focus on
 the title, space folds and unfolds the panel. Folded, only the title bar shows, with the word "folded" where there is room and
 no note. Outside `Workspaces`, as in a form, a folded panel has no line under it.

@@ -63,6 +63,80 @@ import Testing
         #expect(text.frame.minY >= head.frame.maxY)
     }
 
+    // "Actions in a `Row(wraps: true)` go on in lines under the first where the bar is too narrow; the title, the tabs and what
+    // leads stay in the first."
+    @Test(arguments: [false, true], [false, true]) func actionsGoOnInALineUnderTheFirst(stacked: Bool, mirrored: Bool)
+        throws
+    {
+        @Parts func actions() -> [any Part] {
+            Row(gap: .space2, wraps: true) {
+                Button("Add a marker", style: .bare) {}
+                Button("Remove it", style: .bare) {}
+                Button("Fit to the window", style: .bare) {}
+            }
+        }
+        func show(_ wide: Double) throws -> (surface: Surface, panel: PanelNode, buttons: [ButtonNode]) {
+            let surface = Surface(look: look, size: CGSize(width: wide, height: 300))
+            surface.mirrored = mirrored
+            surface.commands = CommandBook { [] }
+            if stacked {
+                let window = Window("app") {
+                    Tabs {
+                        Panel("timeline") {
+                            Text("clips")
+                        } actions: {
+                            for part in actions() { part }
+                        }
+                        Panel("map") { Text("world") }
+                    }
+                }
+                surface.adopt(Chrome.node(for: window))
+            } else {
+                surface.adopt(
+                    Column {
+                        Panel("timeline", count: Value(3)) {
+                            Text("clips")
+                        } actions: {
+                            for part in actions() { part }
+                        }
+                    }
+                    .build())
+            }
+            surface.layoutSubtreeIfNeeded()
+            let panel = try #require(find(PanelNode.self, in: surface.root))
+            func all(_ node: Node) -> [ButtonNode] {
+                ((node as? ButtonNode).map { [$0] } ?? []) + node.children.flatMap(all)
+            }
+            return (surface, panel, all(panel))
+        }
+        let head = look.theme[.sizeHead]
+        let (_, one, _) = try show(900)
+        #expect(Double(one.bar.frame.height) == head)
+        let (surface, panel, buttons) = try show(stacked ? 380 : 330)
+        #expect(Double(panel.bar.frame.height) > head && Double(panel.bar.line) == head && buttons.count == 3)
+        #expect(Set(buttons.map(\.frame.minY)).count > 1, "they stand in several lines")
+        #expect(buttons.allSatisfy { panel.bar.frame.insetBy(dx: -0.5, dy: -0.5).contains($0.frame) })
+        for (place, button) in buttons.enumerated() {
+            #expect(buttons[..<place].allSatisfy { !$0.frame.intersects(button.frame) })
+            #expect(button.frame.width >= button.request.wanted.width - 1, "none is cut")
+        }
+        // The arrow and the names are where they are in a bar of one line, and the parts of the panel start under the bar.
+        #expect(panel.bar.arrowBox == one.bar.arrowBox)
+        let first = try #require(buttons.first)
+        #expect(abs(first.frame.midY - panel.bar.frame.minY - head / 2) <= 1)
+        let text = try #require(find(TextNode.self, in: panel.body))
+        #expect(text.frame.minY >= panel.bar.frame.maxY)
+        if let bar = panel.bar as? TabBarNode {
+            #expect(bar.boxes.filter { !$0.isNull }.allSatisfy { Double($0.height) == head })
+        }
+        // As wide as the widest of them beside the title, and no wider.
+        #expect(panel.request.least.width < one.request.wanted.width - 100)
+        // Folded, the bar stays as it is.
+        panel.set(folded: true)
+        surface.layoutSubtreeIfNeeded()
+        #expect(Double(panel.bar.frame.height) > head)
+    }
+
     // CONTROLS, "Panel": "`leading` (parts after the title and its count or note)".
     @Test(arguments: [false, true]) func leadingPartsFollowTheNote(mirrored: Bool) throws {
         let note = Value("04:54")

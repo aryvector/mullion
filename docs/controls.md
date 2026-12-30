@@ -121,6 +121,10 @@ Menu)`; the second, with `.more`, holds what has no room in a title bar.
 The full form is `Button(icon: Icon.Name, name: String, style: Button.Style = .plain, key: Key? = nil, when: Reading<Bool>? =
 nil) { … }`.
 
+**Held.** `Button("Before") { }.whileHeld { isDown in isBefore.value = isDown }` acts for as long as it is held, by the pointer or
+by space or return: the block gets true as it goes down and false as it ends. `whileHeld()` without a block does the same for the
+button of a [command with `whileHeld`](commands.md).
+
 **A name that follows a value.** `Button(count.map { "Remove \($0) clips" }) { remove() }` takes a `Reading<String>` in place of
 the name.
 

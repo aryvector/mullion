@@ -156,8 +156,12 @@ extension Desk {
         let whole = CGRect(origin: .zero, size: frame.size)
         let box = whole.insetBy(dx: 0, dy: (whole.height - theme[.sizeControl]) / 2)
         let open = isOpen
-        if isPressed { painter.fill(box, .track) } else if isOver { painter.fill(box, .tint) }
-        painter.outline(box, isOff ? .line : open ? .accent : isOver ? .ink : .edge)
+        if isPressed {
+            painter.fill(box, .track, rounded: true)
+        } else if isOver {
+            painter.fill(box, .tint, rounded: true)
+        }
+        painter.outline(box, isOff ? .line : open ? .accent : isOver ? .ink : .edge, rounded: true)
         let ink: Token<Color> = isOff ? .off : open ? .accent : .ink
         let mark = theme[.sizeIcon]
         painter.stroke(

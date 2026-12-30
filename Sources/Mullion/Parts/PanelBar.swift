@@ -24,9 +24,12 @@ import CoreGraphics
     /// The count or the note is another one.
     func noteChanged() { changed() }
 
+    /// How tall its first line is, which has all that it says itself: the bar is taller where the panel's actions wrap.
+    final var line: Double { min(frame.height, request.wanted.height) }
+
     final override func arrange(_ pass: LayoutPass) {
-        let side = max(frame.height, pass.theme[.sizeTarget])
-        arrowBox = hasArrow ? CGRect(x: 0, y: (frame.height - side) / 2, width: side, height: side) : .zero
+        let side = max(line, pass.theme[.sizeTarget])
+        arrowBox = hasArrow ? CGRect(x: 0, y: (line - side) / 2, width: side, height: side) : .zero
         arrangeRest(pass)
     }
 
@@ -65,7 +68,7 @@ import CoreGraphics
     /// Clears the bar under the open search field, which lies over the names for as long as it is used.
     final func drawCovered(_ painter: Painter) {
         guard covered > 0 else { return }
-        painter.fill(CGRect(x: frame.width - covered, y: 0, width: covered, height: frame.height), .bg)
+        painter.fill(CGRect(x: frame.width - covered, y: 0, width: covered, height: line), .bg)
     }
 
     /// "Text that does not fit is cut … The full text is in the tooltip" (spec section 10).
@@ -89,7 +92,7 @@ import CoreGraphics
     func barKey(_ key: Key) -> Bool { super.key(key) }
 
     /// The room of the arrow at the bar's start: nothing lies over it.
-    final var arrowRoom: Double { hasArrow ? max(frame.height, request.wanted.height) : 0 }
+    final var arrowRoom: Double { hasArrow ? request.wanted.height : 0 }
 
     final func drawArrow(_ painter: Painter) {
         if isPressed, downAt.map(arrowBox.contains) == true { painter.fill(arrowBox, .track) }
@@ -375,9 +378,9 @@ import CoreGraphics
             let wide =
                 place == frontPlace ? min(names[place].wide, max(room - (all ? 0 : sign), sign)) : names[place].wide
             defer { start += wide }
-            return CGRect(x: start, y: 0, width: wide, height: frame.height)
+            return CGRect(x: start, y: 0, width: wide, height: line)
         }
-        let sits = all ? nil : CGRect(x: start, y: 0, width: sign, height: frame.height)
+        let sits = all ? nil : CGRect(x: start, y: 0, width: sign, height: line)
         if new != boxes || sits != more { changed() }
         (boxes, more) = (new, sits)
         ledAt = end + theme[.space7]
@@ -390,7 +393,7 @@ import CoreGraphics
     override func draw(_ painter: Painter) {
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)
-        let top = whole.midY - painter.lineHeight() / 2
+        let top = (line - painter.lineHeight()) / 2
         if hasArrow { drawArrow(painter) }
         for (place, box) in boxes.enumerated() where place < names.count && !box.isNull {
             let isFront = place == frontPlace
@@ -430,7 +433,7 @@ import CoreGraphics
             if room > 0 {
                 let shown = fittedNote(told) { after($0, to: room, painter) }
                 leavesNoteOut = shown.isEmpty
-                if shown != told, !leavesNoteOut { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
+                if shown != told, !leavesNoteOut { cutNote = CGRect(x: start, y: 0, width: room, height: line) }
                 painter.text(shown, at: CGPoint(x: start, y: top), .muted)
             }
         }
@@ -450,7 +453,7 @@ import CoreGraphics
     /// The line between two tabs: in a row the outline around them all ends it.
     private func divide(at x: Double, _ painter: Painter) {
         guard hasArrow || x < end else { return }
-        painter.upright(at: x - painter.theme[.lineThin], tall: frame.height, hasArrow ? .line : .edge)
+        painter.upright(at: x - painter.theme[.lineThin], tall: line, hasArrow ? .line : .edge)
     }
 
     // "Spoken: 'stage, tab, 1 of 2, selected'." One in the menu is a tab like the others, where the sign stands.

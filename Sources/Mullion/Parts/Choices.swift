@@ -71,12 +71,12 @@ public struct TickBox: BuiltIn {
     override func draw(_ painter: Painter) {
         let square = ringBox
         if box.on.value || isMixed {
-            painter.fill(square, isOff ? .track : .solid)
+            painter.fill(square, isOff ? .track : .solid, rounded: true)
             let mark = isMixed ? Icon.Name.dash : .tick
             painter.stroke(mark.strokes, grid: IconShapes.grid, in: square, isOff ? .off : .onSolid)
         } else {
-            if !isOff, isPressed { painter.fill(square, .track) }
-            painter.outline(square, isOff ? .line : (isPressed || isOver ? .ink : .edge))
+            if !isOff, isPressed { painter.fill(square, .track, rounded: true) }
+            painter.outline(square, isOff ? .line : (isPressed || isOver ? .ink : .edge), rounded: true)
         }
         let start = side + painter.theme[.space4]
         painter.text(
@@ -295,9 +295,9 @@ public struct Switch: BuiltIn {
         // While the knob is dragged, the switch shows what letting go will do.
         let side = draggedOn(theme)
         let (on, isMixed) = (side ?? (part.on.value && !isMixed), isMixed && side == nil)
-        if !isOff, isPressed { painter.fill(box, .track) }
-        painter.outline(box, isOff ? .line : (on ? .accent : (isPressed || isOver ? .ink : .edge)))
-        painter.fill(knob(theme), isOff ? .off : (on ? .solid : .muted))
+        if !isOff, isPressed { painter.fill(box, .track, rounded: true) }
+        painter.outline(box, isOff ? .line : (on ? .accent : (isPressed || isOver ? .ink : .edge)), rounded: true)
+        painter.fill(knob(theme), isOff ? .off : (on ? .solid : .muted), rounded: true)
         let top = (frame.height - painter.lineHeight()) / 2
         var start = box.maxX + theme[.space4]
         painter.text(shown, at: CGPoint(x: start, y: top), isOff ? .off : .ink)

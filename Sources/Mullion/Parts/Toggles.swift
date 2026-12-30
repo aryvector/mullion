@@ -199,11 +199,11 @@ public struct ToggleButton: BuiltIn {
             return painter.text(shown, at: corner, size: .textSmall, ink ?? .muted)
         }
         if !isOff, isPressed {
-            painter.fill(box, .track)
+            painter.fill(box, .track, rounded: true)
         } else if !isOff, isOver {
-            painter.fill(box, .tint)
+            painter.fill(box, .tint, rounded: true)
         }
-        painter.outline(box, isOff ? .line : (on ? .accent : (isPressed || isOver ? .ink : .edge)))
+        painter.outline(box, isOff ? .line : (on ? .accent : (isPressed || isOver ? .ink : .edge)), rounded: true)
         let ink: Token<Color> = isOff ? .off : (on ? .accent : .ink)
         let side = theme[.sizeIcon]
         if on {
@@ -226,13 +226,13 @@ public struct ToggleButton: BuiltIn {
         let box = ringBox
         let isHeld = isPressed && !isOff
         if isHeld {
-            painter.fill(box, .track)
+            painter.fill(box, .track, rounded: true)
         } else if on {
-            painter.fill(box, isOff ? .track : .solid)
+            painter.fill(box, isOff ? .track : .solid, rounded: true)
         } else if isOver, !isOff {
-            painter.fill(box, .tint)
+            painter.fill(box, .tint, rounded: true)
         }
-        painter.outline(box, isOff ? .line : (isHeld || isOver ? .ink : .edge))
+        painter.outline(box, isOff ? .line : (isHeld || isOver ? .ink : .edge), rounded: true)
         return isOff ? .off : (on && !isHeld ? .onSolid : (isHeld || isOver ? .ink : nil))
     }
 

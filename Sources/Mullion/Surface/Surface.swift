@@ -693,7 +693,11 @@ import AppKit
         // theme is told again, because then something else of the look changed, such as "reduce motion". A
         // switch to a theme that differs only in colour measures nothing. No part is ever built again.
         let isSame = theme.name == worn?.name && theme.values == worn?.values
-        if theme.measures != worn?.measures || isSame { layoutIsStale() }
+        if theme.measures != worn?.measures || isSame {
+            layoutIsStale()
+            // The window hears of other sizes also where the content needs the same.
+            lastRequest = nil
+        }
         worn = theme
         redraw(bounds)
         // A collection has its ring only with more contrast while its selected row shows.

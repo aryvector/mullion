@@ -68,7 +68,7 @@ import CoreGraphics
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)
         let (side, room) = (theme[.space3], frame.width - 2 * theme[.space3])
-        painter.fill(whole, .raised)
+        painter.fill(whole, .raised, rounded: true)
         var top = theme[.space2]
         if hasHead {
             painter.text(cut(name, to: room, painter), at: CGPoint(x: side, y: top), bold: true)
@@ -81,6 +81,6 @@ import CoreGraphics
             painter.text(row, at: CGPoint(x: side, y: top), .muted)
             top += painter.lineHeight()
         }
-        painter.outline(whole, .muted)
+        painter.outline(whole, .muted, rounded: true)
     }
 }

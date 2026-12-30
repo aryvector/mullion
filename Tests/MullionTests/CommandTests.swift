@@ -97,6 +97,104 @@ import os
         #expect(told == ["ran", "ran"])
     }
 
+    // CONTROLS, "Button", "Held": it acts from the button going down until it comes up, by pointer and by key, and true is
+    // always followed by false.
+    @Test(arguments: [false, true]) func aButtonActsForAsLongAsItIsHeld(ofCommand: Bool) throws {
+        var told: [String] = []
+        let (on, there) = (Value(true), Value(true))
+        let commands: @MainActor () -> [Command] = {
+            [
+                Command("view.before", name: "Before", when: on) { told.append("ran") }
+                    .whileHeld { told.append("\($0)") }
+            ]
+        }
+        let surface = show(commands) {
+            Switcher(there) { there in
+                if there {
+                    if ofCommand {
+                        Button(command: "view.before").whileHeld()
+                    } else {
+                        Button("Before", key: Key("p"), when: on) { told.append("ran") }.whileHeld {
+                            told.append("\($0)")
+                        }
+                    }
+                }
+            }
+        }
+        surface.layoutSubtreeIfNeeded()
+        let button = try #require(nodes(ButtonNode.self, in: surface).first)
+        let middle = button.onSurface(CGRect(origin: .zero, size: button.frame.size))
+        let (inside, outside) = (CGPoint(x: middle.midX, y: middle.midY), CGPoint(x: middle.maxX + 60, y: middle.midY))
+        func heard(_ work: () throws -> Void) rethrows -> [String] {
+            told = []
+            try work()
+            return told
+        }
+        #expect(heard { surface.pointerDown(at: inside) } == ["true"])
+        #expect(heard { surface.pointerUp(at: inside) } == ["false"], "the action does not run as well")
+        // Out of it and back, as the button is drawn.
+        #expect(heard { surface.pointerDown(at: inside) } == ["true"])
+        #expect(heard { surface.pointerDragged(to: outside) } == ["false"])
+        #expect(heard { surface.pointerDragged(to: inside) } == ["true"])
+        #expect(heard { surface.pointerDragged(to: outside) } == ["false"])
+        #expect(heard { surface.pointerUp(at: outside) } == [])
+        // Escape calls it off, for the rest of that press.
+        #expect(heard { surface.pointerDown(at: inside) } == ["true"])
+        #expect(heard { surface.keyPressed(.escape) } == ["false"])
+        #expect(
+            heard {
+                surface.pointerDragged(to: outside)
+                surface.pointerDragged(to: inside)
+                surface.pointerUp(at: inside)
+            } == [])
+        // By key, which repeats while it is down.
+        surface.focus(button)
+        #expect(
+            heard {
+                surface.keyPressed(.space)
+                surface.keyPressed(.space)
+            } == ["true"])
+        #expect(heard { surface.heldKey?.end() } == ["false"] && surface.heldKey == nil)
+        if !ofCommand {
+            surface.focus(nil)
+            #expect(heard { surface.keyPressed(Key("p")) } == ["true"])
+            #expect(heard { surface.heldKey?.end() } == ["false"])
+        }
+        // A screen reader's press has no end.
+        #expect(heard { button.items.first?.press?() } == ["ran"])
+        // It goes off, and is gone, while it is held.
+        #expect(heard { surface.pointerDown(at: inside) } == ["true"])
+        #expect(heard { on.value = false } == ["false"])
+        #expect(heard { surface.pointerUp(at: inside) } == [])
+        #expect(heard { surface.pointerDown(at: inside) } == [])
+        surface.pointerUp(at: inside)
+        on.value = true
+        #expect(heard { surface.pointerDown(at: inside) } == ["true"])
+        #expect(
+            heard {
+                there.value = false
+                surface.layoutSubtreeIfNeeded()
+            } == ["false"])
+        surface.pointerUp(at: inside)
+        #expect(told == ["false"])
+    }
+
+    // The button of a command that is held by its key runs the action, unless it says that it is held too.
+    @Test func aCommandsButtonIsPressedUnlessItIsHeld() throws {
+        var told: [String] = []
+        let commands: @MainActor () -> [Command] = {
+            [Command("view.before", name: "Before") { told.append("ran") }.whileHeld { told.append("\($0)") }]
+        }
+        let surface = show(commands) { Button(command: "view.before") }
+        surface.layoutSubtreeIfNeeded()
+        let button = try #require(nodes(ButtonNode.self, in: surface).first)
+        let box = button.onSurface(CGRect(origin: .zero, size: button.frame.size))
+        surface.pointerDown(at: CGPoint(x: box.midX, y: box.midY))
+        #expect(told == [])
+        surface.pointerUp(at: CGPoint(x: box.midX, y: box.midY))
+        #expect(told == ["ran"])
+    }
+
     // "Called too when the window loses the keyboard while the key is down."
     @Test func aHeldKeyEndsAsItsWindowLosesTheKeyboard() {
         var ends = 0

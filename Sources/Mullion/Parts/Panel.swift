@@ -258,20 +258,42 @@ public struct Panel: BuiltIn {
         return wide
     }
 
+    /// How tall the bar is whose first line is this tall: the actions may go on in more lines.
+    private func headTall(_ line: Double) -> Double {
+        guard let actions, wrapped != nil else { return line }
+        return max(actions.request.wanted.height + 2 * aboveActions(line), line)
+    }
+
+    /// The row among the actions that goes on in the next line.
+    private var wrapped: WrappedRowNode? { actions?.children.lazy.compactMap { $0 as? WrappedRowNode }.first }
+
+    /// What stands free over the actions: their first line is in the middle of the bar's.
+    private func aboveActions(_ line: Double) -> Double {
+        guard let actions else { return 0 }
+        return max(line - (wrapped?.firstTall ?? actions.request.wanted.height), 0) / 2
+    }
+
     override func ask(_ pass: LayoutPass) -> Request {
         let offered = pass.room
         let around = around(pass.theme)
         bar.led = led(leading.map { Double($0.measure(pass).wanted.width) } ?? 0, pass.theme)
-        let ends = (actions?.measure(pass).wanted.width ?? 0) + bar.led + 2 * around
+        let top = bar.measure(pass)
+        // Actions that wrap go on in a line under the first before the title or a tab gives way to them.
+        if wrapped != nil {
+            let said = bar is TabBarNode ? top.wanted.width : top.least.width
+            pass.room = max(offered - said - bar.led - 2 * around - 2 * pass.theme[.space2], 0)
+        }
+        _ = actions?.measure(pass)
+        let ends = (actions?.request.wanted.width ?? 0) + bar.led + 2 * around
         if let bar = bar as? TabBarNode {
             bar.widestEnds = max(bar.led + Self.taken(actions, pass.theme), widestOfOthers(pass))
         }
-        let top = bar.measure(pass)
-        let tall = around + top.wanted.height + under(pass.theme)
+        let tall = around + headTall(top.wanted.height) + under(pass.theme)
+        let turned = wrapped.map { $0.request.wanted.width - $0.request.least.width } ?? 0
         // The names end where the room round the actions begins. A single title has that room in its own least width.
         let free = actions != nil && bar is TabBarNode ? 2 * pass.theme[.space2] : 0
         var request = Request(
-            least: CGSize(width: top.least.width + ends + free - spare, height: tall),
+            least: CGSize(width: top.least.width + ends + free - spare - turned, height: tall),
             wanted: CGSize(width: top.wanted.width + ends, height: tall))
         guard let body else { return request }
         pass.room = offered
@@ -295,7 +317,8 @@ public struct Panel: BuiltIn {
 
     override func arrange(_ pass: LayoutPass) {
         let around = around(pass.theme)
-        let tall = min(bar.request.wanted.height, max(frame.height - around, 0))
+        let tall = min(headTall(bar.request.wanted.height), max(frame.height - around, 0))
+        let line = min(bar.request.wanted.height, tall)
         let top = CGRect(
             x: frame.minX + around, y: frame.minY + around, width: max(frame.width - 2 * around, 0), height: tall)
         var (taken, covered) = (0.0, 0.0)
@@ -313,7 +336,7 @@ public struct Panel: BuiltIn {
             }
             let wide = max(taken, covered)
             let box = CGRect(
-                x: top.width - wide + inset, y: max(tall - size.height, 0) / 2, width: max(wide - 2 * inset, 0),
+                x: top.width - wide + inset, y: aboveActions(line), width: max(wide - 2 * inset, 0),
                 height: min(size.height, tall))
             actions.place(in: box.laid(in: top, mirrored: pass.mirrored), pass)
         }
@@ -322,7 +345,7 @@ public struct Panel: BuiltIn {
         if let leading {
             let size = leading.request.wanted
             let box = CGRect(
-                x: bar.ledAt, y: max(tall - size.height, 0) / 2, width: size.width, height: min(size.height, tall))
+                x: bar.ledAt, y: max(line - size.height, 0) / 2, width: size.width, height: min(size.height, line))
             leading.place(in: box.laid(in: top, mirrored: pass.mirrored), pass)
         }
         let foot = top.maxY + under(pass.theme)
@@ -424,7 +447,7 @@ public struct Panel: BuiltIn {
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)
         drawArrow(painter)
-        let top = whole.midY - painter.lineHeight() / 2
+        let top = (line - painter.lineHeight()) / 2
         var name = title.shown
         if panel.titleFollows {
             let room = max(whole.maxX - taken - (led > 0 ? led : theme[.space3]) - arrowBox.maxX, 0)
@@ -439,7 +462,7 @@ public struct Panel: BuiltIn {
             let said = afterTitle(look) { painter.width(of: $0) <= room }
             let shown = fittedNote(said) { after($0, to: room, painter) }
             leavesNoteOut = shown.isEmpty && !told.isEmpty
-            if shown != said, !shown.isEmpty { cutNote = CGRect(x: start, y: 0, width: room, height: whole.height) }
+            if shown != said, !shown.isEmpty { cutNote = CGRect(x: start, y: 0, width: room, height: line) }
             painter.text(shown, at: CGPoint(x: start, y: top), .muted)
         }
         drawCovered(painter)

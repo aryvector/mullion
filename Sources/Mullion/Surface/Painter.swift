@@ -121,8 +121,36 @@ import QuartzCore
     /// painter.fill(CGRect(origin: .zero, size: size), .card)
     /// ```
     ///
+    /// `rounded` gives it the corners that Mullion's own controls have in this theme: `radius`, which is 0 in the bundled
+    /// themes. An outline round it takes the same.
+    ///
     /// Cost: one call of the system's drawing.
-    public func fill(_ box: CGRect, _ color: Token<Color>) { put(.fill(turned(box), ink(color))) }
+    public func fill(_ box: CGRect, _ color: Token<Color>, rounded: Bool = false) {
+        let corner = rounded ? corner(of: box) : 0
+        put(corner > 0 ? .shape(Self.path(turned(box), corner: corner), ink(color)) : .fill(turned(box), ink(color)))
+    }
+
+    /// How far the corners of a control in this box are rounded: `radius`, and no more than makes its ends half circles. A
+    /// box smaller than a control, such as a tick box, keeps the look of a box: a quarter of its side at the most.
+    func corner(of box: CGRect) -> Double {
+        let radius = theme[.radius]
+        guard radius > 0 else { return 0 }
+        let side = min(box.width, box.height)
+        return max(min(radius, side / (side < theme[.sizeControl] ? 4 : 2)), 0)
+    }
+
+    /// The system stops the app at a corner of more than half a side.
+    private static func path(_ box: CGRect, corner: Double) -> CGPath {
+        let corner = max(min(corner, box.width / 2, box.height / 2), 0)
+        return CGPath(roundedRect: box, cornerWidth: corner, cornerHeight: corner, transform: nil)
+    }
+
+    /// Draws what `draw` draws inside the rounded corners of this box: what fills a part of a control or of a menu.
+    func rounded(_ box: CGRect, _ draw: () -> Void) {
+        let corner = corner(of: box)
+        guard corner > 0 else { return draw() }
+        saved(.clipInside(Self.path(turned(box), corner: corner)), then: draw)
+    }
 
     /// A box in a colour given by value, for a part that shows colours as its data, such as a swatch.
     ///
@@ -157,13 +185,28 @@ import QuartzCore
     /// painter.outline(clipBox, .line)
     /// ```
     ///
-    /// Cost: four calls of the system's drawing.
-    public func outline(_ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin) {
+    /// `rounded` gives it the corners that Mullion's own controls have in this theme, as ``fill(_:_:rounded:)`` does.
+    ///
+    /// Cost: four calls of the system's drawing, or one path where the corners are round.
+    public func outline(
+        _ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin, rounded: Bool = false
+    ) {
+        outline(box, color, width: width, corner: rounded ? corner(of: box) : 0)
+    }
+
+    func outline(_ box: CGRect, _ color: Token<Color>, width: Token<Double>, corner: Double) {
         let (line, box) = (pixels(width), turned(box))
         let (left, top) = (onPixels(box.minX), onPixels(box.minY))
         let (right, bottom) = (onPixels(box.maxX), onPixels(box.maxY))
         // The outline of a control that is off is the quietest there is, and stays.
         let ink = ink(color == .line ? color : tone?.lines ?? color)
+        if corner > 0 {
+            // The line lies inside the box: its middle is half its width in.
+            let middle = CGRect(x: left, y: top, width: right - left, height: bottom - top)
+                .insetBy(dx: line / 2, dy: line / 2)
+            guard !middle.isNull else { return }
+            return put(.stroke(Self.path(middle, corner: corner - line / 2), ink, width: line))
+        }
         // Measured: four boxes filled one by one take half the time of the four handed over as a list.
         put(.fill(CGRect(x: left, y: top, width: right - left, height: line), ink))
         put(.fill(CGRect(x: left, y: bottom - line, width: right - left, height: line), ink))

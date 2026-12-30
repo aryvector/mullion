@@ -111,7 +111,7 @@ public struct SearchField: BuiltIn {
     override func draw(_ painter: Painter) {
         guard isShut else { return super.draw(painter) }
         let side = painter.theme[.sizeIcon]
-        if isOver, !isOff { painter.fill(box, .tint) }
+        if isOver, !isOff { painter.fill(box, .tint, rounded: true) }
         painter.stroke(
             Icon.Name.search.strokes, grid: IconShapes.grid,
             in: CGRect(x: box.midX - side / 2, y: box.midY - side / 2, width: side, height: side), isOff ? .off : .ink)

@@ -23,6 +23,9 @@ import CoreGraphics
         child.held.width.fills ? child.request.least.width : child.request.wanted.width
     }
 
+    /// How tall its first line is.
+    var firstTall: Double { lines.first.map(height) ?? 0 }
+
     private func height(_ line: [Node]) -> Double { line.reduce(0) { max($0, $1.request.wanted.height) } }
 
     override func ask(_ pass: LayoutPass) -> Request {

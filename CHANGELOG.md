@@ -23,6 +23,11 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   `Tree.takesNames(asks:_:)` take it, and a new row can ask for its name at once.
 - New: `TextArea(face:spelling:paragraphs:)`: a text area in the face a paragraph is read in, with dots under words the
   system's spelling checker does not know, and with a rank and bold for single paragraphs (`TextArea.Paragraph`).
+- New: `Button.whileHeld(_:)`: a button that acts for as long as it is held. `whileHeld()` does it for the button of a command
+  with `Command.whileHeld(_:)`.
+- New: `Painter.fill(_:_:rounded:)` and `Painter.outline(_:_:width:rounded:)` give a box of a custom part the corners that
+  Mullion's own controls have in the theme.
+- New: the actions of a panel's title bar go on in a second line, in a `Row(wraps: true)`.
 - New: a line `"preset.*"` of a `Menu` stands for every command whose id begins so as the menu opens, as in a `BarMenu`: with
   `Command.each`, a line for each row of a list.
 - New: `ToggleButton.small()` is as narrow as its word and filled while it is on, for "mute" and "solo" of each row.
@@ -30,6 +35,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   problem. A `switch` over `Rank` needs the new case.
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
+- Changed: controls, messages, menus, tooltips, dialogs and the focus ring are drawn with the token `radius`. It is 0 in the
+  bundled themes, which look as before. A theme file that set it had square corners until now.
 - Changed: "Save This Arrangement" asks for a name in a small field beside its line. The next number stands there: return keeps it as
   before.
 - Changed: in a bar of tabs the count or the note of the front panel starts after the names, as it does after the title of a panel
@@ -47,6 +54,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   and nothing said so. It opens over the window whose key or press asked.
 - Fixed: a button, a tick box, a switch or a tool made from a command of workspaces ("next workspace", "layout") stayed on where
   that command could not run. It goes off with it and says why. "Next workspace" is off where there is no other.
+- Fixed: a window that grew for a message, or for other content that needs more height for a while, kept that height after it was
+  gone. It gets the height it was given back, and is remembered by that one.
 - Fixed: undo of an older step lost a change that was made outside a command since. Redo brings it back.
 - Fixed: the layout menu stayed open over another workspace that came to show, with the lines of the one before.
 - Fixed: a window's title with a command that was cut did not show its whole text in the tooltip.

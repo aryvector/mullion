@@ -25,6 +25,7 @@ enum Mark {
     case save
     case restore
     case clip(CGRect)
+    case clipInside(CGPath)
     /// Everything of the first box but the others.
     case clipAround(CGRect, [CGRect])
     /// What follows is moved by the first two and then made larger by the last two.
@@ -104,6 +105,9 @@ enum Mark {
         case .save: context.saveGState()
         case .restore: context.restoreGState()
         case .clip(let box): context.clip(to: box)
+        case .clipInside(let path):
+            context.addPath(path)
+            context.clip()
         case .clipAround(let bounds, let holes):
             context.addRect(bounds)
             for hole in holes { context.addRect(hole) }

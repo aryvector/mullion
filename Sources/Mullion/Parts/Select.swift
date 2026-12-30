@@ -201,8 +201,8 @@ public struct Select: BuiltIn {
 
     override func draw(_ painter: Painter) {
         if top > 0 { painter.text(label.shown, at: .zero, size: .textSmall, isOff ? .off : .muted) }
-        if !isOff, isPressed { painter.fill(box, .track) }
-        painter.outline(box, isOff ? .line : (isOver || isOpen ? .ink : .edge))
+        if !isOff, isPressed { painter.fill(box, .track, rounded: true) }
+        painter.outline(box, isOff ? .line : (isOver || isOpen ? .ink : .edge), rounded: true)
         let line = painter.lineHeight()
         let room = max(box.width - 2 * inset - painter.theme[.space4] - arrow, 0)
         let shown = fitted(resting, to: room, painter)

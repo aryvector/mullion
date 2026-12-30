@@ -10,7 +10,9 @@ import CoreGraphics
     private var obeying: Watch?
     private var watching: [Watch] = []
     private(set) var isOver = false
-    private(set) var isPressed = false
+    private(set) var isPressed = false { didSet { if isPressed != oldValue { pressedChanged() } } }
+    /// A press on it began, went out of it or came back, or is over.
+    func pressedChanged() {}
 
     init(when enabled: Reading<Bool>?) {
         super.init()

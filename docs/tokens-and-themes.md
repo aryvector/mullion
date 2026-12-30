@@ -202,7 +202,7 @@ Every tokens file has the same limits:
 | space | `space.0` to `space.9` | `.space0`, `.space1`, `.space2`, `.space3`, `.space4`, `.space5`, `.space6`, `.space7`, `.space8`, `.space9` |
 | size | `size.bar`, `size.head`, `size.status`, `size.row`, `size.control`, `size.main`, `size.tick`, `size.icon`, `size.target` | `.sizeBar`, `.sizeHead`, `.sizeStatus`, `.sizeRow`, `.sizeControl`, `.sizeMain`, `.sizeTick`, `.sizeIcon`, `.sizeTarget` |
 | line | `line.thin`, `line.focus`, `line.icon` | `.lineThin`, `.lineFocus`, `.lineIcon` |
-| corner | `radius` (0 in the bundled themes; Mullion's own parts do not draw with it yet) | `.radius` |
+| corner | `radius` (how round the corners of controls, menus, tooltips and dialogs are; 0 in the bundled themes) | `.radius` |
 | motion | `motion.fast`, `motion.base`, `motion.slow`, `motion.blink` | `.motionFast`, `.motionBase`, `.motionSlow` |
 | colour | see below | `Token<Color>` |
 

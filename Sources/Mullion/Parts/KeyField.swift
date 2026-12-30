@@ -229,8 +229,9 @@ public struct KeyField: BuiltIn {
 
     override func draw(_ painter: Painter) {
         let box = ringBox
-        if !isOff, isPressed { painter.fill(box, .track) }
-        painter.outline(box, problem != nil ? .bad : (isOff ? .line : (isOver || isRecording ? .ink : .edge)))
+        if !isOff, isPressed { painter.fill(box, .track, rounded: true) }
+        painter.outline(
+            box, problem != nil ? .bad : (isOff ? .line : (isOver || isRecording ? .ink : .edge)), rounded: true)
         let isWord = isRecording || field.key.value == nil
         painter.text(
             resting, at: CGPoint(x: inset, y: box.midY - painter.lineHeight() / 2),
@@ -238,7 +239,7 @@ public struct KeyField: BuiltIn {
         lines.draw(painter, bottom: choices.first.map { Double($0.minY) } ?? frame.height)
         for (choice, word) in zip(choices, choiceWords) {
             let drawn = choice.insetBy(dx: 0, dy: (choice.height - tall) / 2)
-            painter.outline(drawn, .edge)
+            painter.outline(drawn, .edge, rounded: true)
             let y = drawn.midY - painter.lineHeight() / 2
             painter.text(word, at: CGPoint(x: inset, y: y), .ink)
             let sign = (choice == choices.first ? Key.return : Key.escape).signs

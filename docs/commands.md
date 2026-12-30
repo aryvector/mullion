@@ -78,7 +78,8 @@ Command("view.before", name: "Before", key: Key("b", .option)) { isBefore.value.
 
 The key runs that block in place of the action: with true as it goes down, once however long it is held, and with false as it
 comes up. A key held with it that comes up ends it too, and so does the window as it loses the keyboard. A menu, a button and
-command search have no key that comes up, so they run the action.
+command search have no key that comes up, so they run the action. `Button(command: "view.before").whileHeld()` is held as the
+key is.
 
 ### Parts made from a command
 

@@ -23,6 +23,10 @@ Every ready-made part, by group. Read `SPEC.md` first: it explains values, comma
 - Its click area is at least `size.target` on each side.
 - Its focus ring is `line.focus` in `color.focus`, outside its edge.
 - Its look comes only from tokens. No state is shown by colour alone.
+- Its corners are rounded by `radius`, which is 0 in the bundled themes: those of controls, messages, menus, tooltips and
+  dialogs, and of the focus ring round them. The ends of a control are half circles at the most. A box smaller than
+  `size.control`, such as a tick box, is rounded by a quarter of its side at the most, so that it stays a box. Panels, tabs,
+  rows and the window's own buttons stay square.
 - With "reduce motion" on, it changes state at once.
 - **Mixed.** A control that shows a value (text field, number field, slider, select, colour field, choice, switch,
   tick box) can be told that the things it edits differ. It then shows the word "mixed" in `color.muted` (a tick
@@ -275,6 +279,9 @@ window frame ("Title bar", below). What a user must know:
   was in the same panel, so that space after a press is not the button's. With the keyboard in another panel or in none, the
   press takes it, and the keys of the button's panel work. A button that opens a menu takes the keyboard too, and so does one
   that can be stopped with escape.
+- **Held:** with `whileHeld` it acts for as long as it is held, as one that shows a picture without its effects: from the button
+  going down until it comes up or the pointer leaves it, and while space, return or its own key is down. Escape ends it. A
+  screen reader's press has no end: it runs the action.
 - **Spoken:** "duplicate, button". With a key: "save as preset, button, command S".
 - **Cost:** memory per button; redraw on state change.
 </details>
@@ -703,7 +710,8 @@ True of all three:
 - **Properties:** `id`; title; `count` or `note` *value*; `leading` (parts after the title and its count or
   note); `actions` (parts at the end of its title bar); content;
   `folded` *value*; `hidden`: it starts hidden; `smallest` size; `padding`: the room round its parts; a menu with move, float, hide and help.
-- **Title bar:** `size.head` tall. The fold arrow comes first and never moves.
+- **Title bar:** `size.head` tall. The fold arrow comes first and never moves. Actions in a `Row(wraps: true)` go on in lines under
+  the first where the bar is too narrow; the title, the tabs and what leads stay in the first.
 - **States:** open, folded (only its title bar; the arrow points along the reading direction), floating, hidden.
 - **Keys:** with focus on the title, space folds and unfolds. "Next panel" and "previous panel" are commands. After a click on
   the title or the arrow, every key is for the commands of the panel, until a key brings the keyboard to the title. So it is

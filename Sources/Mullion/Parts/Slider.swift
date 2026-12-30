@@ -407,10 +407,10 @@ public struct Slider: BuiltIn {
         }
         if mixed {
             // No number is true for all the things: the knob is hollow and stands in the middle.
-            painter.fill(box, .bg)
-            painter.outline(box, isOff ? .off : .muted)
+            painter.fill(box, .bg, rounded: true)
+            painter.outline(box, isOff ? .off : .muted, rounded: true)
         } else {
-            painter.fill(box, isOff ? .off : (isPressed ? .solid : (isOver ? .accent : .ink)))
+            painter.fill(box, isOff ? .off : (isPressed ? .solid : (isOver ? .accent : .ink)), rounded: true)
         }
         // While the number is typed the text view shows it.
         guard mixed || slider.shows != nil, !isTyped else { return }

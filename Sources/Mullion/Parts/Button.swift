@@ -52,6 +52,10 @@ public struct Button: BuiltIn {
     private(set) var command: String?
     /// Whether return presses it as the main button.
     private(set) var takesReturn = true
+    /// What it does while it is held down, in place of the action: `whileHeld(_:)`.
+    private(set) var held: (@MainActor (Bool) -> Void)?
+    /// True for one that is held as the key of its command is.
+    private(set) var isHeldAsKey = false
     /// The menu it opens in place of an action.
     private(set) var menu: Menu?
     /// The name as it is now, for a button whose name follows a value.
@@ -261,6 +265,40 @@ public struct Button: BuiltIn {
         return new
     }
 
+    /// The button acts for as long as it is held, as one that shows a picture without its effects or winds through a video:
+    ///
+    /// ```swift
+    /// Button("Before") { isBefore.value.toggle() }
+    ///     .whileHeld { isDown in isBefore.value = isDown }
+    /// ```
+    ///
+    /// A press then runs `changed` in place of the action: with true as the button goes down, and with false as it comes up or
+    /// the pointer leaves it. Space, return and its own key do the same while they are down. True is always followed by false,
+    /// also where the button goes off or is gone meanwhile. A screen reader's press has no end, so it runs the action.
+    ///
+    /// Give the value that it changes `undo: false`.
+    ///
+    /// Cost: as a button.
+    public func whileHeld(_ changed: @escaping @MainActor (_ isDown: Bool) -> Void) -> Button {
+        var new = self
+        new.held = changed
+        return new
+    }
+
+    /// The button of a command acts for as long as it is held, as the key of a command with `Command.whileHeld(_:)` does. Without
+    /// this it runs the command's action.
+    ///
+    /// ```swift
+    /// Button(command: "view.before").whileHeld()
+    /// ```
+    ///
+    /// Cost: as a button.
+    public func whileHeld() -> Button {
+        var new = self
+        new.isHeldAsKey = true
+        return new
+    }
+
     /// The button gives way in a row that has too little room, with a word that stays the same.
     ///
     /// ```swift
@@ -274,6 +312,7 @@ public struct Button: BuiltIn {
     func made(from found: Command, key: Key?, run: @escaping @MainActor () -> Void) -> Button {
         var new = self
         (new.name, new.icon, new.key, new.action) = (found.name, icon ?? found.icon, key, run)
+        if isHeldAsKey { new.held = found.held }
         return new
     }
 
@@ -415,8 +454,82 @@ public struct Button: BuiltIn {
             act()
             return true
         }
+        if isHeldDown, !isOff, key == .space || key == .return {
+            hold(by: key)
+            return true
+        }
         return super.key(key)
     }
+
+    // MARK: Held down
+
+    /// True for a button that acts for as long as it is held.
+    private var isHeldDown: Bool { button.held != nil && button.menu == nil && !isRunning }
+    /// What ends what a press on it began. Nil while it is not held.
+    private var letGo: (@MainActor () -> Void)?
+    /// True once escape called the press off: it does not begin again where the pointer goes out and comes back.
+    private var isCalledOff = false
+
+    /// Does what the button does while it is held, and answers what ends that. Nil where its command cannot run now.
+    private func begin() -> (@MainActor () -> Void)? {
+        guard let held = button.held, let surface else { return nil }
+        if let id = button.command, let book = surface.commands, let command = book.find(id) {
+            guard book.run(id, on: surface, held: true) else { return nil }
+            return { [weak surface] in CommandBook.letGo(command, on: surface) }
+        }
+        held(true)
+        return { held(false) }
+    }
+
+    private func end() {
+        // Once: what it does may itself take the button away.
+        let work = letGo
+        letGo = nil
+        work?()
+    }
+
+    /// The key repeats while it is down, and says so when it comes up.
+    private func hold(by key: Key) {
+        guard let surface else { return }
+        let id = button.command ?? "button \(ObjectIdentifier(self))"
+        guard surface.heldKey?.id != id else { return }
+        surface.heldKey?.end()
+        guard let end = begin() else { return }
+        surface.heldKey = HeldKey(key, of: id, in: surface.window) { [weak surface] in
+            surface?.heldKey = nil
+            end()
+        }
+    }
+
+    override func pressedChanged() {
+        if !isPressed { return end() }
+        if isHeldDown, !isCalledOff, letGo == nil { letGo = begin() }
+    }
+
+    override func pointerDown(at point: CGPoint, clicks: Int) {
+        isCalledOff = false
+        super.pointerDown(at: point, clicks: clicks)
+    }
+
+    // What it did ended as the button came up: that is no press on it.
+    override func pointerUp(at point: CGPoint, inside: Bool) {
+        super.pointerUp(at: point, inside: inside && !isHeldDown)
+    }
+
+    override func cancelPress() -> Bool {
+        guard letGo != nil else { return super.cancelPress() }
+        isCalledOff = true
+        end()
+        return true
+    }
+
+    override func ownKeyPressed(_ key: Key) {
+        if isHeldDown, !isOff { hold(by: key) } else { super.ownKeyPressed(key) }
+    }
+
+    override weak var surface: Surface? { didSet { if surface == nil { end() } } }
+
+    isolated deinit { end() }
 
     /// The key drawn after the name. While it reads "stop" that is escape, and only while the button has the
     /// focus: escape stops it from nowhere else.
@@ -492,20 +605,20 @@ public struct Button: BuiltIn {
         let running = isRunning
         let isFilled = isMain && !running
         if isOff {
-            if isFilled { painter.fill(box, .track) }
+            if isFilled { painter.fill(box, .track, rounded: true) }
         } else if isPressed {
-            painter.fill(box, .track)
+            painter.fill(box, .track, rounded: true)
         } else if isFilled {
-            painter.fill(box, .solid)
+            painter.fill(box, .solid, rounded: true)
         } else if isOver {
-            painter.fill(box, .tint)
+            painter.fill(box, .tint, rounded: true)
         }
         if isOff {
-            if button.style == .plain || running { painter.outline(box, .line) }
+            if button.style == .plain || running { painter.outline(box, .line, rounded: true) }
         } else if isPressed || isOver || running {
-            painter.outline(box, .ink)
+            painter.outline(box, .ink, rounded: true)
         } else if button.style == .plain {
-            painter.outline(box, .edge)
+            painter.outline(box, .edge, rounded: true)
         }
         let onFill = isFilled && !isPressed
         let ink: Token<Color> = isOff ? .off : (onFill ? .onSolid : .ink)

@@ -584,8 +584,9 @@ import CoreGraphics
             let shown = fittedLabel(label.shown, to: frame.width, size: .textSmall, painter)
             painter.text(shown, at: .zero, size: .textSmall, isOff ? .off : .muted)
         }
-        if isDragged { painter.fill(box, .track) }
-        painter.outline(box, shownProblem != nil ? .bad : (isOff ? .line : (isOver || isDragged ? .ink : .edge)))
+        if isDragged { painter.fill(box, .track, rounded: true) }
+        painter.outline(
+            box, shownProblem != nil ? .bad : (isOff ? .line : (isOver || isDragged ? .ink : .edge)), rounded: true)
         // A placeholder is slanted as well as muted, so that colour is not its only sign (spec section 13).
         func drawOwnLine(at corner: CGPoint) {
             guard let own = ownLine else { return }

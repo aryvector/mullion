@@ -240,7 +240,7 @@ struct MenuRow {
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)
         let side = theme[.space3]
-        painter.fill(whole, .raised)
+        painter.fill(whole, .raised, rounded: true)
         for (index, row) in rows.enumerated() where index < boxes.count {
             let box = self.row(index)
             guard box.intersects(whole) else { continue }
@@ -249,7 +249,7 @@ struct MenuRow {
                 continue
             }
             let lit = index == highlighted && !row.isOff
-            if lit { painter.fill(box, .solid) }
+            if lit { painter.rounded(whole) { painter.fill(box, .solid) } }
             let ink: Token<Color> = row.isOff ? .off : (lit ? .onSolid : .ink)
             if row.isTicked || row.isDashed {
                 painter.stroke(
@@ -290,7 +290,7 @@ struct MenuRow {
                     x: whole.maxX - inset - thin, y: inset + track * scrolled / content.height, width: thin,
                     height: track * whole.height / content.height), .edge)
         }
-        painter.outline(whole, .muted)
+        painter.outline(whole, .muted, rounded: true)
     }
 
     override var items: [Item] {

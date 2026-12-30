@@ -262,9 +262,9 @@ func draw(_ painter: Painter, in size: CGSize) {
 | `theme: Theme` | The theme everything is drawn in: `painter.theme[.space3]`. |
 | `area: CGRect` | The area that needs drawing, in the part's box. |
 | `isRightToLeft: Bool` | True in a [right-to-left window](#right-to-left-windows). |
-| `fill(_ box: CGRect, _ color: Token<Color>)` | A filled box in a colour of the theme: `painter.fill(box, .card)`. |
+| `fill(_ box: CGRect, _ color: Token<Color>, rounded: Bool = false)` | A filled box in a colour of the theme: `painter.fill(box, .card)`. `rounded` gives it the corners of Mullion's own controls, which are square unless the theme sets `radius`. |
 | `fill(_ box: CGRect, color: Color)` | A filled box in a colour that is data, such as a swatch. |
-| `outline(_ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin)` | The outline of a box, drawn inside it. |
+| `outline(_ box: CGRect, _ color: Token<Color> = .edge, width: Token<Double> = .lineThin, rounded: Bool = false)` | The outline of a box, drawn inside it. `rounded` as for `fill`. |
 | `rule(across box: CGRect, _ color: Token<Color> = .line, width: Token<Double> = .lineThin)` | A line along the top edge of the box, on whole pixels. |
 | `line(from: CGPoint, to: CGPoint, _ color: Token<Color> = .ink, width: Token<Double> = .lineThin)` | A straight line, square at its ends. |
 | `path(_ path: CGPath, fill: Token<Color>? = nil, line: Token<Color>? = nil, width: Token<Double> = .lineThin)` | A path: filled in one colour, drawn along in another, or both. |
