@@ -19,8 +19,15 @@ import CoreGraphics
 
     /// Off, as no command has the id it was made with now: it says no more why that one could not run.
     final func loseCommand() {
-        (hintNow, offHintLine) = (nil, "")
+        (hintNow, offHintLine, offHintIn) = (nil, "", nil)
         obey(Reading(false))
+    }
+
+    /// Takes the hints of the command it is made from, and its "can run", which `reads` may join with something else.
+    final func obey(_ command: Command, reads: (Reading<Bool>) -> Reading<Bool> = { $0 }) {
+        (hintLine, hintNow) = (command.hint, command.hintNow)
+        (offHintLine, offHintIn) = (command.offHint, command.offHintIn)
+        obey(surface?.enabled(command).map(reads))
     }
 
     /// Takes the reading that says whether the control can be used: its own, or that of its command.
@@ -61,10 +68,14 @@ import CoreGraphics
 
     /// Why it cannot be used now: the `offHint` of its command. Said in place of its hint while it is off.
     var offHintLine = ""
+    /// The same, where the reason goes by the window it is in.
+    private var offHintIn: (@MainActor (Surface) -> String)?
 
     override func told(at point: CGPoint?) -> Told? {
-        guard isOff, !offHintLine.isEmpty, let look = surface?.look else { return super.told(at: point) }
-        return Told(name: items.first?.name ?? "", key: nil, line: look.written(offHintLine))
+        guard isOff, let surface else { return super.told(at: point) }
+        let line = offHintIn?(surface) ?? offHintLine
+        guard !line.isEmpty else { return super.told(at: point) }
+        return Told(name: items.first?.name ?? "", key: nil, line: surface.look.written(line))
     }
 
     final var isOff: Bool { enabled?.value == false }

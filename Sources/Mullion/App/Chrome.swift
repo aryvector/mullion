@@ -46,7 +46,7 @@ import AppKit
             desk.hasLayoutMenu = true
             held.append(shown(for: desk) { LayoutButtonNode(desk) })
             // One workspace needs a tab only to come back to from a page.
-            if desk.names.count > 1 { held.append(shown(for: desk) { WorkspaceTabsNode(desk) }) }
+            if desk.names.count > 1, !desk.tabs.isEmpty { held.append(shown(for: desk) { WorkspaceTabsNode(desk) }) }
         }
         // A drawn frame has no room for the system's buttons, and its own come after everything else.
         let made = Bar(
@@ -132,8 +132,7 @@ import AppKit
             return loseCommand()
         }
         said = (found.named { look.written($0) }, book.keys(of: command).first)
-        hintLine = found.hint
-        obey(found.enabled)
+        obey(found)
         changed()
     }
 
@@ -143,7 +142,8 @@ import AppKit
 
     override func told(at point: CGPoint?) -> Told? {
         guard !isOff, let look = surface?.look else { return nil }
-        return Told(name: said.name, key: said.key, line: look.written(hintLine))
+        // The title that is cut is whole in the tooltip, in place of the name of what a press does.
+        return Told(name: cutText(at: point) ?? said.name, key: said.key, line: look.written(hintLine))
     }
 
     override var items: [Item] { isOff ? [] : [item(.button, name: said.name, value: said.key?.spoken ?? "")] }

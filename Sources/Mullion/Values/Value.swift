@@ -46,6 +46,8 @@ extension Value {
 }
 
 extension Value: Restored {
+    var standing: Any { held }
+
     func put(back old: Any) {
         if let old = old as? T { take(old) } else { Mistake.found(Words.undoOfAnotherKind) }
     }

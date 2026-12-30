@@ -79,7 +79,7 @@ import CoreGraphics
     private(set) var spaces: [Space]
     private var fronts: [Front] = []
     let current: Value<String>
-    private var following: Watch?
+    private var following: [Watch] = []
     /// While it reads false the user changes neither the workspace nor its panels.
     let opens: Reading<Bool>?
     /// False while the title bar's swipe is turned off.
@@ -131,7 +131,8 @@ import CoreGraphics
                 now: start)
         }
         self.current = current ?? Value(parts.lazy.compactMap { ($0 as? Workspace)?.name }.first ?? "", undo: false)
-        following = self.current.watch { [weak self] in self?.switched() }
+        following = [self.current.watch { [weak self] in self?.switched() }]
+        if let opens { following.append(opens.watch { [weak self] in self?.node?.surface?.deskTurned() }) }
         fronts = found
         for index in fronts.indices {
             fronts[index].watch = fronts[index].value.watch { [weak self] in self?.bringNamed(index) }
@@ -218,10 +219,13 @@ import CoreGraphics
     /// or the last.
     @discardableResult func showNext(back: Bool = false) -> Bool {
         let tabs = tabs
-        guard isOpen, let space, let last = tabs.indices.last else { return false }
+        guard hasNext, let space, let last = tabs.indices.last else { return false }
         guard let place = tabs.firstIndex(of: space.name) else { return show(tabs[back ? last : 0]) }
-        return last > 0 && show(tabs[(place + (back ? last : 1)) % tabs.count])
+        return show(tabs[(place + (back ? last : 1)) % tabs.count])
     }
+
+    /// True while there is another workspace to go to.
+    var hasNext: Bool { isOpen && tabs.contains { $0 != space?.name } }
 
     /// True for a workspace the user can go to now. A page is always one.
     func offers(_ name: String) -> Bool {
@@ -234,8 +238,11 @@ import CoreGraphics
     private func switched() {
         cramped = []
         keep()
+        // The lines of its menu are of the workspace that went.
+        button?.close()
         node?.build()
         settleFloats()
+        node?.surface?.deskTurned()
     }
 
     /// What the id of a workspace's own command starts with: its name follows.
@@ -269,8 +276,9 @@ import CoreGraphics
         }
         let next = Command(
             Self.next, name: Words.nextWorkspace, hint: Words.nextWorkspaceHint,
-            work: .window { $0.desk?.desk.showNext() ?? false }, can: { $0.desk?.desk.isOpen ?? false },
-            offHintIn: Self.offHint)
+            work: .window { $0.desk?.desk.showNext() ?? false }, can: { $0.desk?.desk.hasNext ?? false },
+            // It says nothing where the one there is shows: its hint is enough.
+            offHintIn: { $0.desk?.desk.isOpen == true ? "" : Self.offHint(in: $0) })
         return shows + (several.isEmpty ? [] : [next]) + [
             Command(
                 Self.layout, name: Words.layout, hint: Words.layoutHint,

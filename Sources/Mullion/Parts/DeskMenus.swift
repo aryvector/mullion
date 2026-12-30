@@ -127,7 +127,9 @@ extension Desk {
 
     var isOpen: Bool { menu != nil && surface?.overlay === menu }
 
-    override func act() { isOpen ? surface?.closeOverlay() : open() }
+    override func act() { isOpen ? close() : open() }
+
+    func close() { if isOpen { surface?.closeOverlay() } }
 
     func open() {
         guard let surface, !isOpen else { return }

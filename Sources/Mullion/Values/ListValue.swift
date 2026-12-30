@@ -103,6 +103,8 @@ extension ListValue {
 }
 
 extension ListValue: Restored {
+    var standing: Any { rows }
+
     func put(back old: Any) {
         if let old = old as? [T] { set(old) } else { Mistake.found(Words.undoOfAnotherKind) }
     }

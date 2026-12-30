@@ -133,6 +133,9 @@ A step holds every value the command changed, not only your data. That includes 
 selection that changes because a row went away. After "add task", ⌘Z puts the typed text back into the field. After "remove",
 it selects the row again. Make such a value with `undo: false` to keep it out.
 
+Undo puts a value back as it was before the step, also where it was changed outside a command since. Redo then brings back what
+stood there, so that the change is not lost.
+
 To make an action undoable, make it a [command](commands.md) and use `Button(command:)`. There is no other way today, so the
 action also gets a line in the menu bar and a row in command search.
 

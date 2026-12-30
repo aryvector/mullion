@@ -43,6 +43,14 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - Fixed: an area with `hugs` that had grown was as short as its parts again after another workspace had shown, and at the next
   start. It is as long as it was, until its split has another width.
 - Fixed: the hint of a part without a name kept its capital in a theme of small letters, in the status line and in its tooltip.
+- Fixed: a dialog in a panel that is folded, hidden or behind another tab, or in a workspace that does not show, did not open,
+  and nothing said so. It opens over the window whose key or press asked.
+- Fixed: a button, a tick box, a switch or a tool made from a command of workspaces ("next workspace", "layout") stayed on where
+  that command could not run. It goes off with it and says why. "Next workspace" is off where there is no other.
+- Fixed: undo of an older step lost a change that was made outside a command since. Redo brings it back.
+- Fixed: the layout menu stayed open over another workspace that came to show, with the lines of the one before.
+- Fixed: a window's title with a command that was cut did not show its whole text in the tooltip.
+- Fixed: to a screen reader the line of a split in a workspace kept the first title of a panel whose title follows a value.
 - Fixed: a menu kept a divider at its end, or two together, where the commands of a group were not there.
 - Fixed: a button, a tick box and a switch whose command had gone from its list still showed its key and the reason it had been
   off for.

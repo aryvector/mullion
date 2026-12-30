@@ -320,6 +320,8 @@ public enum ThemeChoice: Equatable, Sendable {
 }
 
 extension Look: Restored {
+    var standing: Any { worn }
+
     /// Undo and redo of "switch theme": the choice and "more contrast" it noted are taken again, and kept with
     /// the settings.
     func put(back old: Any) {

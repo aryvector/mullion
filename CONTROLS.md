@@ -881,6 +881,8 @@ There is no toast (`SPEC.md` section 14).
   run by one, is handled, or while a window's `onClose` runs (`SPEC.md` section 4). A `shown` that turns true at any
   other moment opens nothing, reads false again, and the mistake is said on the error output. As built: it is a mistake of the app's (SPEC 16): a debug
   build stops; a release build opens nothing, tells `App.mistake(_:)` and writes the error output.
+- **In a panel that is folded, hidden or behind another tab,** or in a workspace that does not show, it opens too: over the window
+  whose key or press asked, once that is over.
 - **Look:** on `color.raised`. A title that asks the question. A body in `font.prose` that says what will happen.
   Buttons at the end: the safe one first, the acting one as the main button, named by what it does ("delete",
   never "ok").

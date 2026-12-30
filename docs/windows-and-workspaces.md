@@ -363,7 +363,8 @@ Dialog(
 action: () -> Void)`
 
 Put it among the window's parts, where it takes no room. A dialog in a panel that is folded or hidden, or in a workspace that
-does not show, cannot open. In a window with workspaces, put it in `status:`, as [the whole program](#a-whole-program) does.
+does not show, opens all the same, over the window whose key or press asked for it. One inside a `Switcher` is there only while
+the switcher shows it. In a window with workspaces `status:` is a good place, as in [the whole program](#a-whole-program).
 
 - **Opening.** Set `shown` to true in the action of a button or a command. A dialog opens only while a press or a key of the
   user is handled, or while a window's `onClose` runs. At any other moment nothing opens and `shown` reads false again. That

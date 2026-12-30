@@ -216,6 +216,25 @@ import Testing
         #expect(!history.redo() && history.undoName == "two" && name.value == "c")
     }
 
+    // docs/values.md: "redo brings back what stood there": a change outside a command is in no step, and is not lost by one.
+    @Test func redoBringsBackAChangeThatWasMadeOutsideACommand() {
+        let history = History(.builtIn)
+        let (rows, name) = (ListValue(["a"]), Value("one"))
+        history.run("add") {
+            rows.append("b")
+            name.value = "two"
+        }
+        rows.append("c")
+        history.undo()
+        #expect(rows.rows == ["a"] && name.value == "one")
+        // The other way round too: what was changed while the step was undone is there again after the next undo.
+        name.value = "three"
+        history.redo()
+        #expect(rows.rows == ["a", "b", "c"] && name.value == "two")
+        history.undo()
+        #expect(rows.rows == ["a"] && name.value == "three")
+    }
+
     @Test func puttingBackIsNoNewStepAlsoWhenUndoRunsAsACommand() {
         let (history, name) = (History(.builtIn), Value("a"))
         history.run("rename") { name.value = "b" }

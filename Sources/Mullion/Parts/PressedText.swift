@@ -58,6 +58,9 @@ struct PressedText: BuiltIn {
     override var wrapsItself: Bool { text.wrapsItself }
     override func act() { action() }
 
+    /// The whole of the text, where the pointer is on it and it is cut.
+    final func cutText(at point: CGPoint?) -> String? { point.flatMap { text.told(at: $0)?.line } }
+
     // A text that is cut is whole in its tooltip.
     override func told(at point: CGPoint?) -> Told? { super.told(at: point) ?? text.told(at: point) }
 

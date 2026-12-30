@@ -22,6 +22,28 @@ import CoreGraphics
 ///
 /// Cost: one node while it is not shown. Shown, a title, a body and two buttons.
 public struct Dialog: BuiltIn {
+    let question: Question
+    private let absent: AbsentDialog
+
+    /// A dialog that runs `action` when the user chooses the acting button.
+    public init(
+        _ title: String, body: String, safe: String, act: String, destroys: Bool = false, shown: Value<Bool>,
+        action: @escaping @MainActor @Sendable () -> Void
+    ) {
+        question = Question(
+            title: title, text: body, safe: safe, act: act, destroys: destroys, shown: shown, action: action)
+        absent = AbsentDialog(question)
+    }
+
+    func node() -> Node {
+        let node = DialogOpener(question)
+        absent.opener = node
+        return node
+    }
+}
+
+/// What a dialog asks, and what its answers do.
+@MainActor struct Question {
     let title: String
     let text: String
     let safe: String
@@ -30,54 +52,15 @@ public struct Dialog: BuiltIn {
     let shown: Value<Bool>
     let action: @MainActor @Sendable () -> Void
 
-    /// A dialog that runs `action` when the user chooses the acting button.
-    public init(
-        _ title: String, body: String, safe: String, act: String, destroys: Bool = false, shown: Value<Bool>,
-        action: @escaping @MainActor @Sendable () -> Void
-    ) {
-        self.title = title
-        text = body
-        self.safe = safe
-        self.act = act
-        self.destroys = destroys
-        self.shown = shown
-        self.action = action
-    }
+    /// The node that asks it now, in whichever window.
+    var asked: DialogNode? { DialogNode.latest.flatMap { $0.question.shown === shown && $0.surface != nil ? $0 : nil } }
 
-    func node() -> Node { DialogOpener(self) }
-}
-
-/// Where a dialog stands among the parts: it opens the dialog over the window when its value says so.
-@MainActor final class DialogOpener: Node {
-    private let dialog: Dialog
-    private var watching: Watch?
-
-    init(_ dialog: Dialog) {
-        self.dialog = dialog
-        super.init()
-        watching = dialog.shown.watch { [weak self] in self?.follow() }
-    }
-
-    override func joined() { follow() }
-
-    private func follow() {
-        guard let surface else { return }
-        let open = (surface.overlay as? DialogNode).flatMap { $0.opener === self ? $0 : nil }
-        guard dialog.shown.value else {
-            if open != nil { surface.closeOverlay() }
-            return
-        }
-        guard open == nil else { return }
-        // "Each appears only after the user's pointer or key": a value that turns true at another moment
-        // opens nothing, and reads false again.
-        guard surface.answering > 0 else {
-            dialog.shown.value = false
-            return Mistake.found(Words.dialogUnasked)
-        }
-        let node = DialogNode(dialog, opener: self, back: surface.focused)
-        // In the middle of the window. It is this part's: it stays when the part that had the keyboard leaves
-        // the window meanwhile.
-        surface.open(node, for: self) { size, room in
+    /// Opens it over the window. It is the owner's: it goes with that part, and stays when the part that had the keyboard
+    /// leaves the window meanwhile.
+    func open(on surface: Surface, for owner: Node) {
+        let node = DialogNode(self, back: surface.focused)
+        // In the middle of the window.
+        surface.open(node, for: owner) { size, room in
             CGRect(
                 x: room.midX - size.width / 2, y: room.midY - size.height / 2, width: size.width, height: size.height)
         }
@@ -86,7 +69,63 @@ public struct Dialog: BuiltIn {
         surface.redraw(surface.bounds)
         // "Delete 3 saved elements? dialog", then the body.
         let look = surface.look
-        surface.say(Words.listed(Words.listed(look.written(dialog.title), Words.dialog), look.written(dialog.text)))
+        surface.say(Words.listed(Words.listed(look.written(title), Words.dialog), look.written(text)))
+    }
+
+    func close() { if let asked { asked.surface?.closeOverlay() } }
+
+    /// "Each appears only after the user's pointer or key": a value that turns true at another moment opens nothing, and
+    /// reads false again.
+    func refuse() {
+        shown.value = false
+        Mistake.found(Words.dialogUnasked)
+    }
+}
+
+/// Where a dialog stands among the parts: it opens the dialog over the window when its value says so.
+@MainActor final class DialogOpener: Node {
+    private let question: Question
+    private var watching: Watch?
+
+    init(_ question: Question) {
+        self.question = question
+        super.init()
+        watching = question.shown.watch { [weak self] in self?.follow() }
+    }
+
+    override func joined() { follow() }
+
+    private func follow() {
+        guard let surface else { return }
+        guard question.shown.value else { return question.close() }
+        guard question.asked == nil else { return }
+        guard surface.answering > 0 else { return question.refuse() }
+        question.open(on: surface, for: self)
+    }
+}
+
+/// Asks for a dialog whose place is in no window: in a panel that is folded, hidden or behind another tab, or in a workspace
+/// that does not show. It opens over the window whose key or press asked.
+@MainActor private final class AbsentDialog {
+    weak var opener: DialogOpener?
+    private let question: Question
+    private var watching: Watch?
+
+    init(_ question: Question) {
+        self.question = question
+        watching = question.shown.watch { [weak self] in self?.follow() }
+    }
+
+    private func follow() {
+        guard opener?.surface == nil else { return }
+        guard question.shown.value else { return question.close() }
+        guard Surface.answeringAnywhere > 0, let surface = Surface.answeredLast else { return question.refuse() }
+        // The app may have written the same dialog in another place too, which is then the one that opens.
+        surface.onceInputIsOver { [weak self, weak surface] in
+            guard let self, let surface, let root = surface.root, opener?.surface == nil else { return }
+            guard question.shown.value, question.asked == nil else { return }
+            surface.answer { question.open(on: surface, for: root) }
+        }
     }
 }
 
@@ -94,33 +133,35 @@ public struct Dialog: BuiltIn {
     /// Data, not look: how many `size.target` a dialog is wide.
     private static let targetsWide = 14.0
 
-    private let dialog: Dialog
-    /// The question it asks, as it was given.
-    var title: String { dialog.title }
-    private(set) weak var opener: DialogOpener?
+    /// The one that opened last: a press or a key opens one at most.
+    private(set) static weak var latest: DialogNode?
+
+    let question: Question
+    /// What it asks, as it was given.
+    var title: String { question.title }
     /// The part that had the keyboard, which has it again when the dialog closes.
     private weak var back: Node?
     /// The safe button, then the acting one.
     private(set) var buttons: [Node] = []
 
-    init(_ dialog: Dialog, opener: DialogOpener, back: Node?) {
-        self.dialog = dialog
-        self.opener = opener
+    init(_ question: Question, back: Node?) {
+        self.question = question
         self.back = back
         super.init()
+        Self.latest = self
         // Escape presses the safe button, and the button shows it.
-        let safe = Button(dialog.safe, key: .escape) { [weak self] in self?.answer(acts: false) }.build()
-        let act = Button(dialog.act, style: .main) { [weak self] in self?.answer(acts: true) }.build()
+        let safe = Button(question.safe, key: .escape) { [weak self] in self?.answer(acts: false) }.build()
+        let act = Button(question.act, style: .main) { [weak self] in self?.answer(acts: true) }.build()
         // "Return is the main button, except where it destroys something."
-        (act as? ButtonNode)?.returnPresses = !dialog.destroys
+        (act as? ButtonNode)?.returnPresses = !question.destroys
         buttons = [safe, act]
         let end = LineNode(.across, gap: .space3, align: .center)
         end.wish.width = .fill
         end.adopt([Spacer().build(), safe, act])
         let content = LineNode(.down, gap: .space4, align: .start, pad: .space6)
         content.adopt([
-            TextNode(.fixed(dialog.title), size: .textTitle, lines: .wrap, bold: true),
-            TextNode(.fixed(dialog.text), face: .prose, lines: .wrap), end,
+            TextNode(.fixed(question.title), size: .textTitle, lines: .wrap, bold: true),
+            TextNode(.fixed(question.text), face: .prose, lines: .wrap), end,
         ])
         adopt([content])
     }
@@ -132,11 +173,11 @@ public struct Dialog: BuiltIn {
     private func answer(acts: Bool) {
         // Closed first: the keyboard is back where it was before the action runs.
         surface?.closeOverlay()
-        if acts { dialog.action() }
+        if acts { question.action() }
     }
 
     override func closedAsOverlay(on surface: Surface) {
-        dialog.shown.value = false
+        question.shown.value = false
         if let back, back.surface === surface { surface.focus(back) }
         surface.redraw(surface.bounds)
     }
@@ -149,7 +190,7 @@ public struct Dialog: BuiltIn {
         } else if key == .tab || key == Key.tab.holding(.shift) {
             let now = buttons.firstIndex { $0 === surface.focused } ?? 0
             surface.focus(buttons[(now + 1) % buttons.count])
-        } else if key == .return || key == .keypadEnter, !dialog.destroys {
+        } else if key == .return || key == .keypadEnter, !question.destroys {
             // "Return is the main button, except where it destroys something."
             answer(acts: true)
         } else {

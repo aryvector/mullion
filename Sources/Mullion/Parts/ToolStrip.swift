@@ -66,12 +66,13 @@ public struct ToolStrip: BuiltIn {
         var keys: [Key]
         var hint = ""
         var hintNow: (@MainActor () -> String)?
-        var offHint = ""
+        var offHint: () -> String = { "" }
         var enabled: Reading<Bool>?
         var isOff: Bool { enabled?.value == false }
         /// What its tooltip and the hint line say: why it cannot be used, while it is off and its command says.
         var told: String {
-            if isOff && !offHint.isEmpty { return offHint }
+            let why = isOff ? offHint() : ""
+            if !why.isEmpty { return why }
             let now = hintNow?() ?? ""
             return now.isEmpty ? hint : now
         }
@@ -122,7 +123,8 @@ public struct ToolStrip: BuiltIn {
             guard let found = book.find(id) else { return nil }
             var tool = Tool(
                 id: id, written: look.written(found.name), icon: found.icon, keys: book.keys(of: id),
-                hint: look.written(found.hint), offHint: look.written(found.offHint), enabled: found.enabled)
+                hint: look.written(found.hint), enabled: surface.enabled(found))
+            tool.offHint = { [weak surface] in look.written(surface.flatMap { found.offHintIn?($0) } ?? found.offHint) }
             if let now = found.hintNow { tool.hintNow = { look.written(now()) } }
             return tool
         }

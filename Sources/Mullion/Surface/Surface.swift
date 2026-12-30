@@ -48,6 +48,7 @@ import AppKit
     var answering = 0 {
         didSet {
             Self.answeringAnywhere += answering - oldValue
+            if answering > oldValue { Self.answeredLast = self }
             inputMayBeOver()
         }
     }
@@ -67,6 +68,8 @@ import AppKit
     }
     /// The same over all windows of the app: a command that one window runs may ask for a part of another.
     private(set) static var answeringAnywhere = 0
+    /// The window whose press, key or command began last.
+    private(set) static weak var answeredLast: Surface?
 
     /// Runs what a press or a key of the user asked for, when it comes another way than the pointer and the
     /// keyboard of this view: a command of the menu bar, a screen reader's press.
@@ -80,7 +83,16 @@ import AppKit
     /// Opens the app's settings, where the program gave a way.
     var openSettings: (() -> Void)?
     /// The workspaces of the window, where it has them (spec section 8).
-    weak var desk: DeskNode?
+    weak var desk: DeskNode? { didSet { deskTurned() } }
+    /// Counts what may change which commands of the workspaces can run here: another one shows, or they can be used.
+    private let deskTurns = Reading(0)
+    func deskTurned() { deskTurns.take(deskTurns.value + 1) }
+
+    /// Whether a command can run, for a control made from it. One that a window with workspaces brings goes by this window.
+    func enabled(_ command: Command) -> Reading<Bool>? {
+        guard Desk.brings(command.id), let can = command.can else { return command.enabled }
+        return deskTurns.map { [weak self] _ in self.map(can) ?? false }
+    }
     /// How the workspaces read and write the settings file. Nil for a window that keeps nothing.
     var deskStore: Desk.Store?
     /// Opens a window that is open while its value says so: for a panel that floats.

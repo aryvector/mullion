@@ -27,6 +27,8 @@ public struct Undo: Sendable, Equatable {
 
 /// Something a history can set back to what it held.
 @MainActor protocol Restored: AnyObject {
+    /// What it holds now, for `put(back:)` later.
+    var standing: Any { get }
     func put(back old: Any)
 }
 
@@ -93,7 +95,10 @@ public struct Undo: Sendable, Equatable {
 
     /// Puts back what the newest step changed. False when there is none.
     @discardableResult func undo() -> Bool {
-        guard let step = done.popLast() else { return false }
+        guard var step = done.popLast() else { return false }
+        // A value may have changed since outside a command, which no step holds: redo then brings back what stood here, and
+        // that change is not lost. The same the other way round.
+        for place in step.changes.indices { step.changes[place].after = step.changes[place].value.standing }
         quietly { for change in step.changes.reversed() { change.value.put(back: change.before) } }
         undone.append(step)
         return true
@@ -101,7 +106,8 @@ public struct Undo: Sendable, Equatable {
 
     /// Applies the step that was undone last once more. False when there is none.
     @discardableResult func redo() -> Bool {
-        guard let step = undone.popLast() else { return false }
+        guard var step = undone.popLast() else { return false }
+        for place in step.changes.indices { step.changes[place].before = step.changes[place].value.standing }
         quietly { for change in step.changes { change.value.put(back: change.after) } }
         done.append(step)
         return true

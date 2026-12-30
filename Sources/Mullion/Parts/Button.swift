@@ -325,8 +325,7 @@ public struct Button: BuiltIn {
             button = button.made(from: found, key: book.keys(of: id).first) { [weak surface] in
                 surface?.commands?.run(id, on: surface)
             }
-            (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
-            obey(found.enabled.map(canPress) ?? found.enabled)
+            obey(found, reads: canPress)
         } else {
             button.key = nil
             loseCommand()

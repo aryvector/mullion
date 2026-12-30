@@ -296,6 +296,89 @@ import os
         #expect(surface.overlay == nil && !shown.value && surface.focused == nil)
     }
 
+    // "In a panel that is folded, hidden or behind another tab … it opens too: over the window whose key or press asked."
+    @Test(arguments: ["folded", "hidden", "behind", "elsewhere"])
+    func aDialogOpensWhosePlaceDoesNotShow(where place: String) throws {
+        let shown = Value(false)
+        var sent = 0
+        func dialog() -> Dialog {
+            Dialog("Send the report?", body: "It goes to everyone.", safe: "Keep", act: "Send", shown: shown) {
+                sent += 1
+            }
+        }
+        let surface = Surface(look: look, size: CGSize(width: 500, height: 300))
+        surface.commands = CommandBook { [] }
+        let window = Window("app") {
+            Workspaces {
+                Workspace("edit") {
+                    Split {
+                        Panel("main") { Button("behind") {} }
+                        Tabs {
+                            Panel("front") { Text("report") }
+                            Panel("back") { if place == "behind" { dialog() } }
+                        }
+                        Panel("side", folded: Value(true)) { if place == "folded" { dialog() } }
+                        Panel("away", hidden: true) { Column { if place == "hidden" { dialog() } } }
+                    }
+                }
+                Workspace("export") { Panel("list") { if place == "elsewhere" { dialog() } } }
+            }
+        }
+        surface.adopt(Chrome.node(for: window))
+        surface.layoutSubtreeIfNeeded()
+        #expect(find(DialogOpener.self, in: surface.root) == nil)
+        let behind = try #require(find(ButtonNode.self, in: surface.desk))
+        surface.focus(behind)
+        surface.answer { shown.value = true }
+        surface.layoutSubtreeIfNeeded()
+        #expect(surface.overlay is DialogNode && shown.value)
+        surface.keyPressed(.escape)
+        #expect(surface.overlay == nil && !shown.value && surface.focused === behind && sent == 0)
+        surface.answer { shown.value = true }
+        surface.keyPressed(.return)
+        #expect(surface.overlay == nil && !shown.value && sent == 1)
+        // The app takes it back, and one that was taken back before the press was over never opens.
+        surface.answer { shown.value = true }
+        #expect(surface.overlay is DialogNode)
+        shown.value = false
+        #expect(surface.overlay == nil)
+        surface.answer {
+            shown.value = true
+            shown.value = false
+        }
+        #expect(surface.overlay == nil)
+    }
+
+    // An app may write the same dialog in several places: one opens, that of the place that shows where there is one.
+    @Test func aDialogWrittenInSeveralPlacesOpensOnce() throws {
+        let shown = Value(false)
+        var sent = 0
+        func dialog() -> Dialog {
+            Dialog("Send the report?", body: "It goes to everyone.", safe: "Keep", act: "Send", shown: shown) {
+                sent += 1
+            }
+        }
+        let surface = show {
+            Panel("one", folded: Value(true)) { dialog() }
+            Panel("two", folded: Value(true)) { dialog() }
+        }
+        surface.answer { shown.value = true }
+        #expect(surface.overlay is DialogNode)
+        surface.keyPressed(.return)
+        #expect(surface.overlay == nil && !shown.value && sent == 1)
+        let other = show {
+            Panel("one", folded: Value(true)) { dialog() }
+            Panel("two") { dialog() }
+        }
+        other.answer { shown.value = true }
+        let opened = try #require(other.overlay as? DialogNode)
+        #expect(other.overlayOwner is DialogOpener && surface.overlay == nil)
+        other.layoutSubtreeIfNeeded()
+        #expect(other.overlay === opened)
+        other.keyPressed(.return)
+        #expect(other.overlay == nil && !shown.value && sent == 2)
+    }
+
     // "Use it for one thing only: a choice that cannot be undone." "Buttons at the end: the safe one first,
     // the acting one as the main button, named by what it does." "Escape is the safe choice. Return is the main
     // button, except where it destroys something." "Tab stays inside the dialog." "The window behind is

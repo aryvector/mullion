@@ -1578,6 +1578,119 @@ import Testing
         }
     }
 
+    // CONTROLS, "True of every control": "Off" follows the command, also one that goes by what the window shows.
+    @Test func aControlMadeFromACommandOfWorkspacesIsOffWhereThatIs() throws {
+        let (current, opens) = (Value("edit", undo: false), Value(true, undo: false))
+        @Parts func bar() -> [any Part] {
+            Button(command: Desk.next)
+            Button(command: Desk.layout)
+            Switch(command: "view.workspace.design")
+            ToolStrip([Desk.move], selected: Value(""), showsNames: Value(false), hasNamesItem: false)
+        }
+        func off(_ surface: Surface) -> [Bool] {
+            func controls(_ node: Node) -> [ControlNode] {
+                ((node as? ControlNode).map { [$0] } ?? []) + node.children.flatMap(controls)
+            }
+            return controls(surface.root ?? Node()).filter { $0 is ButtonNode || $0 is SwitchNode }.map(\.isOff)
+        }
+        let window = Window("app") {
+            Workspaces(current: current, when: opens) {
+                Workspace(page: "start") { Text("welcome") }
+                Workspace("edit") { Panel("stage") { Text("the picture") } }
+                Workspace("design") { Panel("canvas") { Text("drawing") } }
+            }
+        } bar: {
+            for part in bar() { part }
+        }
+        let surface = show(window)
+        let strip = try #require(find(ToolStripNode.self, in: surface.root))
+        #expect(off(surface) == [false, false, false] && strip.items.map(\.isOff) == [false])
+        // A page has no panels to arrange, and there is a workspace to go to.
+        current.value = "start"
+        #expect(off(surface) == [false, true, false] && strip.items.map(\.isOff) == [true])
+        let layout = try #require(buttons(surface).first { $0.isOff })
+        #expect(layout.told(at: nil)?.line == look.written(Words.noPanelsHere))
+        opens.value = false
+        #expect(off(surface) == [true, true, true])
+        #expect(layout.told(at: nil)?.line == look.written(Words.workspacesShut))
+        opens.value = true
+        current.value = "edit"
+        #expect(off(surface) == [false, false, false] && strip.items.map(\.isOff) == [false])
+        // In a window without workspaces they are off from the start, and say why.
+        let plain = Surface(look: look, size: CGSize(width: 400, height: 300))
+        plain.commands = surface.commands
+        plain.adopt(Column(bar).build())
+        plain.layoutSubtreeIfNeeded()
+        #expect(off(plain) == [true, true, true])
+        #expect(try #require(buttons(plain).first).told(at: nil)?.line == look.written(Words.workspacesOff))
+    }
+
+    private func buttons(_ surface: Surface) -> [ButtonNode] {
+        func all(_ node: Node) -> [ButtonNode] {
+            ((node as? ButtonNode).map { [$0] } ?? []) + node.children.flatMap(all)
+        }
+        return surface.root.map(all) ?? []
+    }
+
+    // One workspace beside a page: from the page it is the next one, and from itself there is none.
+    @Test func thereIsNoNextWorkspaceWhereOneShowsAlone() throws {
+        let current = Value("edit", undo: false)
+        let surface = show(
+            Window("app") {
+                Workspaces(current: current) {
+                    Workspace(page: "start") { Text("welcome") }
+                    Workspace("edit") { Panel("stage") { Text("the picture") } }
+                }
+            })
+        let desk = try #require(surface.desk?.desk)
+        #expect(try !can(Desk.next, surface) && !desk.showNext() && current.value == "edit")
+        current.value = "start"
+        #expect(try can(Desk.next, surface) && desk.showNext() && current.value == "edit")
+    }
+
+    // The lines of the layout menu are of the workspace it was opened in.
+    @Test func theLayoutMenuClosesAsAnotherWorkspaceShows() throws {
+        let surface = show(window())
+        try openLayout(surface)
+        #expect(surface.overlay != nil)
+        surface.desk?.desk.show("design")
+        #expect(surface.overlay == nil)
+    }
+
+    // "The full text is in the tooltip" (spec section 10), also of a title that a press does something for.
+    @Test func aTitleWithACommandThatIsCutIsWholeInItsTooltip() throws {
+        let long = "a very long name of a project that nobody would write in full, but somebody did"
+        let book = CommandBook { [Command("go.start", name: "Go to Start", hint: "Shows the start page.") {}] }
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 300))
+        surface.commands = book
+        surface.adopt(Chrome.node(for: Window(long, titleCommand: "go.start") { Text("the picture") }))
+        surface.layoutSubtreeIfNeeded()
+        let title = try #require(find(TitleNode.self, in: surface.root))
+        let there = title.told(at: CGPoint(x: 20, y: title.frame.height / 2))
+        #expect(there?.name == long && there?.line == look.written("Shows the start page."))
+        #expect(title.told(at: nil)?.name == "Go to Start")
+    }
+
+    // A screen reader calls the line of a split by what stands beside it, as its title reads now.
+    @Test func theLineOfASplitHasTheNameItsPanelHasNow() throws {
+        let name = Value("clip 1")
+        let surface = show(
+            Window("app") {
+                Workspaces {
+                    Workspace("edit") {
+                        Split {
+                            Panel(name, id: "clip") { Text("the picture") }
+                            Panel("parts") { Text("title bar") }
+                        }
+                    }
+                }
+            })
+        let split = try #require(find(SplitNode.self, in: surface.root))
+        #expect(split.name(of: 0) == look.written("clip 1"))
+        name.value = "clip 2"
+        #expect(split.name(of: 0) == look.written("clip 2"))
+    }
+
     // CONTROLS, "Tabs": a stack folds as one by the arrow at the start of its bar, or by space, and a tab that is
     // brought to its front opens it.
     @Test func aStackOfTabsFoldsAndATabOpensIt() throws {

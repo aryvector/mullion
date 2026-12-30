@@ -50,7 +50,8 @@ public struct Split: BuiltIn {
 ///
 /// Cost: one node and its parts. Folded, none.
 public struct Area: BuiltIn {
-    let name: String
+    /// Asked for as a screen reader comes to the line beside it.
+    let name: @MainActor () -> String
     let share: Double
     let smallest: Least?
     let folds: Bool
@@ -77,12 +78,12 @@ public struct Area: BuiltIn {
 
     private init(_ name: String, _ share: Double, _ smallest: Least?, _ folds: Bool, _ hugs: Bool, _ parts: [any Part])
     {
-        (self.name, self.share, self.smallest, self.folds) = (name, share, smallest, folds)
+        (self.name, self.share, self.smallest, self.folds) = ({ name }, share, smallest, folds)
         (self.hugs, self.parts, made) = (hugs, parts, nil)
     }
 
     /// An area of a workspace, as its arrangement has it.
-    init(_ name: String, _ spot: Arrangement.Spot, made: @escaping @MainActor () -> Node) {
+    init(_ name: @escaping @MainActor () -> String, _ spot: Arrangement.Spot, made: @escaping @MainActor () -> Node) {
         (self.name, share, smallest, folds) = (name, spot.share, spot.smallest, spot.folds)
         (hugs, parts, self.made) = (spot.hugs, [], made)
     }
@@ -605,7 +606,7 @@ enum Least: Equatable, Sendable {
 
     /// What a screen reader calls an area: the name the app gave it, or its place.
     func name(of place: Int) -> String {
-        let name = holders[place].area?.name ?? ""
+        let name = holders[place].area?.name() ?? ""
         return name.isEmpty ? Words.area(place + 1) : (surface?.look.written(name) ?? name)
     }
 
