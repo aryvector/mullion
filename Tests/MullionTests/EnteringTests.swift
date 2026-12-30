@@ -30,6 +30,55 @@ import Testing
         editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
     }
 
+    // CONTROLS, "Text field": what is typed stays as it is typed. macOS writes a long dash for two hyphens, curly quotes for
+    // straight ones and a phrase for "omw", with its own settings as they are at first. By real key presses: a text handed
+    // over by a call it leaves alone. A plain text view beside it shows that it would have changed this one.
+    @Test func whatIsTypedStaysAsItIsTyped() async throws {
+        let (line, lines) = (Value(""), Value(""))
+        let (surface, _) = show {
+            TextField("Command", text: line)
+            TextArea("Commands", text: lines)
+        }
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.borderless], backing: .buffered,
+            defer: true)
+        let plain = NSTextView(frame: CGRect(x: 0, y: 200, width: 300, height: 200))
+        plain.isRichText = false
+        window.contentView?.addSubview(surface)
+        window.contentView?.addSubview(plain)
+        let typed = "walk --slowly \"a\" 'b' omw  two. go "
+        // The main thread is let go of between two keys: what the system changes comes in there.
+        func press(into view: NSTextView) async throws {
+            window.makeFirstResponder(view)
+            for letter in typed.map(String.init) {
+                let event = NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: letter,
+                    charactersIgnoringModifiers: letter, isARepeat: false, keyCode: letter == " " ? 49 : 0)
+                view.keyDown(with: try #require(event))
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        for value in [line, lines] {
+            surface.keyPressed(.tab)
+            let editor = try #require(surface.editor)
+            try await press(into: editor)
+            try await press(into: plain)
+            // The system looks at a text a moment after it was typed: once it has changed the plain one it is done.
+            let end = Date().addingTimeInterval(5)
+            while plain.string.contains("--") || plain.string.contains("omw"), Date() < end {
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            // On a Mac whose owner has switched this off the plain one stays as well.
+            if NSSpellChecker.isAutomaticDashSubstitutionEnabled {
+                #expect(!plain.string.contains("--"), "it proves nothing")
+            }
+            #expect(value.value == typed && editor.string == typed)
+            #expect(editor.inlinePredictionType == .no && editor.mathExpressionCompletionType == .no)
+            plain.string = ""
+        }
+    }
+
     // CONTROLS, "Text field": a text that is typed in "scrolls and is not cut". However long it is, the end that is typed
     // at shows, and so does the start once the cursor is there.
     @Test(arguments: [4000, 6000, 20_000]) func aVeryLongTextShowsWhileItIsTypedIn(letters: Int) throws {

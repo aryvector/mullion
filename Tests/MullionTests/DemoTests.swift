@@ -774,6 +774,22 @@ extension DemoKeyboard {
         #expect(try app.tree().contains { $0.name == "filled holds: the spring path" })
     }
 
+    // CONTROLS, "Text field": what is typed stays as it is typed, in a running app: two hyphens are no long dash, and two
+    // spaces no full stop.
+    @Test func aCommandTypedKeyByKeyStaysAsItIsTyped() throws {
+        let app = try DrivenApp(["--page", "fields"])
+        try app.ok("wait")
+        let field = try #require(try pageItems(of: app).first { $0.role == "AXTextField" && $0.name == "Filled" })
+        let box = try #require(field.box)
+        try app.ok("click \(box.midX) \(box.maxY - 12)")
+        try app.ok("key ⌘A")
+        for key in ["g", "o", "space", "-", "-", "a", "space", "o", "m", "w", "space", "space", "b", "space"] {
+            try app.ok("key \(key)")
+        }
+        try app.ok("wait")
+        #expect(try pageItems(of: app).first { $0.name == "Filled" }?.value == "go --a omw  b ")
+    }
+
     // CONTROLS, "Mixed": "the first change sets the value for all of them". A return gave the things one
     // text. Undo after it does not go back to the empty text the field started with, which was no thing's
     // text: leaving the field then would give every thing an empty one. SPEC 6: "Changes made outside a

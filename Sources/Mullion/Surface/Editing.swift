@@ -409,6 +409,16 @@ extension Surface {
         editor.surface = self
         editor.isRichText = false
         editor.importsGraphics = false
+        // What is typed stays as it is typed, whatever macOS is set to: a command with "--" or straight quotes in it, or the
+        // name of a file, would be another one. The marks under a misspelt word are the user's to have.
+        editor.isAutomaticQuoteSubstitutionEnabled = false
+        editor.isAutomaticDashSubstitutionEnabled = false
+        editor.isAutomaticTextReplacementEnabled = false
+        editor.isAutomaticSpellingCorrectionEnabled = false
+        editor.isAutomaticLinkDetectionEnabled = false
+        editor.isAutomaticDataDetectionEnabled = false
+        editor.inlinePredictionType = .no
+        editor.mathExpressionCompletionType = .no
         editor.drawsBackground = false
         editor.allowsUndo = true
         editor.focusRingType = .none

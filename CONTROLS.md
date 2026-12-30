@@ -419,6 +419,8 @@ window frame ("Title bar", below). What a user must know:
   then presses the window's main button if there is one. A field with a block of its own (`onReturn`) runs that in place of the
   button, as to save under the name typed; not while `check` finds a problem, and not on leaving the field. Escape puts back
   the text the field had when it got focus.
+- **What is typed stays as it is typed,** in every part that takes text: macOS writes no long dash for two hyphens, no curly
+  quotes for straight ones, no phrase for a short form, and corrects or finishes no word.
 - **Pointer:** click to place the cursor, double-click for a word, triple-click for all.
 - **A value in words** (`onStep`), such as `50% - 12px`: up and down step it as in a number field, and the click that brings
   the keyboard selects all of it. The app answers the text after the steps. At rest it may show a shorter text (`resting`), as
