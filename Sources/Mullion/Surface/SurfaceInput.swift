@@ -647,11 +647,12 @@ extension Surface {
     /// The ring of the part with the focus, and the area it may show in: what a scrolled area cuts off of the
     /// part is cut off of its ring. Round a whole part that lies at the edge of that area, or of the window, it stands just
     /// inside, where nothing cuts it (CONTROLS, "Focus ring at an edge"). A split line has no room inside: its ends are cut.
+    /// Neither has a tick box.
     private func ring() -> (box: CGRect, view: CGRect)? {
         guard let focused, focused.surface === self, focused.needsRing, !covers(focused) else { return nil }
         let (outside, inside) = (focused.ring(in: look.theme), focused.onSurface(focused.ringBox))
         let scrolled = sequence(first: focused, next: \.parent).dropFirst().first { $0 is ScrollNode }?.frame
-        let hasRoom = min(inside.width, inside.height) > 2 * Node.ringReach(look.theme)
+        let hasRoom = focused.takesRingInside && min(inside.width, inside.height) > 2 * Node.ringReach(look.theme)
         let isAtAnEdge = [scrolled ?? bounds, bounds].contains { $0.contains(inside) && !$0.contains(outside) }
         return (hasRoom && isAtAnEdge ? inside : outside, view(of: focused))
     }
@@ -670,11 +671,18 @@ extension Surface {
     func paintRing(_ painter: Painter) {
         if let dropBox { painter.outline(dropBox, .accent, width: .lineFocus) }
         guard let ring = ring() else { return }
+        // On a fill of the accent the accent is not seen: the line takes the colour of the words there, and a rim of the
+        // fill stays round it, so that the part does not look smaller instead.
+        let thick = painter.theme[.lineFocus]
+        let further = ring.box.insetBy(dx: thick, dy: thick)
+        let onFill = focused?.filled.flatMap { focused?.onSurface($0) }?.contains(further) == true
         // A menu beside the part lies over a piece of its ring: that piece is not drawn on the menu, and the
         // rest of the ring stays.
         let holes = overlayOwner === focused ? overlay?.covering ?? [] : []
         painter.clipped(to: ring.view) {
-            painter.clipped(to: bounds, around: holes) { painter.outline(ring.box, .focus, width: .lineFocus) }
+            painter.clipped(to: bounds, around: holes) {
+                painter.outline(onFill ? further : ring.box, onFill ? .onSolid : .focus, width: .lineFocus)
+            }
         }
     }
 }

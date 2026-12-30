@@ -280,6 +280,11 @@ public struct ToolStrip: BuiltIn {
         boxes.indices.contains(at) ? boxes[at] : CGRect(origin: .zero, size: frame.size)
     }
 
+    override var filled: CGRect? {
+        guard slots.indices.contains(at), case .tool(let index) = slots[at] else { return nil }
+        return tools[index].id == strip.selected.value && !tools[index].isOff ? ringBox : nil
+    }
+
     private func draw(_ icon: Icon.Name, in box: CGRect, named: Bool, _ ink: Token<Color>, _ painter: Painter) {
         let (theme, side) = (painter.theme, painter.theme[.sizeIcon])
         // In rows that are wider than a picture needs, the pictures stay at the start.

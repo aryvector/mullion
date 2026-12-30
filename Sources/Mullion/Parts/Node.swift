@@ -424,6 +424,13 @@ enum Pointer: Equatable {
     /// What the focus ring is drawn around, counted from its own corner: its edge as it is drawn.
     var ringBox: CGRect { CGRect(origin: .zero, size: frame.size) }
 
+    /// What of the box that the ring goes round is filled with `color.solid` now, counted from its own corner. Nil where
+    /// nothing is. On it the ring is drawn in another colour.
+    var filled: CGRect? { nil }
+
+    /// False for a part whose ring stays outside at an edge as well, cut where the window ends.
+    var takesRingInside: Bool { true }
+
     /// False for a part that shows by itself where the keyboard is, and needs no ring as well.
     var needsRing: Bool { true }
 

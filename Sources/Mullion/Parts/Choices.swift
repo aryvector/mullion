@@ -65,6 +65,9 @@ public struct TickBox: BuiltIn {
 
     override var ringBox: CGRect { CGRect(x: 0, y: (frame.height - side) / 2, width: side, height: side) }
 
+    /// The square is so small that a ring inside it would lie on the tick.
+    override var takesRingInside: Bool { false }
+
     override func draw(_ painter: Painter) {
         let square = ringBox
         if box.on.value || isMixed {

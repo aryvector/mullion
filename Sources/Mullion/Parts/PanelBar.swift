@@ -385,6 +385,8 @@ import CoreGraphics
 
     override var ringBox: CGRect { boxes.indices.contains(frontPlace) ? inside(boxes[frontPlace]) : super.ringBox }
 
+    override var filled: CGRect? { !hasArrow && boxes.indices.contains(frontPlace) ? boxes[frontPlace] : nil }
+
     override func draw(_ painter: Painter) {
         let theme = painter.theme
         let whole = CGRect(origin: .zero, size: frame.size)

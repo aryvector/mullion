@@ -951,8 +951,9 @@ import Testing
         #expect(spoken() == ["edit, tab, 1 of 2", "design, tab, 2 of 2, selected"])
         let image = try #require(surface.picture())
         let solid = look.theme[.solid]
+        // Five points in: the click brought the keyboard too, and the ring's line stands between two and four.
         #expect(
-            try #require(Picture(image)).pixel(Int(box.minX * 2) + 4, Int(box.minY * 2) + 4)
+            try #require(Picture(image)).pixel(Int(box.minX * 2) + 10, Int(box.minY * 2) + 10)
                 == [solid.red, solid.green, solid.blue, solid.alpha].map { UInt8(($0 * 255).rounded()) })
         // The parts of the workspace that left are let go of.
         #expect(watched.watcherCount == 0)

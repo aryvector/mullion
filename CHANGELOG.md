@@ -6,6 +6,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 
 - New: `Part.comesIntoView(with:)` scrolls a part into view when a press or a key in the same scrolled area changed a value, as
   the fields under a list that follow its chosen row.
+- Fixed: the focus ring was not seen on a part filled with the accent, where it stands inside the part: the chosen tool or the
+  current workspace at the window's edge, and the boxed tabs in a panel anywhere. It is in `color.on-solid` there. A tick box
+  at the edge keeps its ring outside, so that it does not lie on the tick.
 - Fixed: a piece of the focus ring of a part in a scrolled area could stay on the screen when the area scrolled.
 - Fixed: command search did not list a name with all the typed words, "Add card" for "add a card", where another name held the
   typed letters side by side.

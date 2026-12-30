@@ -480,6 +480,8 @@ public struct Button: BuiltIn {
         CGRect(x: 0, y: (frame.height - tall) / 2, width: frame.width, height: tall)
     }
 
+    override var filled: CGRect? { isMain && !isRunning && !isPressed && !isOff ? ringBox : nil }
+
     override func draw(_ painter: Painter) {
         let (theme, box) = (painter.theme, ringBox)
         // "Stop" is an outline around a bold word, whatever the button is at rest.

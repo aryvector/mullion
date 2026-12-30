@@ -260,7 +260,9 @@ import Testing
                 // Round a whole part at the edge of the window or of a scrolled area it stands inside, but not in a line.
                 let inside = stop.onSurface(stop.ringBox)
                 let isInside = !(stop is SplitLineNode) && view.contains(inside) && !view.contains(outside)
-                let whole = isInside ? inside : outside
+                // On a fill of the accent it is in the words' colour, a line's width further in.
+                let onFill = isInside && stop.filled != nil
+                let whole = isInside ? inside.insetBy(dx: onFill ? 2 : 0, dy: onFill ? 2 : 0) : outside
                 let ring = whole.intersection(view)
                 let label = "\(name), \(type(of: stop))"
                 let sides = [
@@ -272,7 +274,7 @@ import Testing
                 #expect(sides.contains { $0.1 }, "\(label) shows no side of its ring")
                 if stop.needsRing {
                     for (side, shows, x, y) in sides where shows {
-                        #expect(pixel(picture, x, y) == focus, "\(label), \(side)")
+                        #expect(pixel(picture, x, y) == (onFill ? bytes(.onSolid) : focus), "\(label), \(side)")
                     }
                 } else {
                     // A collection whose selected row shows is told by that row: it is filled.
@@ -592,6 +594,102 @@ import Testing
             #expect(surface.ringDrawn == box)
         }
         #expect(pixel(try shot(surface), foot.frame.midX, foot.onSurface(foot.ringBox).maxY - 1) == bytes(.focus))
+    }
+
+    // CONTROLS, "Focus ring at an edge": on a part that is filled with the accent a ring in `color.focus` would be the accent
+    // on itself. The words' colour is the one that every theme keeps apart from the fill.
+    @Test(arguments: ["dark", "light"]) func theRingOnAPartFilledWithTheAccentIsSeen(theme: String) throws {
+        look.choose(.pinned(theme))
+        #expect(bytes(.onSolid) != bytes(.solid))
+        let tools = [("tool.play", "Play", Icon.Name.play), ("tool.record", "Record", .record)]
+        let strip = { (axis: Axis) in
+            ToolStrip(tools.map(\.0), selected: Value("tool.play"), showsNames: Value(true), axis)
+        }
+        let filled: [(name: String, part: any Part, onlyAtAnEdge: Bool)] = [
+            ("main button", Button("Go", style: .main) {}, true),
+            ("toggle of a picture", ToggleButton(icon: .loop, name: "Loop", on: Value(true)), true),
+            ("tools across", strip(.across), true), ("tools down", strip(.down), true),
+            (
+                "tabs in a panel",
+                Panel("inspector") {
+                    Tabs(style: .row) {
+                        Panel("clip") { Text("the clip") }
+                        Panel("chapter") { Text("the chapter") }
+                    }
+                }, false
+            ),
+        ]
+        for (name, part, onlyAtAnEdge) in filled {
+            for hasRoom in [false, true] {
+                let surface = Surface(look: look, size: CGSize(width: 400, height: 240))
+                surface.commands = CommandBook { tools.map { Command($0.0, name: $0.1, icon: $0.2) {} } }
+                surface.show(Column { part }.padding(hasRoom ? .space6 : .space0))
+                surface.layoutSubtreeIfNeeded()
+                func all(_ node: Node) -> [Node] { [node] + node.children.flatMap(all) }
+                let nodes = surface.root.map(all) ?? []
+                let stop = try #require(nodes.first { $0.takesFocus && $0.filled != nil }, "\(name) is not filled")
+                surface.focus(stop)
+                surface.layoutSubtreeIfNeeded()
+                let (picture, fill) = (try shot(surface), stop.onSurface(try #require(stop.filled)))
+                let isOnFill = !hasRoom || !onlyAtAnEdge
+                let label = "\(name), \(theme), \(hasRoom ? "with room" : "at the edge")"
+                // The line is `line.focus` wide and stands as far in: a rim of the fill stays round it.
+                #expect(pixel(picture, fill.minX + 1, fill.midY) == bytes(.solid), "\(label), the rim")
+                let ring = [(fill.minX + 3, fill.midY), (fill.maxX - 3, fill.midY), (fill.midX, fill.minY + 3)]
+                for (x, y) in ring where isOnFill {
+                    #expect(pixel(picture, x, y) == bytes(.onSolid), "\(label), \(x) \(y)")
+                }
+                if !isOnFill {
+                    #expect(pixel(picture, fill.minX - 3, fill.midY) == bytes(.focus), "\(label), outside")
+                    let corner = pixel(picture, fill.minX + 3, fill.minY + 3)
+                    #expect(corner == bytes(.solid), "\(label), not inside as well")
+                }
+            }
+        }
+    }
+
+    // The same on the current workspace, whose tab stands at the top of the window, and on the next one that the arrow brings.
+    @Test(arguments: ["dark", "light"]) func theRingOnTheCurrentWorkspaceIsSeen(theme: String) throws {
+        look.choose(.pinned(theme))
+        let window = Window("w") {
+            Workspaces {
+                Workspace("edit") { Panel("canvas") { Text("drawing") } }
+                Workspace("design") { Panel("parts") { Text("parts") } }
+            }
+        }
+        let (surface, nodes) = show(window, size: CGSize(width: 700, height: 400))
+        let tabs = try #require(nodes.lazy.compactMap { $0 as? WorkspaceTabsNode }.first)
+        surface.focus(tabs)
+        for place in 0...1 {
+            surface.layoutSubtreeIfNeeded()
+            let (picture, fill) = (try shot(surface), tabs.onSurface(tabs.boxes[place]))
+            #expect(tabs.filled == tabs.boxes[place])
+            #expect(pixel(picture, fill.minX + 1, fill.midY) == bytes(.solid))
+            for (x, y) in [(fill.minX + 3, fill.midY), (fill.maxX - 3, fill.midY), (fill.midX, fill.minY + 3)] {
+                #expect(pixel(picture, x, y) == bytes(.onSolid), "tab \(place), \(theme), \(x) \(y)")
+            }
+            surface.keyPressed(.right)
+        }
+    }
+
+    // The same rule's exception: inside a square of 12 points a ring would lie on the tick.
+    @Test func aTickBoxAtTheEdgeKeepsItsRingOutside() throws {
+        let surface = Surface(look: look, size: CGSize(width: 400, height: 240))
+        surface.show(Column { TickBox("Bold", on: Value(true)) })
+        surface.layoutSubtreeIfNeeded()
+        let tick = try #require(surface.root?.children.first)
+        let before = try shot(surface)
+        surface.focus(tick)
+        surface.layoutSubtreeIfNeeded()
+        let (picture, square) = (try shot(surface), box(tick))
+        #expect(square.minX == 0 && surface.ringDrawn != nil)
+        for (x, y) in [
+            (square.midX, square.minY - 3), (square.midX, square.maxY + 3), (square.maxX + 3, square.midY),
+        ] {
+            #expect(pixel(picture, x, y) == bytes(.focus), "\(x) \(y)")
+        }
+        let marked = [before, picture].map { count($0, in: square) { $0 == bytes(.onSolid) } }
+        #expect(marked[0] > 0 && marked[0] == marked[1], "the ring lies on the tick: \(marked)")
     }
 
     // CONTROLS, "A collection has no outline": no ring while a selected row shows and says where the keyboard is.

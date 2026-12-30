@@ -158,6 +158,8 @@ public struct ToggleButton: BuiltIn {
         CGRect(x: 0, y: (frame.height - tall) / 2, width: frame.width, height: tall)
     }
 
+    override var filled: CGRect? { icon != nil && button.on.value && !isPressed && !isOff ? ringBox : nil }
+
     override func draw(_ painter: Painter) {
         let (theme, box, on) = (painter.theme, ringBox, button.on.value)
         if let icon { return draw(icon, on: on, painter) }

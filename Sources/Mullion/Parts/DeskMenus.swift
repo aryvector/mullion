@@ -239,6 +239,8 @@ extension Desk {
 
     override var ringBox: CGRect { now.flatMap { boxes.indices.contains($0) ? boxes[$0] : nil } ?? super.ringBox }
 
+    override var filled: CGRect? { now == nil ? nil : ringBox }
+
     override func draw(_ painter: Painter) {
         let top = frame.height / 2 - painter.lineHeight() / 2
         for (place, box) in boxes.enumerated() where place < names.count {
