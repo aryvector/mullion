@@ -305,10 +305,12 @@ extension DemoKeyboard {
             try app.ok("click \(Int(rest.minX) + 4) \(Int(rest.midY))")
             return rest
         }
-        /// Drags over the unit, which stands between the text view's box and the end of the box at rest.
+        /// Drags over the unit, which stands between the text view's box and the end of the box at rest, on the text's
+        /// line: the box at rest holds the message too, and its middle is no part of the field once that is gone.
         func dragUnit(_ name: String, in rest: CGRect, by distance: Int) throws {
-            let unit = Int((try #require(try field(name).box).maxX + rest.maxX) / 2)
-            try app.ok("drag \(unit) \(Int(rest.midY)) \(unit + distance) \(Int(rest.midY))")
+            let text = try #require(try field(name).box)
+            let (unit, line) = (Int((text.maxX + rest.maxX) / 2), Int(text.midY))
+            try app.ok("drag \(unit) \(line) \(unit + distance) \(line)")
             try app.ok("wait")
         }
         // "Opacity" starts at 140 % with its message: dragged up, it stops at 100 and the message goes.

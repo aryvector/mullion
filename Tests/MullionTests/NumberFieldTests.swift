@@ -582,6 +582,14 @@ import Testing
         try type("900", into: surface)
         surface.keyPressed(.down)
         #expect(height.value == 399 && surface.editor?.string == "399")
+        // And so does a drag after the return that held it.
+        try type("900", into: surface)
+        surface.keyPressed(.return)
+        #expect(height.value == 400 && surface.editor?.string == "400")
+        surface.pointerDown(at: unit)
+        surface.pointerDragged(to: CGPoint(x: unit.x - 5 * pace, y: unit.y))
+        surface.pointerUp(at: unit)
+        #expect(height.value == 395 && surface.editor?.string == "395")
     }
 
     // "Escape while typing or dragging puts back the old number." Things that differed had each its own: after
