@@ -42,7 +42,7 @@ public struct Button: BuiltIn {
     private(set) var name: String
     let style: Style
     private(set) var icon: Icon.Name?
-    private(set) var key: Key?
+    fileprivate(set) var key: Key?
     let enabled: Reading<Bool>?
     private(set) var running: Reading<Bool>?
     private(set) var stop: (@MainActor () -> Void)?
@@ -328,7 +328,8 @@ public struct Button: BuiltIn {
             (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
             obey(found.enabled.map(canPress) ?? found.enabled)
         } else {
-            obey(Reading(false))
+            button.key = nil
+            loseCommand()
         }
         // A command of a list that follows a selection often does another thing under the same name.
         if was != (button.name, button.icon, button.key) { resized() }

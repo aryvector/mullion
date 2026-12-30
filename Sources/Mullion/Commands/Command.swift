@@ -29,6 +29,8 @@ import Foundation
         case changed(name: String?, keys: [Key]?)
         /// Stands for the commands of a list's rows, made again when the list changes.
         case each(make: @MainActor () -> [Command], watch: @MainActor (@escaping @MainActor () -> Void) -> Watch)
+        /// No command: while the reading is true, the commands whose ids it names are gone.
+        case hiding(Reading<Bool>, @MainActor (String) -> Bool)
     }
 
     let id: String
@@ -235,6 +237,24 @@ import Foundation
     ///
     /// Cost: none.
     public static func remove(_ id: String) -> Command { Command(id, work: .removed) }
+
+    /// Takes commands away while `hidden` is true, the app's, those of its lists and the library's, and gives them back
+    /// after: for a simpler view of the app, whose menus, search and keys offer only what can be seen.
+    ///
+    /// ```swift
+    /// var commands: [Command] {
+    ///     [Command("clip.split", name: "split") { split() }, Command("curve.add", name: "add a point") { addPoint() }]
+    ///         + [Command.hide(while: isSimple) { id in id.hasPrefix("curve.") }]
+    /// }
+    /// ```
+    ///
+    /// A command that is away has no line in the menu bar, command search and the shortcuts editor, its key does nothing,
+    /// and a control made from it is off. `ids` is asked with the id of each command, and has to answer the same each time.
+    ///
+    /// Cost: `ids` is asked once for each command as `hidden` turns or a list of commands gains or loses a row.
+    public static func hide(while hidden: Reading<Bool>, _ ids: @escaping @MainActor (String) -> Bool) -> Command {
+        Command("", work: .hiding(hidden, ids))
+    }
 
     /// Gives one of the library's own commands another name, other keys or both (spec section 7: "An app
     /// can rename, rebind or remove any of them"). What the command does stays: undo still undoes.

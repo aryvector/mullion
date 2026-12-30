@@ -264,6 +264,90 @@ import Testing
         #expect(titles(menu("problem", in: menus)) == ["Next problem"] && titles(menu("Help", in: menus)) == ["Keys"])
     }
 
+    // docs/commands.md: "A command that is away has no line in the menu bar, command search and the shortcuts editor, and its
+    // key does nothing. A menu that names it passes it over, a tool strip leaves it out, and any other control is off."
+    @Test func commandsThatAreHiddenAreGoneEverywhereAndComeBack() throws {
+        let look = try #require(Look(tokens: try TokenSet.bundled(), systemIsDark: true, systemWantsContrast: false))
+        let isSimple = Value(false)
+        let points = ListValue(["one"])
+        var ran: [String] = []
+        let book = CommandBook {
+            [
+                Command("clip.split", name: "Split", key: Key("k"), icon: .add) { ran.append("split") },
+                Command(
+                    "curve.add", name: "Add a point", key: Key("p"), offHint: "Not now.", when: Reading(true),
+                    icon: .add
+                ) { ran.append("add") },
+                Command("clip.point", name: "Point at it", key: Key("p")) { ran.append("point") },
+            ]
+                + Command.each(points) { name in
+                    Command("curve.go.\(name)", name: "Go to \(name)", key: Key(name.first ?? "?")) { ran.append(name) }
+                }
+                + [Command.hide(while: isSimple) { $0.hasPrefix("curve.") || $0 == "view.theme" }]
+        }
+        let menus = Menus(
+            book: book, appName: "Tasks",
+            arranged: {
+                [BarMenu("Clip", lines: [["clip.split", "curve.add"]]), BarMenu("Curve", lines: [["curve.*"]])]
+            })
+        let surface = Surface(look: look, size: CGSize(width: 800, height: 500))
+        surface.commands = book
+        surface.history = History(.builtIn)
+        surface.adopt(
+            Column {
+                Button(command: "curve.add")
+                ToggleButton(command: "curve.add")
+                Switch(command: "curve.add")
+                ToolStrip(
+                    ["clip.split", "curve.add"], selected: Value("clip.split"), showsNames: Value(true),
+                    hasNamesItem: false)
+            }.build())
+        surface.layoutSubtreeIfNeeded()
+        func nodes(_ node: Node) -> [Node] { [node] + node.children.flatMap(nodes) }
+        let root = try #require(surface.root)
+        let controls = nodes(root).compactMap { $0 as? ControlNode }.filter { !($0 is ToolStripNode) }.prefix(3)
+        let strip = try #require(nodes(root).compactMap { $0 as? ToolStripNode }.first)
+        #expect(controls.count == 3 && controls.allSatisfy { !$0.isOff } && strip.items.count == 2)
+
+        func found() throws -> Set<String> {
+            surface.openSearch()
+            surface.layoutSubtreeIfNeeded()
+            defer { surface.closeOverlay() }
+            let search = try #require(surface.overlay as? CommandSearchNode)
+            return Set(
+                search.found.map(\.name).filter { $0.contains("point") || $0.hasPrefix("Go to") || $0 == "Split" })
+        }
+        let whole = titles(menu("Clip", in: menus))
+        #expect(whole.prefix(2) == ["Split", "Add a point"] && bar(menus).contains("Curve"))
+        #expect(try found() == ["Split", "Add a point", "Go to one"])
+
+        for _ in 0..<2 {
+            isSimple.value = true
+            surface.layoutSubtreeIfNeeded()
+            #expect(titles(menu("Clip", in: menus)).first == "Split" && !bar(menus).contains("Curve"))
+            #expect(!titles(menu("Clip", in: menus)).contains("Add a point"))
+            #expect(book.find("curve.add") == nil && book.find("view.theme") == nil && book.find("clip.split") != nil)
+            #expect(try found() == ["Split"])
+            #expect(controls.allSatisfy { $0.isOff && $0.told(at: nil)?.line != "Not now." } && strip.items.count == 1)
+            // A key that a hidden command held is the next one's that has it, and one that no other has is no one's.
+            ran = []
+            #expect(surface.keyPressed(Key("p")) && !surface.keyPressed(Key("o")) && ran == ["point"])
+            #expect(!book.run("curve.add", on: surface) && ran == ["point"])
+            // A row that comes while its kind is hidden stays hidden.
+            points.append("two")
+            #expect(book.find("curve.go.two") == nil && !surface.keyPressed(Key("t")))
+
+            isSimple.value = false
+            surface.layoutSubtreeIfNeeded()
+            #expect(controls.allSatisfy { !$0.isOff } && strip.items.count == 2)
+            #expect(titles(menu("Clip", in: menus)) == whole && bar(menus).contains("Curve"))
+            #expect(try found() == ["Split", "Add a point", "Go to one", "Go to two"])
+            ran = []
+            #expect(surface.keyPressed(Key("p")) && surface.keyPressed(Key("t")) && ran == ["add", "two"])
+            points.set(["one"])
+        }
+    }
+
     @Test func theWindowAndTheHelpMenuKeepTheirPlaceAndWhatIsInThem() throws {
         let menus = Menus(
             book: many(), appName: "Tasks",

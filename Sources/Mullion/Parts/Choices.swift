@@ -184,7 +184,8 @@ public struct Switch: BuiltIn {
             (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
             obey(found.enabled)
         } else {
-            obey(Reading(false))
+            key = nil
+            loseCommand()
         }
         resized()
         changed()

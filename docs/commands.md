@@ -95,6 +95,18 @@ var commands: [Command] {
 added while the app runs has its command, its key and its line in the menu bar at once. Only the commands of that list are
 made again when it changes: the app's `commands` are asked for once, so what they read has to be in a list or in a value.
 
+`Command.hide(while: Reading<Bool>, _ ids: (String) -> Bool) -> Command` takes commands away while the reading is true and
+gives them back after, for a simpler view of the app:
+
+```swift
+    + [Command.hide(while: isSimple) { id in id.hasPrefix("curve.") }]
+```
+
+It is asked with the id of every command: the app's, those of its lists and the library's. A command that is away has no line
+in the menu bar, command search and the shortcuts editor, and its key does nothing. A menu that names it passes it over, a tool
+strip leaves it out, and any other control made from it is off. A key the user gave it is kept. If the user gives that key to
+another command in the meantime, the two clash once it is back, and the shortcuts editor says so.
+
 ## Keys
 
 ```swift

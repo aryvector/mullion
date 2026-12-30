@@ -121,7 +121,8 @@ public struct ToggleButton: BuiltIn {
             (hintLine, hintNow, offHintLine) = (found.hint, found.hintNow, found.offHint)
             obey(found.enabled)
         } else {
-            obey(Reading(false))
+            shownKey = nil
+            loseCommand()
         }
         resized()
         changed()

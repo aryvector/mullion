@@ -56,9 +56,19 @@ import AppKit
     private func load() {
         (following, made, entries) = ([], [:], source())
         for (place, entry) in entries.enumerated() {
-            guard case .each(let make, let watch) = entry.work else { continue }
-            made[place] = make()
-            following.append(watch { [weak self] in self?.remake(place, make()) })
+            switch entry.work {
+            case .each(let make, let watch):
+                made[place] = make()
+                following.append(watch { [weak self] in self?.remake(place, make()) })
+            case .hiding(let hidden, _):
+                following.append(
+                    hidden.watch { [weak self] in
+                        self?.gather()
+                        self?.giveKeys()
+                        self?.watchers.tell(Change())
+                    })
+            case .block, .system, .window, .removed, .changed: continue
+            }
         }
         gather()
         giveKeys()
@@ -98,6 +108,7 @@ import AppKit
             case .each: listed += made[place] ?? []
             case .removed: removed.insert(command.id)
             case .changed(let name, let keys): changes[command.id] = (name, keys)
+            case .hiding: continue
             case .block, .system, .window: listed.append(command)
             }
         }
@@ -113,7 +124,7 @@ import AppKit
             Mistake.found(Words.nothingRemoved(id))
         }
         (all, places, hasTwins) = ([], [:], false)
-        for command in listed where !removed.contains(command.id) {
+        for command in listed where !removed.contains(command.id) && !isHidden(command.id) {
             // An id written twice is a mistake in the app's list: the first stands.
             guard places[command.id] == nil else {
                 Mistake.found(Words.commandTwice(command.id))
@@ -126,6 +137,14 @@ import AppKit
         (changedKeys, self.removed) = (changes.mapValues { $0.keys ?? [] }, removed)
     }
 
+    /// True for a command the app takes away for now: `Command.hide(while:_:)`.
+    private func isHidden(_ id: String) -> Bool {
+        entries.contains { entry in
+            guard case .hiding(let hidden, let ids) = entry.work else { return false }
+            return hidden.value && ids(id)
+        }
+    }
+
     /// The keys the app gave commands that are not there yet, and the commands it took out, for the next `giveKeys`.
     private var (changedKeys, removed): ([String: [Key]], Set<String>) = ([:], [])
 
@@ -134,7 +153,9 @@ import AppKit
     private func giveKeys() {
         byKey = [:]
         let promised = changedKeys.merging(shortcuts.current?.keys ?? [:]) { $1 }
-        let toCome = promised.filter { Desk.brings($0.key) && places[$0.key] == nil && !removed.contains($0.key) }
+        let toCome = promised.filter {
+            Desk.brings($0.key) && places[$0.key] == nil && !removed.contains($0.key) && !isHidden($0.key)
+        }
         keysToCome = Set(toCome.flatMap(\.value))
         resolved = shortcuts.resolve(all)
         // "The first that has the key" (spec section 7): a later command with the same key does not take it.
@@ -319,7 +340,7 @@ import AppKit
         case .window(let work):
             guard let surface else { return false }
             return work(surface)
-        case .removed, .changed, .each: return false
+        case .removed, .changed, .each, .hiding: return false
         }
         return true
     }

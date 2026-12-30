@@ -17,6 +17,12 @@ import CoreGraphics
         obey(enabled)
     }
 
+    /// Off, as no command has the id it was made with now: it says no more why that one could not run.
+    final func loseCommand() {
+        (hintNow, offHintLine) = (nil, "")
+        obey(Reading(false))
+    }
+
     /// Takes the reading that says whether the control can be used: its own, or that of its command.
     final func obey(_ new: Reading<Bool>?) {
         guard new !== enabled else { return }
