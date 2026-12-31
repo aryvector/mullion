@@ -18,8 +18,10 @@ extension NSWindow {
 
 /// A main window.
 @MainActor final class FrameWindow: NSWindow {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
+    /// False for one that shows something on a screen beside the app's work.
+    var takesKeyboard = true
+    override var canBecomeKey: Bool { takesKeyboard }
+    override var canBecomeMain: Bool { takesKeyboard }
     override func makeKey() {
         super.makeKey()
         #if DEBUG

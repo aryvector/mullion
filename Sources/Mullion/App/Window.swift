@@ -98,6 +98,7 @@
     let onClose: (@MainActor () -> Bool)?
     let note: Reading<String>?
     let shown: Value<Bool>?
+    let on: Reading<String?>?
     let compact: Reading<Compact?>?
     let padded: Bool
     let content: [any Part]
@@ -120,6 +121,11 @@
     ///   - note: a short text after the title, in the muted colour: a document's name, "saved 21:14".
     ///   - shown: for a window among the app's `windows`: it is open while this reads true, and reads false
     ///     once the user closed it.
+    ///   - on: for a window of the kind `.screen`: the `Screen.id` of the screen it covers, while the app's work goes on on
+    ///     another one. It then never takes the keyboard, and a press in it takes it from nobody. It is there while `shown`
+    ///     reads true and that screen is one of `Screen.free`: it goes with a screen that is unplugged, or that a main window
+    ///     of the app is taken to, and comes back with it, and `shown` stays as it was. While another app is in front, that
+    ///     app's windows lie over it. The app does not stay open for it alone.
     ///   - compact: while this reads something, the window is small: as wide as it says and as high as its content, which
     ///     it follows. Its title bar stays where it is, and a person moves it but does not resize it. When it reads nil
     ///     again the window goes back to the place and size it had, and those alone are remembered. A window in full
@@ -134,12 +140,13 @@
         smallestWidth: Double? = nil,
         smallestHeight: Double? = nil, kind: Kind = .main, remember: Remember = .byTitle,
         onClose: (@MainActor () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
-        compact: Reading<Compact?>? = nil, padded: Bool = true,
+        on: Reading<String?>? = nil, compact: Reading<Compact?>? = nil, padded: Bool = true,
         @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] },
         @Parts status: () -> [any Part] = { [] }
     ) {
         self.note = note
         self.shown = shown
+        self.on = on
         self.compact = compact
         self.padded = padded
         self.bar = bar()

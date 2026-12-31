@@ -7,6 +7,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 - New: `Workspaces.layoutMenu(adding:)` puts commands of the app at the end of the layout menu.
 - New: `Command.hide(while:listedAs:showing:_:)` hides commands and lets command search find them: a row says where each is, and
   choosing it goes there and runs the command.
+- New: `Window(kind: .screen, on:)` covers another screen of the Mac while the app's work goes on where it is. `Screen.free` lists
+  the screens that have none of the app's main windows on them.
 
 ## 0.7.0
 

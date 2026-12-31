@@ -397,6 +397,10 @@ Scheme.dark: case dark
 Scheme.init(rawValue:): init?(rawValue: String)
 Scheme.light: case light
 Scheme: enum Scheme
+Screen.free: @MainActor static var free: Reading<[Screen]> { get }
+Screen.id: let id: String
+Screen.name: let name: String
+Screen: struct Screen
 Scroll.init(_:_:): @MainActor init(_ axis: Axis = .down, @Parts _ parts: () -> [any Part])
 Scroll: @MainActor struct Scroll
 SearchField.init(_:text:results:short:when:): @MainActor init(_ label: String, text: Value<String>, results: Reading<Int>? = nil, short: Bool = false, when enabled: Reading<Bool>? = nil)
@@ -588,7 +592,7 @@ Window.Remember.byTitle: static let byTitle: Window.Remember
 Window.Remember.named(_:): static func named(_ name: String) -> Window.Remember
 Window.Remember.off: static let off: Window.Remember
 Window.Remember: struct Remember
-Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:compact:padded:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, compact: Reading<Window.Compact?>? = nil, padded: Bool = true, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
+Window.init(_:titleCommand:width:height:smallestWidth:smallestHeight:kind:remember:onClose:note:shown:on:compact:padded:_:bar:status:): @MainActor init(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil, smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (@MainActor @Sendable () -> Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil, on: Reading<String?>? = nil, compact: Reading<Window.Compact?>? = nil, padded: Bool = true, @Parts _ content: () -> [any Part], @Parts bar: () -> [any Part] = { [] }, @Parts status: () -> [any Part] = { [] })
 Window: @MainActor struct Window
 WindowFrame.drawn: case drawn
 WindowFrame.init(rawValue:): init?(rawValue: String)

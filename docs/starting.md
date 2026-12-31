@@ -243,7 +243,7 @@ Window(
 The full form is `Window(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
 smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (() ->
 Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
-compact: Reading<Window.Compact?>? = nil, padded: Bool = true, _ content, bar:, status:)`. The last three are part
+on: Reading<String?>? = nil, compact: Reading<Window.Compact?>? = nil, padded: Bool = true, _ content, bar:, status:)`. The last three are part
 builders (`@Parts`), and `bar` and `status` may be left out.
 
 | Parameter | What it does |
@@ -257,6 +257,7 @@ builders (`@Parts`), and `bar` and `status` may be left out.
 | `onClose` | Runs before the window closes. Answer false to keep it open, for example to ask about unsaved work with a `Dialog`. What the user typed in a field and did not return is taken before it runs. |
 | `note` | A short muted text after the title, such as a document's name or "saved 21:14". It follows the reading. |
 | `shown` | Only for a window in `windows`: it is open while this is true, and it turns false when the user closes the window. |
+| `on` | Only for the kind `.screen`: the `id` of the [other screen](windows-and-workspaces.md#on-another-screen-beside-the-work) it covers while the work goes on where it is. |
 | `compact` | While this reads a `Window.Compact`, the window is [small](#a-small-window-for-a-start-page). |
 | `padded` | False: the content reaches from the title bar to the status line and from side to side, for example a list beside a page with a line between them. |
 | content | The parts of the window, in a column with a gap of `space.4` and padding of `space.6`. |

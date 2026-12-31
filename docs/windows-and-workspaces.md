@@ -251,6 +251,33 @@ for one thing to look at, such as a video. It shows its parts from edge to edge,
 - It leaves with the app when another app comes to the front, and comes back with it. Its place is not kept.
 - On a screen with a camera in its top edge, the strip beside the camera stays black and your parts start below it.
 
+### On another screen, beside the work
+
+With `on:`, a window of the kind `.screen` covers another screen of the Mac, and the app's work goes on where it is: the video
+large on the second screen, the timeline on the first.
+
+```swift
+let showing = Value(false, undo: false)
+let other = Value<String?>(nil, undo: false)
+
+var windows: [Window] {
+    [Window("video", kind: .screen, shown: showing, on: other) { Viewer().width(.fill).height(.fill) }]
+}
+```
+
+`Screen.free` is a reading of the screens that hold none of the app's main windows, from the left. Each `Screen` has an `id`, which
+stays the same when the screen is away for a while and at the next start, and the `name` the system gives it. Set `other` to one of
+those ids. A screen that mirrors another one is not in the list. The list changes as a screen is plugged in or goes, and as a main
+window is taken from one screen to another.
+
+- The window is there while `shown` reads true and its screen is free. When the screen is unplugged, or a main window is taken to it,
+  the window goes. It comes back once the screen is free again. `shown` stays true meanwhile, and `onClose` is not asked.
+- It never takes the keyboard, and a press in it takes the keyboard from no other window. So escape and ⌘W do not close it: give your
+  app a command that sets `shown` to false.
+- While your app is in front it lies over that screen's menu bar and Dock, and tool windows lie over it. While another app is in
+  front, that app's windows lie over it.
+- The app does not stay open for it alone.
+
 ## The status line and the hint
 
 You set the status line with `status:` on the window ([Starting](starting.md#the-status-line)). Its usual first part is the

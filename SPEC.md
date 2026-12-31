@@ -96,7 +96,7 @@ An app owns its windows, commands, theme and menu bar. It quits when its last wi
 |---|---|
 | **Windows** | A main window, or a small tool window that floats above the others. Each has its own focus and undo history. |
 | **Place and size** | Kept between runs. A window never gets smaller than its content needs, or larger than the screen. |
-| **Whole screen** | A further window can cover the whole screen with one thing to look at, such as a video. Escape closes it. |
+| **Whole screen** | A further window can cover the whole screen with one thing to look at, such as a video. Escape closes it. Or it covers another screen, beside the work, and leaves the keyboard where it is. |
 | **Small** | A window can be small for as long as the app says so, such as on a start page: as high as its content, and not remembered. |
 | **Frame** | The system's, or one drawn by Mullion with square corners. The theme decides, and both do the same things. |
 | **Menu bar** | The system's own, built from the app's commands: a menu for each group, or the menus and submenus the app arranges. |

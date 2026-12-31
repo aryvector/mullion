@@ -119,4 +119,130 @@ import Testing
         hosts.main.surface.keyPressed(.escape)
         #expect(ran == ["play", "leave"] && hosts.main.window.isVisible)
     }
+
+    // MARK: Beside the app's work
+
+    /// The main window on the first of two made-up screens, and one that `shown` opens over the screen `on` names.
+    private func beside(_ on: Value<String?>, _ onClose: (@MainActor () -> Bool)? = nil) throws -> (
+        main: WindowHost, here: Screen, there: Screen
+    ) {
+        let here = CGRect(x: 0, y: 0, width: 3000, height: 2000)
+        let screens = [
+            Screen(id: "here", name: "Built-in", frame: here),
+            Screen(id: "there", name: "Large one", frame: CGRect(x: 3000, y: 100, width: 1920, height: 1080)),
+        ]
+        program.screens = { screens }
+        program.follow([
+            Window("main", width: 300, height: 200) { box(10, 10) },
+            Window("video", kind: .screen, onClose: onClose, shown: shown, on: on) {
+                Column { box(10, 10) }.width(.fill).height(.fill)
+            },
+        ])
+        return (try #require(program.hosts.first), screens[0], screens[1])
+    }
+
+    private var video: WindowHost? { program.hosts.first(where: \.isBeside) }
+
+    @Test func oneBesideTheWorkCoversItsScreenAndTakesTheKeyboardFromNobody() throws {
+        Driver.isRunning = true
+        defer { Driver.isRunning = false }
+        let on = Value<String?>("there")
+        let (main, _, there) = try beside(on)
+        defer { main.window.close() }
+        main.window.makeKey()
+        #expect(Screen.free.value == [there] && video == nil)
+        shown.value = true
+        let window = try #require(video).window
+        #expect(window.frame == there.frame && !window.canBecomeKey && !window.canBecomeMain)
+        #expect(Driver.keyed === main.window && program.hosts.first === main)
+        shown.value = false
+        #expect(video == nil && Driver.keyed === main.window)
+    }
+
+    // "It goes with a screen that is unplugged … and comes back with it, and `shown` stays as it was."
+    @Test func itGoesWithItsScreenAndComesBackWithIt() throws {
+        let on = Value<String?>("there")
+        var asked = 0
+        let (main, here, there) = try beside(on) {
+            asked += 1
+            return false
+        }
+        defer { main.window.close() }
+        shown.value = true
+        program.screens = { [here] }
+        program.readScreens()
+        #expect(video == nil && shown.value && Screen.free.value.isEmpty && asked == 0)
+        // Plugged in again at another place and size, and then given another size.
+        for frame in [
+            CGRect(x: -2560, y: 0, width: 2560, height: 1440), CGRect(x: -1280, y: 0, width: 1280, height: 720),
+        ] {
+            program.screens = { [here, Screen(id: there.id, name: there.name, frame: frame)] }
+            program.readScreens()
+            #expect(video?.window.frame == frame && shown.value)
+        }
+        // Switched off while the screen is away, it stays off.
+        program.screens = { [here] }
+        program.readScreens()
+        shown.value = false
+        program.screens = { [here, there] }
+        program.readScreens()
+        #expect(video == nil && !shown.value)
+    }
+
+    // It never lies over the window the work is in.
+    @Test func itMakesRoomForAMainWindowThatIsTakenToItsScreen() throws {
+        let on = Value<String?>("there")
+        let (main, here, there) = try beside(on)
+        defer { main.window.close() }
+        shown.value = true
+        // The screens change places under the window: the system leaves no window where the Mac has no screen.
+        let swapped = [
+            Screen(id: here.id, name: here.name, frame: there.frame),
+            Screen(id: there.id, name: there.name, frame: here.frame),
+        ]
+        program.screens = { swapped }
+        program.readScreens()
+        #expect(Screen.free.value == [swapped[0]] && video == nil && shown.value)
+        on.value = "here"
+        #expect(video?.window.frame == there.frame)
+        program.screens = { [here, there] }
+        program.readScreens()
+        #expect(video == nil && Screen.free.value == [there])
+        on.value = "there"
+        #expect(video?.window.frame == there.frame)
+        on.value = "one that was never there"
+        #expect(video == nil && shown.value)
+        shown.value = false
+    }
+
+    // "The app does not stay open for it alone."
+    @Test func theAppHasNoWindowWhereOnlyThisOneIsLeft() throws {
+        let (main, _, _) = try beside(Value("there"))
+        shown.value = true
+        #expect(!program.isWithoutWindow && video != nil)
+        main.window.close()
+        #expect(program.isWithoutWindow)
+        shown.value = false
+        #expect(program.hosts.isEmpty)
+    }
+}
+
+/// `Screen.free`, from where screens and windows lie.
+@Suite struct FreeScreens {
+    private let screens = [
+        Screen(id: "b", name: "right", frame: CGRect(x: 100, y: 0, width: 100, height: 100)),
+        Screen(id: "a", name: "left", frame: CGRect(x: 0, y: 0, width: 100, height: 100)),
+        Screen(id: "c", name: "below", frame: CGRect(x: 0, y: -100, width: 100, height: 100)),
+    ]
+
+    private func free(_ windows: CGRect...) -> [String] { Screen.free(of: screens, beside: windows).map(\.id) }
+
+    @Test func aWindowIsOnTheScreenThatHasTheMostOfIt() {
+        #expect(free() == ["c", "a", "b"])
+        #expect(free(CGRect(x: 80, y: 10, width: 50, height: 50)) == ["c", "a"])
+        #expect(free(CGRect(x: 60, y: 10, width: 50, height: 50)) == ["c", "b"])
+        #expect(free(CGRect(x: 10, y: 10, width: 5, height: 5), CGRect(x: 10, y: -50, width: 5, height: 5)) == ["b"])
+        // One that lies on none takes none.
+        #expect(free(CGRect(x: 900, y: 900, width: 50, height: 50)) == ["c", "a", "b"])
+    }
 }

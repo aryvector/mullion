@@ -32,6 +32,10 @@ import AppKit
     /// The further windows that are open, each by the value that says so, and the watching of those values.
     private(set) var opened: [ObjectIdentifier: WindowHost] = [:]
     private var followed: [Watch] = []
+    /// Every screen of the Mac. A test gives its own.
+    var screens: @MainActor () -> [Screen] = Screen.all
+    /// The window that goes because its screen does: nobody closed it.
+    private weak var leaving: WindowHost?
     /// The watches for the keys that the system hands to no window, and for the presses outside a menu's window.
     private var keptKeys: Any?
     private var presses: Any?
@@ -114,11 +118,12 @@ import AppKit
 
     @discardableResult private func show(_ window: Window) -> WindowHost {
         // One over the whole screen gives the keyboard back to the window it came from.
-        weak let before = window.kind == .screen ? NSApplication.shared.windows.first(where: \.hasKeyboard) : nil
+        weak let before =
+            window.kind == .screen && window.on == nil ? NSApplication.shared.windows.first(where: \.hasKeyboard) : nil
         // The parts of a window look for the commands when they are built: the surface has them before.
         let host = WindowHost(
             window, look: look, undo: undo, driven: driven, kept: window.keptName.flatMap(settings.window),
-            screen: mainScreen
+            screen: window.on == nil ? mainScreen?.frame : asked(by: window)?.frame
         ) { [self] surface in
             surface.runsUnseen = runsUnseen
             surface.colorPicker = picker
@@ -135,42 +140,68 @@ import AppKit
             self?.clearScreen()
             if host.window.hasKeyboard, before?.isVisible == true { before?.makeKey() }
             // Closed by the user: the value that opened it says so.
-            window.shown?.value = false
+            if host !== self?.leaving { window.shown?.value = false }
+            self?.readScreens()
             self?.quitIfLast()
         }
         host.gotKeyboard = { [weak self] in self?.gotKeyboard($0) }
         host.toolInHand = { [weak self] in self?.toolInHand }
+        host.changedScreen = { [weak self] in self?.readScreens() }
         hosts.append(host)
         clearScreen()
         host.show(driven: driven)
+        readScreens()
         return host
+    }
+
+    /// Notes which screens have none of the app's work on them.
+    func readScreens() {
+        let free = Screen.free(of: screens(), beside: hosts.filter(\.isMain).map(\.window.frame))
+        if Screen.held.value != free { Screen.held.value = free }
+    }
+
+    /// The screen a window is to cover, while that one is free.
+    private func asked(by window: Window) -> Screen? {
+        window.on.flatMap { on in Screen.held.value.first { $0.id == on.value } }
     }
 
     /// The screen the app's main window is on.
     private var mainScreen: NSScreen? {
-        (NSApplication.shared.mainWindow ?? hosts.first { !($0.window is NSPanel) }?.window)?.screen
+        (NSApplication.shared.mainWindow ?? hosts.first { !($0.window is NSPanel) && !$0.isBeside }?.window)?.screen
     }
 
     /// While a window covers the whole screen the menu bar and the Dock are away, and the tool windows that were open
     /// float over nothing. A driven app stays out of sight and changes nothing of the screen.
     private func clearScreen() {
         guard !driven else { return }
-        let covers = hosts.contains(where: \.fillsScreen)
-        for host in hosts where host.window is NSPanel { host.window.level = covers ? .normal : .floating }
-        // Over a window in full screen both are away already, and what the system set for it stays.
         let application = NSApplication.shared
+        // Beside the app's work the menu bar and the Dock stay where they are, so what covers that screen lies over them,
+        // and a tool window over it. In front of another app it lies over nothing.
+        let over = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)
+        let isOver = application.isActive && hosts.contains(where: \.isBeside)
+        for host in hosts where host.isBeside { host.window.level = isOver ? over : .normal }
+        let covers = hosts.contains { $0.fillsScreen && !$0.isBeside }
+        for host in hosts where host.window is NSPanel {
+            host.window.level = covers ? .normal : isOver ? NSWindow.Level(rawValue: over.rawValue + 1) : .floating
+        }
+        // Over a window in full screen both are away already, and what the system set for it stays.
         guard !application.presentationOptions.contains(.fullScreen) else { return }
         application.presentationOptions = covers ? [.hideDock, .hideMenuBar] : []
     }
 
     /// The window over the whole screen comes back with the app, and with the keyboard.
     package func applicationDidBecomeActive(_ notification: Notification) {
-        hosts.last(where: \.fillsScreen)?.show(driven: driven)
+        hosts.last { $0.fillsScreen && !$0.isBeside }?.show(driven: driven)
+        clearScreen()
     }
+
+    /// What lies over a screen beside the app's work makes room for the other app.
+    package func applicationDidResignActive(_ notification: Notification) { clearScreen() }
 
     /// A screen that was unplugged or has another size now: what covered it covers the one the app is on.
     package func applicationDidChangeScreenParameters(_ notification: Notification) {
-        for host in hosts where host.fillsScreen { host.cover(mainScreen) }
+        for host in hosts where host.fillsScreen && !host.isBeside { host.cover(mainScreen?.frame) }
+        readScreens()
     }
 
     /// Takes the app's further windows: each is open while its value reads true, and one without a value
@@ -182,6 +213,10 @@ import AppKit
                 continue
             }
             followed.append(shown.watch { [weak self] in self?.settle(window) })
+            if let on = window.on {
+                followed.append(on.watch { [weak self] in self?.settle(window) })
+                followed.append(Screen.held.watch { [weak self] in self?.settle(window) })
+            }
             settle(window)
         }
     }
@@ -190,6 +225,16 @@ import AppKit
         guard let shown = window.shown else { return }
         let key = ObjectIdentifier(shown)
         let host = opened[key].flatMap { host in hosts.contains { $0 === host } ? host : nil }
+        if shown.value, window.on != nil {
+            guard let screen = asked(by: window) else {
+                opened[key] = nil
+                leaving = host
+                host?.window.close()
+                leaving = nil
+                return
+            }
+            if let host { host.cover(screen.frame) }
+        }
         if shown.value {
             // Asked for again while it is open, the same window comes forward.
             if let host { host.show(driven: driven) } else { opened[key] = show(window) }
@@ -202,7 +247,7 @@ import AppKit
 
     /// A click on the Dock icon of an app that stayed open without a window: its first window opens again.
     package func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        if !hasVisibleWindows, hosts.isEmpty, let first { open(first) }
+        if isWithoutWindow, let first { open(first) }
         return true
     }
 
@@ -322,11 +367,14 @@ import AppKit
     /// itself on the next turn, once what the close was part of has ended, as a driven command's answer. Only
     /// the running app's program does: a test's never ends its process.
     private func quitIfLast() {
-        guard hosts.isEmpty, quitsWithLastWindow, NSApplication.shared.delegate === self else { return }
+        guard isWithoutWindow, quitsWithLastWindow, NSApplication.shared.delegate === self else { return }
         perform(#selector(quitWithNoWindow), with: nil, afterDelay: 0)
     }
 
-    @objc private func quitWithNoWindow() { if hosts.isEmpty { NSApplication.shared.terminate(nil) } }
+    @objc private func quitWithNoWindow() { if isWithoutWindow { NSApplication.shared.terminate(nil) } }
+
+    /// What is shown beside the app's work is no work.
+    var isWithoutWindow: Bool { hosts.allSatisfy(\.isBeside) }
 
     /// Quitting closes every window, so each is asked as when it is closed alone (spec section 4, `onClose`).
     package func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

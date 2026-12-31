@@ -31,6 +31,12 @@ import AppKit
     private var isHolding = false
     /// True for a window over the whole screen (`Window.Kind.screen`).
     var fillsScreen: Bool { described.kind == .screen }
+    /// True for one over a screen beside the app's work (`Window(on:)`).
+    var isBeside: Bool { fillsScreen && described.on != nil }
+    /// True for a window that the app's work is in.
+    var isMain: Bool { described.kind == .main }
+    /// Told when the window lies on another screen.
+    var changedScreen: (() -> Void)?
     /// The frame the window was given before it went to full screen, whose frame is the system's; none outside it. A
     /// window over the whole screen has the screen's, for as long as it is open.
     private var windowed: CGRect?
@@ -51,10 +57,10 @@ import AppKit
     ///     on its edge, and a double-click there widens the window, so that every later shot has another size.
     ///     The edges of a drawn frame are Mullion's, and it resizes and zooms such a window in a driven app too.
     ///   - kept: the place and size it had when it was last open.
-    ///   - screen: the screen that a window over the whole screen covers.
+    ///   - screen: the frame of the screen that a window over the whole screen covers.
     ///   - prepare: gives the surface what the app's parts look for when they are built: the commands.
     init(
-        _ described: Window, look: Look, undo: Undo, driven: Bool, kept: CGRect?, screen: NSScreen? = nil,
+        _ described: Window, look: Look, undo: Undo, driven: Bool, kept: CGRect?, screen: CGRect? = nil,
         prepare: (Surface) -> Void = { _ in }
     ) {
         self.described = described
@@ -82,7 +88,9 @@ import AppKit
             panel.becomesKeyOnlyIfNeeded = true
             window = panel
         } else {
-            window = FrameWindow(contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
+            let made = FrameWindow(contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
+            made.takesKeyboard = !fills || described.on == nil
+            window = made
         }
         super.init()
         if !driven {
@@ -135,7 +143,7 @@ import AppKit
         if fills {
             // It is there and gone in one frame. The system hides it with the app, and a driven app is never in front.
             window.animationBehavior = .none
-            window.hidesOnDeactivate = !driven
+            window.hidesOnDeactivate = !driven && !isBeside
             cover(screen)
             return
         }
@@ -184,8 +192,8 @@ import AppKit
     }
 
     /// Lays the window over the whole of a screen, whatever its content needs.
-    func cover(_ screen: NSScreen?) {
-        guard let frame = (screen ?? NSScreen.main)?.frame else { return }
+    func cover(_ screen: CGRect?) {
+        guard let frame = screen ?? NSScreen.main?.frame else { return }
         windowed = frame
         window.setFrame(frame, display: false)
     }
@@ -492,6 +500,7 @@ import AppKit
     /// Whether the window has the keyboard once it shows. A tool window has it only while a part in it needs keys (spec
     /// section 4), or where no main window shows that could have it.
     var takesKeyboard: Bool {
+        guard !isBeside else { return false }
         guard window is NSPanel, surface.focused?.needsKeys != true else { return true }
         return !NSApplication.shared.windows.contains { $0 !== window && $0.canBecomeMain && $0.isVisible }
     }
@@ -514,6 +523,8 @@ import AppKit
         surface.gotKeyboardAt = ProcessInfo.processInfo.systemUptime
         gotKeyboard?(window)
     }
+
+    func windowDidChangeScreen(_ notification: Notification) { changedScreen?() }
 
     func windowWillClose(_ notification: Notification) {
         // Also where the app closes it, which asks nobody.
