@@ -300,6 +300,30 @@ import Testing
         }
     }
 
+    // The system gives a layer the colour space it finds when it draws it, and that need not be the window's a moment later:
+    // a wash is mixed to another colour in another space. Nothing was left behind, and what is, is still found there.
+    @Test func aWashThatWasMixedInAnotherColourSpaceIsNotTold() throws {
+        final class Held { var isOn = true }
+        let held = Held()
+        let surface = try show(
+            box(100, 20) { painter, size in
+                painter.fill(CGRect(origin: .zero, size: size), .card)
+                if held.isOn { painter.fill(CGRect(origin: .zero, size: size), .tint) }
+            })
+        let window = NSWindow(
+            contentRect: CGRect(origin: .zero, size: surface.frame.size), styleMask: [], backing: .buffered, defer: true
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = surface
+        for space in [NSColorSpace.sRGB, .displayP3, .adobeRGB1998] {
+            window.colorSpace = space
+            try same(surface, space.localizedName ?? "")
+        }
+        held.isOn = false
+        // The part fills the window.
+        #expect(try #require(surface.stale()).map(\.box) == [surface.bounds])
+    }
+
     // A part may write a value while it is drawn, as one that says how wide it was drawn does: what goes with that may have
     // stood on the layer that is being drawn, where nothing new comes. That layer is drawn once more.
     @Test func whatGoesWhileItsLayerIsDrawnLeavesNothingBehind() throws {

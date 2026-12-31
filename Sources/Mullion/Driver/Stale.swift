@@ -46,9 +46,10 @@
                 // at its edge, and again in a strip of the layer. So the layers with a difference are drawn anew once more
                 // as they were drawn: each in a bitmap of its own, all of it and then what was drawn again. A part is still
                 // asked for the whole window: one that draws something else for each layer is found.
-                for (box, drawn) in layers(sheet) + layers(lifted) where squares.values.contains(where: box.intersects)
-                {
-                    let own = bitmap(scale, of: box, in: space) { context in
+                for (box, own, drawn) in layers(sheet) + layers(lifted)
+                where squares.values.contains(where: box.intersects) {
+                    // In the colours it was drawn in too: the system chooses them, and they need not be the window's of now.
+                    let own = bitmap(scale, of: box, in: own ?? space) { context in
                         for part in drawn {
                             context.saveGState()
                             context.clip(to: part)
@@ -87,13 +88,13 @@
         }
 
         /// Where the layers that draw lie on the surface, each with the boxes it was drawn in, the last one last.
-        private func layers(_ layer: CALayer) -> [(box: CGRect, drawn: [[CGRect]])] {
+        private func layers(_ layer: CALayer) -> [(box: CGRect, space: CGColorSpace?, drawn: [[CGRect]])] {
             guard !layer.isHidden else { return [] }
             let tile = layer as? TileLayer
-            let own = tile?.paint == nil ? [] : [(box: layer.bounds, drawn: tile?.drawn ?? [])]
+            let own = tile?.paint == nil ? [] : [(box: layer.bounds, space: tile?.space, drawn: tile?.drawn ?? [])]
             let (x, y) = (layer.frame.minX - layer.bounds.minX, layer.frame.minY - layer.bounds.minY)
             return (own + (layer.sublayers ?? []).flatMap(layers)).map { one in
-                (one.box.offsetBy(dx: x, dy: y), one.drawn.map { $0.map { $0.offsetBy(dx: x, dy: y) } })
+                (one.box.offsetBy(dx: x, dy: y), one.space, one.drawn.map { $0.map { $0.offsetBy(dx: x, dy: y) } })
             }
         }
 

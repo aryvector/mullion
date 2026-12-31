@@ -53,6 +53,8 @@ final class TileLayer: CALayer {
         /// the pieces that were asked for since the time before. The system cuts a slanted line at each piece.
         private(set) var drawn: [[CGRect]] = []
         private var asked: [CGRect] = []
+        /// The colours it was last drawn in. The system chooses them.
+        private(set) var space: CGColorSpace?
     #endif
 
     override func draw(in context: CGContext) {
@@ -62,6 +64,7 @@ final class TileLayer: CALayer {
             let pieces = asked.map { $0.intersection(bounds) }.filter { !$0.isEmpty }
             let isAsked = pieces.reduce(CGRect.null) { $0.union($1) } == box && !pieces.contains(box)
             asked = []
+            space = context.colorSpace
             if !isAsked { drawn.removeAll { $0.allSatisfy(box.contains) } }
             drawn.append(isAsked ? pieces : [box])
             // shortcut: 50 boxes and the first, which is the whole; past that a slanted line may be told, more if one is.
