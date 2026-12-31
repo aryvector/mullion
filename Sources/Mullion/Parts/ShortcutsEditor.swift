@@ -23,6 +23,27 @@ public struct ShortcutsEditor: BuiltIn {
     /// An editor of the shortcuts of the app it is shown in.
     public init() {}
 
+    /// True while a command may have other keys than its own: a set of the app's is in use, or one of the user's in which a
+    /// key was changed. A settings page of the app says so with it.
+    ///
+    /// Cost: nothing until the set in use or one of its keys changes.
+    public static var isChanged: Reading<Bool> { held }
+
+    /// Gives every command its own keys again. The user's sets are kept, and can be chosen again. It is a step of undo, or a
+    /// part of the one it is called in.
+    public static func reset() { used?.choose(nil) }
+
+    private static let held = Value(false, undo: false)
+    private static weak var used: Shortcuts?
+    private static var watching: Watch?
+
+    /// The sets of the app that runs.
+    static func follow(_ shortcuts: Shortcuts) {
+        used = shortcuts
+        watching = shortcuts.state.watch { [weak shortcuts] in held.value = shortcuts?.isChanged ?? false }
+        held.value = shortcuts.isChanged
+    }
+
     func node() -> Node { ShortcutsEditorNode() }
 }
 

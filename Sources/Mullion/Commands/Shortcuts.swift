@@ -229,6 +229,9 @@ import Foundation
         return set.keys != find(set.from)?.keys ?? [:]
     }
 
+    /// True while the set in use names a command: "reset all" of a set that was copied from the commands' own keys names none.
+    var isChanged: Bool { current?.keys.isEmpty == false }
+
     /// The ids of the commands whose keys the user's own set in use has otherwise than the set it was copied from.
     func changes(among commands: [Command]) -> Set<String> {
         guard let set = own.first(where: { $0.name == active }) else { return [] }

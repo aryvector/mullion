@@ -325,6 +325,13 @@ step of undo. A key macOS keeps is refused. A key that another command has in th
 **Resetting a key.** A key that was taken stays with the command it was given to. "Reset this key" of the command that lost it
 does not bring it back; "Reset this key" of the one that took it does.
 
+**In a settings window of your own.** `ShortcutsEditor.isChanged` is a `Reading<Bool>`: true while a set is in use that gives other
+keys than the commands' own. `ShortcutsEditor.reset()` goes back to those. The user's sets are kept, and undo brings the set back.
+
+```swift
+Button("Reset this page", when: ShortcutsEditor.isChanged) { ShortcutsEditor.reset() }
+```
+
 **In the search.** Return goes to the key field of the first command found, and down goes to the table. A command given a key
 that the search no longer finds stays listed until the search changes.
 

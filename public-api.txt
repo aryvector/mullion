@@ -414,6 +414,8 @@ Select: @MainActor struct Select
 ShortcutSet.init(_:keys:): init(_ name: String, keys: [String : [Key]])
 ShortcutSet: struct ShortcutSet
 ShortcutsEditor.init(): @MainActor init()
+ShortcutsEditor.isChanged: @MainActor static var isChanged: Reading<Bool> { get }
+ShortcutsEditor.reset(): @MainActor static func reset()
 ShortcutsEditor: @MainActor struct ShortcutsEditor
 Slider.init(_:number:range:step:marks:default:mixed:when:dragged:shows:): @MainActor init(_ name: String, number: Value<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil, marks: [Double] = [], default usual: Double? = nil, mixed: Reading<Bool>? = nil, when enabled: Reading<Bool>? = nil, dragged: Value<Bool>? = nil, shows: (@MainActor @Sendable (Double) -> String)? = nil)
 Slider.labelled(above:): @MainActor func labelled(above: Bool = false) -> any Part

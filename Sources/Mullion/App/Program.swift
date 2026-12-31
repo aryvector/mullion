@@ -79,6 +79,7 @@ import AppKit
             self?.settings.keep(keySet: active, own: own)
             self?.settings.save()
         }
+        ShortcutsEditor.follow(commands.shortcuts)
         loaded = commands.shortcuts.active
         following = commands.watch { [weak self] in self?.sayClashes() }
         // A write that fails while the app runs is said in each window open, as a file that could not be read.

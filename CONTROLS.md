@@ -953,6 +953,7 @@ There is no toast (`SPEC.md` section 14).
 - As built: a command counts as changed when its keys are others than in the set the user's own was copied from, also
   when it lost a key to another command. With nothing changed, "show changed" is off.
 - As built: the menu of a command goes to its key field or puts its first keys back.
+- As built: an app with a settings window of its own reads `ShortcutsEditor.isChanged` and calls `ShortcutsEditor.reset()`.
 - As built: in the search field, return goes to the key field of the selected row or the first
   found, and down to the table on that row, as command search takes the same keys. A row that is given a key the
   search no longer finds stays, with the keyboard on its field, until the search changes.

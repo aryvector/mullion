@@ -9,6 +9,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   choosing it goes there and runs the command.
 - New: `Window(kind: .screen, on:)` covers another screen of the Mac while the app's work goes on where it is. `Screen.free` lists
   the screens that have none of the app's main windows on them.
+- New: `ShortcutsEditor.isChanged` says whether a shortcut set is in use that gives other keys than the commands' own, and
+  `ShortcutsEditor.reset()` goes back to those: for a settings window of the app's own.
 
 ## 0.7.0
 

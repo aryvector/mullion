@@ -799,6 +799,33 @@ import Testing
                 == "The shortcut set could not be saved. The disk is full. Choose another folder and export it again.")
         #expect(shown.surface.said == shown.editor.note.value)
     }
+
+    // An app with a settings window of its own: it hears that keys were changed, and puts the first ones back.
+    @Test func anAppHearsThatKeysWereChangedAndPutsTheFirstOnesBack() throws {
+        let shown = try show([ShortcutSet("Left hand", keys: ["clip.trim": [Key("a")]])])
+        shown.surface.history = History(.builtIn)
+        ShortcutsEditor.follow(shown.shortcuts)
+        var heard: [Bool] = []
+        let watch = ShortcutsEditor.isChanged.watch { heard.append(ShortcutsEditor.isChanged.value) }
+        #expect(!ShortcutsEditor.isChanged.value)
+        try select("Trim clip", shown)
+        try record(Key("j"), shown)
+        #expect(ShortcutsEditor.isChanged.value && heard == [true])
+
+        shown.surface.history?.run("Reset this page") { ShortcutsEditor.reset() }
+        #expect(!ShortcutsEditor.isChanged.value && heard == [true, false])
+        #expect(shown.book.keys(of: "clip.trim") == [Key("t")] && shown.shortcuts.own.count == 1)
+        shown.surface.undo(nil)
+        #expect(ShortcutsEditor.isChanged.value && shown.book.keys(of: "clip.trim") == [Key("j")])
+
+        // The user's own set in which nothing is other any more is no change. A set of the app's is one.
+        shown.shortcuts.resetAll()
+        #expect(!ShortcutsEditor.isChanged.value && shown.shortcuts.active != nil)
+        shown.shortcuts.choose("Left hand")
+        #expect(ShortcutsEditor.isChanged.value)
+        withExtendedLifetime(watch) {}
+    }
+
     // SPEC 10: a label is shown in the theme's case, and a screen reader is given it as written. The names of
     // commands are labels in the menu bar and in command search, and so they are in the table, whose headings are
     // shown in that case too.
