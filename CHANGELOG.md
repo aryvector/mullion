@@ -58,6 +58,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   that command could not run. It goes off with it and says why. "Next workspace" is off where there is no other.
 - Fixed: a window that grew for a message, or for other content that needs more height for a while, kept that height after it was
   gone. It gets the height it was given back, and is remembered by that one.
+- Changed: after undo and redo every value of the step holds what it held then, also one that your app sets in an `onChange`
+  whenever another value changes. Before, that `onChange` could overwrite it.
 - Fixed: undo and redo told what shows a value of a step before the other values of it were back. An app that read the chosen row
   of a list there named another one after ⌘Z, or ended. All of a step is back before anything is told.
 - Fixed: with an empty `text.heading.prefix` a heading started a space further in than what stands under it.

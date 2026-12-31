@@ -331,6 +331,31 @@ import Testing
         withExtendedLifetime(watch) {}
     }
 
+    // The same where the command set the value itself after the watcher had: whatever the order in which they are put back.
+    @Test func whatACommandSetAfterAWatcherIsThereAgainAfterUndoAndRedo() {
+        let history = History(.builtIn)
+        let (size, note, rows) = (Value(1), Value("mine"), ListValue(["a"]))
+        let watch = size.watch {
+            note.value = "size \(size.value)"
+            rows.set(["row of \(size.value)"])
+        }
+        history.run("grow") {
+            note.value = "draft"
+            size.value = 2
+            note.value = "own words"
+            rows.append("b")
+        }
+        for _ in 0..<2 {
+            #expect(size.value == 2 && note.value == "own words" && rows.rows == ["row of 2", "b"])
+            history.undo()
+            #expect(size.value == 1 && note.value == "mine" && rows.rows == ["a"] && rows.count.value == 1)
+            history.redo()
+            #expect(rows.count.value == 2)
+        }
+        #expect(history.count == 1 && history.redoName == nil, "what the watchers did is no step")
+        withExtendedLifetime(watch) {}
+    }
+
     @Test func puttingBackIsNoNewStepAlsoWhenUndoRunsAsACommand() {
         let (history, name) = (History(.builtIn), Value("a"))
         history.run("rename") { name.value = "b" }
