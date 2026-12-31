@@ -15,7 +15,7 @@
     var held: T
     private var watchers = Watchers<Void>()
     /// What a derived reading is worked out from, kept alive as long as the reading is.
-    private var source: (from: AnyObject, watch: Watch)?
+    private var sources: [(from: AnyObject, watch: Watch)] = []
 
     init(_ value: T) { held = value }
 
@@ -29,9 +29,12 @@
             guard let self, let derived else { return }
             derived.take(work(self.held))
         }
-        derived.source = (self, watch)
+        derived.follows(self, watch)
         return derived
     }
+
+    /// Keeps what it is worked out from, and the watch on it, for as long as it lives.
+    func follows(_ source: AnyObject, _ watch: Watch) { sources.append((source, watch)) }
 
     /// `tell` runs after each change, until the watch that is handed back is let go of.
     // Of `package` access, for the demo: an app acts on a change with `Part.onChange`.

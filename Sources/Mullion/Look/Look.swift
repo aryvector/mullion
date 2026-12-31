@@ -324,10 +324,17 @@ extension Look: Restored {
 
     /// Undo and redo of "switch theme": the choice and "more contrast" it noted are taken again, and kept with
     /// the settings.
-    func put(back old: Any) {
-        guard let old = old as? Worn else { return Mistake.found(Words.undoOfAnotherKind) }
+    func hold(_ old: Any) -> Bool {
+        guard let old = old as? Worn else {
+            Mistake.found(Words.undoOfAnotherKind)
+            return false
+        }
         // Its theme may be gone since.
-        guard missing(in: old.choice).isEmpty else { return }
-        take(old)
+        guard old != worn, missing(in: old.choice).isEmpty else { return false }
+        choice = old.choice
+        ownContrast = old.ownContrast
+        return true
     }
+
+    func tellHeld() { wearChosen() }
 }

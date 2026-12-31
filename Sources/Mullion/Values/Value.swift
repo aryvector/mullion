@@ -48,7 +48,15 @@ extension Value {
 extension Value: Restored {
     var standing: Any { held }
 
-    func put(back old: Any) {
-        if let old = old as? T { take(old) } else { Mistake.found(Words.undoOfAnotherKind) }
+    func hold(_ old: Any) -> Bool {
+        guard let old = old as? T else {
+            Mistake.found(Words.undoOfAnotherKind)
+            return false
+        }
+        guard old != held else { return false }
+        held = old
+        return true
     }
+
+    func tellHeld() { tellWatchers() }
 }

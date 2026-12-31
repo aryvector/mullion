@@ -376,7 +376,11 @@ public struct Heading: BuiltIn {
     /// True inside a row of a list, tree or table.
     private var isInRow: Bool { parent.map { sequence(first: $0, next: \.parent).contains { $0 is RowNode } } ?? false }
 
-    private func prefix(in theme: Theme) -> String { hasPrefix ? theme[.headingPrefix] + " " : "" }
+    /// What stands in front, with the space after it. A theme that sets no mark has no space for one either.
+    private func prefix(in theme: Theme) -> String {
+        let mark = theme[.headingPrefix]
+        return hasPrefix && !mark.isEmpty ? mark + " " : ""
+    }
 
     /// How wide that text is in this node's face. `kept: false` is for a text that is only tried.
     /// A row is bold while it is selected, so a text in one has the room for both: nothing is cut or moves then.

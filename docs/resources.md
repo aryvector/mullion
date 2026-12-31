@@ -110,7 +110,7 @@ Each public type also says its cost in a `Cost:` line of its documentation.
 | `Message`, `EmptyState` | One node, its lines and its next step. A message whose text is empty costs nothing. |
 | `Dialog` | One node while it is not shown. |
 | `Command`, `SearchRow`, `ShortcutSet` | A few words. A key press finds its command in a table by key. |
-| `ShortcutsEditor` | One table that holds only the rows in view, and eight controls. |
+| `ShortcutsEditor` | One table that holds only the rows in view, and ten controls. |
 | `ThemePicker` | A row for each theme and four controls. |
 | `CustomPart` | One node. A followed value's change draws the area the part names, once a frame at most. |
 | `Mover` | One layer the size of its box; moving it draws nothing. With `redraws` each change draws that layer. |

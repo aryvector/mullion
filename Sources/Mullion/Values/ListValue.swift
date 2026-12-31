@@ -23,6 +23,8 @@ import Foundation
 
     private let isUndone: Bool
     private var watchers = Watchers<Change>()
+    /// False between `hold(_:)` and `tellHeld()` where the count is another one now.
+    private var countIsTold = true
 
     /// A list that starts with `rows`. With `undo: false` a command's change of it is no part of an undo step.
     public init(_ rows: [T] = [], undo: Bool = true) {
@@ -67,6 +69,24 @@ import Foundation
         watchers.tell(what)
     }
 
+    /// The row at a place that is a value of its own, as the chosen one of a list: a reading that follows both. Nil where no row
+    /// is there.
+    ///
+    /// ```swift
+    /// List(tasks, selected: picked, named: "Tasks") { Text($0, verbatim: true) }
+    /// Text(tasks.row(at: picked).map { $0 ?? "nothing chosen" }, verbatim: true)
+    /// ```
+    ///
+    /// Cost: one small object. A change of the place or of the list compares one row.
+    public func row(at place: Reading<Int?>) -> Reading<T?> {
+        func now() -> T? { place.value.flatMap { rows.indices.contains($0) ? rows[$0] : nil } }
+        let row = Reading<T?>(now())
+        let tell: @MainActor () -> Void = { [weak row] in row?.take(now()) }
+        row.follows(self, watch { _ in tell() })
+        row.follows(place, place.watch(tell))
+        return row
+    }
+
     /// `tell` runs after each change with the rows it touched, until the watch that is handed back is let go of.
     func watch(_ tell: @escaping @MainActor (Change) -> Void) -> Watch {
         let key = watchers.add(tell)
@@ -105,8 +125,22 @@ extension ListValue {
 extension ListValue: Restored {
     var standing: Any { rows }
 
-    func put(back old: Any) {
-        if let old = old as? [T] { set(old) } else { Mistake.found(Words.undoOfAnotherKind) }
+    func hold(_ old: Any) -> Bool {
+        guard let old = old as? [T] else {
+            Mistake.found(Words.undoOfAnotherKind)
+            return false
+        }
+        guard old != rows else { return false }
+        rows = old
+        countIsTold = count.held == old.count
+        count.held = old.count
+        return true
+    }
+
+    func tellHeld() {
+        if !countIsTold { count.tellWatchers() }
+        countIsTold = true
+        watchers.tell(.all)
     }
 }
 

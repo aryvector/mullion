@@ -27,9 +27,12 @@ public struct Undo: Sendable, Equatable {
 
 /// Something a history can set back to what it held.
 @MainActor protocol Restored: AnyObject {
-    /// What it holds now, for `put(back:)` later.
+    /// What it holds now, for `hold(_:)` later.
     var standing: Any { get }
-    func put(back old: Any)
+    /// Holds this again and tells nobody yet. False where it holds it already.
+    func hold(_ old: Any) -> Bool
+    /// Tells its watchers, after `hold(_:)`.
+    func tellHeld()
 }
 
 /// The undo history of one window: what each command changed, newest last.
@@ -58,7 +61,7 @@ public struct Undo: Sendable, Equatable {
         /// In the order they changed: a value the app set from another, as it was told of it, is put back after
         /// that one has told it again.
         func putBack() {
-            History.$recording.withValue(nil) { for note in notes { note.value.put(back: note.was) } }
+            History.put(notes.map { ($0.value, $0.was) })
         }
     }
 
@@ -99,7 +102,7 @@ public struct Undo: Sendable, Equatable {
         // A value may have changed since outside a command, which no step holds: redo then brings back what stood here, and
         // that change is not lost. The same the other way round.
         for place in step.changes.indices { step.changes[place].after = step.changes[place].value.standing }
-        quietly { for change in step.changes.reversed() { change.value.put(back: change.before) } }
+        Self.put(step.changes.reversed().map { ($0.value, $0.before) })
         undone.append(step)
         return true
     }
@@ -108,13 +111,18 @@ public struct Undo: Sendable, Equatable {
     @discardableResult func redo() -> Bool {
         guard var step = undone.popLast() else { return false }
         for place in step.changes.indices { step.changes[place].before = step.changes[place].value.standing }
-        quietly { for change in step.changes { change.value.put(back: change.after) } }
+        Self.put(step.changes.map { ($0.value, $0.after) })
         done.append(step)
         return true
     }
 
-    /// Putting values back is no new step, also when undo itself runs as a command.
-    private func quietly(_ work: @MainActor () -> Void) {
-        Self.$recording.withValue(nil, operation: work)
+    /// Puts several values back as one: all of them hold what they held before the first watcher hears of it, so that none reads
+    /// a chosen place of one time in the rows of another. It is no new step, also when undo itself runs as a command.
+    private static func put(_ old: [(value: any Restored, held: Any)]) {
+        $recording.withValue(nil) {
+            for one in old.filter({ $0.value.hold($0.held) }) { one.value.tellHeld() }
+            // A watcher may have set one of them from another, as the app does while a user works. What was held counts.
+            for one in old where one.value.hold(one.held) { one.value.tellHeld() }
+        }
     }
 }

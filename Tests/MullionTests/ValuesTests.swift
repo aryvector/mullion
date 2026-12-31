@@ -120,6 +120,49 @@ import Testing
     }
 }
 
+// docs/values.md, "The row that is chosen".
+
+@MainActor @Suite struct RowAtAPlace {
+    @Test func itFollowsThePlaceAndTheList() {
+        let (jars, picked) = (ListValue(["rice", "oats"]), Value<Int?>(nil))
+        let row = jars.row(at: picked)
+        var told: [String?] = []
+        let watch = row.watch { told.append(row.value) }
+        #expect(row.value == nil)
+        picked.value = 0
+        jars.replace(at: 0, with: "brown rice")
+        jars.replace(at: 1, with: "rolled oats")
+        jars.append("salt")
+        #expect(told == ["rice", "brown rice"], "a change of another row is not told")
+        picked.value = 7
+        #expect(row.value == nil, "no row is there")
+        jars.set([])
+        picked.value = 0
+        #expect(row.value == nil && told == ["rice", "brown rice", nil])
+        withExtendedLifetime(watch) {}
+    }
+
+    @Test func itKeepsWhatItFollowsAndIsKeptByNeither() {
+        let picked = Value<Int?>(0)
+        weak var list: ListValue<String>?
+        weak var gone: Reading<String?>?
+        do {
+            var row: Reading<String?>?
+            do {
+                let jars = ListValue(["rice"])
+                list = jars
+                row = jars.row(at: picked)
+            }
+            gone = row
+            #expect(list != nil && picked.watcherCount == 1)
+            list?.replace(at: 0, with: "oats")
+            #expect(row?.value == "oats")
+            row = nil
+        }
+        #expect(gone == nil && list == nil && picked.watcherCount == 0)
+    }
+}
+
 // SPEC section 6, "Undo".
 
 @MainActor @Suite struct UndoHistory {
@@ -233,6 +276,59 @@ import Testing
         #expect(rows.rows == ["a", "b", "c"] && name.value == "two")
         history.undo()
         #expect(rows.rows == ["a"] && name.value == "three")
+    }
+
+    // What works something out from one value of a step may read another one of it: both hold what belongs together by then.
+    @Test func aWatcherReadsNoStepThatIsHalfPutBack() {
+        let history = History(.builtIn)
+        let (jars, picked) = (ListValue(["rice", "oats"]), Value<Int?>(1))
+        let name = picked.map { place in place.map { jars.rows[$0] } ?? "none" }
+        let share = picked.map { "\(($0 ?? -1) + 1) of \(jars.count.value)" }
+        history.run("remove") {
+            jars.remove(at: 1)
+            picked.value = nil
+        }
+        #expect(name.value == "none" && share.value == "0 of 1")
+        history.undo()
+        #expect(name.value == "oats" && share.value == "2 of 2")
+        history.redo()
+        #expect(name.value == "none" && share.value == "0 of 1")
+        history.run("add") {
+            picked.value = 0
+            jars.append("salt")
+            picked.value = 1
+        }
+        history.undo()
+        history.redo()
+        #expect(name.value == "salt" && share.value == "2 of 2")
+    }
+
+    @Test func theCountIsToldOnceAndOnlyWhereItChanged() {
+        let history = History(.builtIn)
+        let rows = ListValue(["a"])
+        var told: [Int] = []
+        let watch = rows.count.watch { told.append(rows.count.value) }
+        history.run("add") { rows.append("b") }
+        history.run("rename") { rows.replace(at: 0, with: "c") }
+        history.undo()
+        #expect(told == [2])
+        history.undo()
+        #expect(told == [2, 1] && rows.rows == ["a"])
+        withExtendedLifetime(watch) {}
+    }
+
+    // An app may set one value whenever another changes. What the step itself held counts, not what is worked out anew.
+    @Test func aValueSetByAWatcherEndsAsTheStepHeldIt() {
+        let history = History(.builtIn)
+        let (size, note) = (Value(1), Value("mine"))
+        let watch = size.watch { note.value = "size \(size.value)" }
+        history.run("grow") { size.value = 2 }
+        #expect(note.value == "size 2")
+        history.undo()
+        #expect(size.value == 1 && note.value == "mine")
+        history.redo()
+        #expect(size.value == 2 && note.value == "size 2")
+        withExtendedLifetime(watch) {}
     }
 
     @Test func puttingBackIsNoNewStepAlsoWhenUndoRunsAsACommand() {

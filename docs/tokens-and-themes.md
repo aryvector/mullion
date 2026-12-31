@@ -41,6 +41,26 @@ values go in `base`:
 
 Add it in `App.tokens`, with `adding(theme:)` for bytes or `adding(themeAt:)` for a file.
 
+A theme file lies beside your code, as `Sources/hello/clay.json`, and `Package.swift` names it: `resources:
+[.process("clay.json")]` in the target, after `dependencies:`. Then the app finds it in its bundle:
+
+```swift
+var tokens: TokenSet {
+    get throws {
+        try TokenSet.bundled().adding(themeAt: Bundle.module.url(forResource: "clay", withExtension: "json")!)
+    }
+}
+```
+
+`Bundle` needs `import Foundation`.
+
+Two changes that a theme of your own often makes:
+
+- **Headings without `//`:** `"text.heading.prefix": ""` in `base`. Any other mark stands there the same way.
+- **Round corners:** `"radius": 6` in `base` rounds buttons, fields and the other controls, messages, menus, tooltips, dialogs,
+  command search and the focus ring. Panels, tabs, the rows of lists, tables and trees, the box a name is typed in inside a row,
+  and the colour samples of the theme picker stay square.
+
 An app whose users make themes counts up its `tokensVersion` when one is made, changed or taken away. Mullion then reads
 `tokens` again: the theme picker lists the themes there are now, and a worn theme that changed is worn anew. If the worn
 theme is gone, the app wears the one it starts with. If `tokens` throws, the problem goes to the error output and the
@@ -121,7 +141,7 @@ Window("look") {
 
 `ThemePicker()` lists "follow the system" and every theme the app has, each with a sample of its colours. A click
 wears a theme at once. While the app follows the system, two selects choose the day theme and the night theme. While one
-theme is chosen they are away, and their place stays empty so that nothing below moves. Below are the four text sizes and the "more contrast" switch.
+theme is chosen they are off, and say why. Below are the four text sizes and the "more contrast" switch.
 
 A contrast twin has no row of its own. The switch controls it, and reads "on" while a twin is worn. Every choice is
 kept with the app's settings, and wins over `App.theme` at the next start.
@@ -202,7 +222,7 @@ Every tokens file has the same limits:
 | space | `space.0` to `space.9` | `.space0`, `.space1`, `.space2`, `.space3`, `.space4`, `.space5`, `.space6`, `.space7`, `.space8`, `.space9` |
 | size | `size.bar`, `size.head`, `size.status`, `size.row`, `size.control`, `size.main`, `size.tick`, `size.icon`, `size.target` | `.sizeBar`, `.sizeHead`, `.sizeStatus`, `.sizeRow`, `.sizeControl`, `.sizeMain`, `.sizeTick`, `.sizeIcon`, `.sizeTarget` |
 | line | `line.thin`, `line.focus`, `line.icon` | `.lineThin`, `.lineFocus`, `.lineIcon` |
-| corner | `radius` (how round the corners of controls, menus, tooltips and dialogs are; 0 in the bundled themes) | `.radius` |
+| corner | `radius` (how round the corners of controls, messages, menus, tooltips, dialogs and the focus ring [are](#make-a-theme); 0 in the bundled themes) | `.radius` |
 | motion | `motion.fast`, `motion.base`, `motion.slow`, `motion.blink` | `.motionFast`, `.motionBase`, `.motionSlow` |
 | colour | see below | `Token<Color>` |
 
@@ -375,8 +395,8 @@ struct Themed: App {
 }
 ```
 
-The window wears `dusk`, and the mark is drawn in the app's own colour. The theme picker lists "follow the system" and
-five themes, `dusk` among them.
+The window wears `dusk`, and the mark is drawn in the app's own colour. The theme picker lists "follow the system",
+`dark`, `light` and `dusk`. The two contrast twins have no row, as said above.
 
 ## Types on this page
 

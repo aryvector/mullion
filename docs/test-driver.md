@@ -37,11 +37,13 @@ This shell function writes one command and waits for its answer:
 
 ```
 send() {
-    local before
+    local before after
     before=$(grep -cE '^(ok|error)' "$ANSWERS" 2>/dev/null || true)
     echo "$1" > "$PIPE"
-    until [ "$(grep -cE '^(ok|error)' "$ANSWERS" 2>/dev/null || true)" -gt "${before:-0}" ]; do
+    after=
+    until [ "${after:-0}" -gt "${before:-0}" ]; do
         perl -e 'select(undef,undef,undef,0.1)'
+        after=$(grep -cE '^(ok|error)' "$ANSWERS" 2>/dev/null || true)
     done
     tail -n 1 "$ANSWERS"
 }
@@ -69,7 +71,8 @@ start: `{"format": 1, "theme": "dark"}`.
 - `--settings <folder>`: a scratch folder for the app's `settings.json`. Without it a driven app reads and keeps no settings, so
   a test never touches a person's own.
 - `--still`: stops the window's clock, so that a picture is the same whenever it is taken. Otherwise, what waits for a pause or
-  moves by itself does so. With it a search field writes what is typed only on return: send `key return` after `type`.
+  moves by itself does so. With it a `SearchField` writes what is typed only on return: send `key return` after `text`. Command
+  search lists what fits at once, and return there runs the line that is lit.
 - `--text-scale <number>`: the text size that is 100%, in place of the app's own `textScale`. With 1 a picture can be compared
   with a design that was drawn at the size of the tokens.
 
@@ -121,6 +124,8 @@ a pixel of `shot` by 2.
 
 - In the bundled themes the title bar, `size.bar`, is 30 points tall. The first part under it starts at about 30 plus the padding.
 - A `drag` is one whole gesture: nothing can be asked, pressed or pictured in the middle of it.
+- A `click` and a `key` go down and come up at once, so a button or a command that acts [while it is held](controls.md#button) gets
+  both, and what shows in between cannot be pictured.
 - `scroll` with a minus in `dy` goes down. `window` needs the title's own capitals.
 - A right-to-left window is counted from the left too, so a part at its leading edge has an `x` near the window's width.
 - A click or the start of a drag lies on the window, from 0 up to but not at its width and height. A drag may end beyond it.
@@ -205,8 +210,8 @@ This is the `hello` app after the session above, without the system's three wind
 AXWindow/AXStandardWindow "hello" at 0,0 360x182
   AXGroup "hello" at 0,0 360x182
     AXHeading "say hello" value="1" at 12,42 87x17
-    AXTextField "your name" value="world" focused at 18,91 324x14
-    AXButton "greet" value="return" default at 12,118 72x28
+    AXTextField "your name" value="world" focused at 18,90 324x16
+    AXButton "greet" value="return" default at 12,118 103x28
     AXStaticText "hello, world" value="" at 8,162 80x16
 ok
 ```
@@ -216,17 +221,20 @@ Each element is one line, indented two spaces for each step of depth. It holds, 
 1. its role, and `/` its subrole where it has one
 2. its name in quotes
 3. `value="…"`
-4. its states: `focused`, `selected`, `default` (the button that return presses), `off`, and `expanded` or `collapsed` for a
+4. `described="…"` where a screen reader says another word than the role's own, such as "column heading" for the head of a column
+5. its states: `focused`, `selected`, `default` (the button that return presses), `off`, and `expanded` or `collapsed` for a
    group or a menu button of Mullion's
-5. its box as `at <x>,<y> <width>x<height>`, in points from the top left corner of the window
+6. its box as `at <x>,<y> <width>x<height>`, in points from the top left corner of the window
 
 How to read a line:
 
 - A text's words are its name, and its value is empty. A field's words are its value. A heading's value is its level.
 - A value said in words is written as it is said: `60%` for a slider at 0.6, `working` for a bar whose end is not known.
+- A row of a list, table or tree is one line, with all its texts as its name: `AXRow "Rice, 800 g"`. Its texts have no lines of
+  their own.
 - Inside the quotes a backslash, a quote, a line end and a carriage return are written `\\`, `\"`, `\n` and `\r`.
 - A text field's box changes with the focus. Without it, the box is the field with its label (`at 12,67 336x43` before the tab).
-  With it, the box is the line being typed in (`at 18,91 324x14`). Both lie in the field.
+  With it, the box is the line being typed in (`at 18,90 324x16`). Both lie in the field.
 - The items a custom part names in `reader(in:_:)` stand at the same depth as the part.
 
 What is not in the tree:

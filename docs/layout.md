@@ -9,15 +9,13 @@ Row {
     Spacer()
     Button("Save", style: .main) {}
 }
-Grid(columns: 2) {
-    Text("Title")
-    Field(label: "title", text: title)
-    Text("Place")
-    Field(label: "place", text: place)
+Form {
+    Field(label: "Title", text: title)
+    Field(label: "Place", text: place)
 }
 ```
 
-The row puts the heading at the start and the button at the end. The grid lines up the labels in one column and the fields in
+The row puts the heading at the start and the button at the end. The form lines up the names in one column and the fields in
 the next. `Field` is a [part of the app's own](#a-part-of-your-own-made-of-parts).
 
 ## The parts that lay others out
@@ -26,7 +24,7 @@ the next. `Field` is a [part of the app's own](#a-part-of-your-own-made-of-parts
 |---|---|
 | `Column(gap:align:_:)` | Stacks parts top to bottom. A window and a panel are columns already. |
 | `Row(gap:align:_:)` | Places parts side by side, centred on the text line. |
-| `Grid(columns:_:)` | Rows and columns that line up, for forms. |
+| `Grid(columns:_:)` | Rows and columns that line up, such as facts and their names. |
 | `Form(gap:_:)` | A column of fields whose names line up. |
 | `Split(_:_:)` | Two or more areas with a line between them that the user drags. |
 | `Area(_:share:smallest:folds:hugs:_:)` | One area of a split. |
@@ -74,15 +72,16 @@ narrower than its widest part. Use it for buttons in a panel that the user can m
 
 ```swift
 Grid(columns: 2) {
-    Text("Width")
-    NumberField("width", number: width, unit: "pt")
-    Text("Height")
-    NumberField("height", number: height, unit: "pt")
+    Text("Length", rank: .muted)
+    Text(length, verbatim: true)
+    Text("Frame size", rank: .muted)
+    Text(frameSize, verbatim: true)
 }
 ```
 
 `Grid(columns: Int, _ cells)`, with 1 column at least. The cells fill it row by row. A column is as wide as its widest cell,
-and the last one takes the room that is left. A text in a grid stays on one line.
+and the last one takes the room that is left. A text in a grid stays on one line. For fields use a [`Form`](#form): a field has
+its name already, and a `Text` beside it would show and say the name twice.
 
 ### Form
 
@@ -215,7 +214,8 @@ Panel("inspector") {
 ### Spacer and Rule
 
 `Spacer()` takes the free room of its row or column and draws nothing. `Rule()` is a divider of `line.thin` in `color.line`,
-on whole pixels at any screen scale. A screen reader skips it.
+on whole pixels at any screen scale. A screen reader skips it. With `.width(.fill)` and `.height(.fill)` it is a box filled with
+that colour, which can hold the place of a picture that you do not have yet.
 
 ## How a part is sized: wishes
 
@@ -341,7 +341,7 @@ struct Field: Part {
     let text: Value<String>
 
     var body: any Part {
-        TextField(label, text: text)
+        TextField(label, text: text).labelled()
     }
 }
 
@@ -358,17 +358,16 @@ struct Layout: App {
                 Spacer()
                 Button("Save", style: .main) {}
             }
-            Grid(columns: 2) {
-                Text("Title")
-                Field(label: "title", text: title)
-                Text("Place")
-                Field(label: "place", text: place)
+            Form {
+                Field(label: "Title", text: title)
+                Field(label: "Place", text: place)
             }
             Rule()
             Split {
                 Area("picture", smallest: 160, folds: true) {
                     Stack {
-                        Rule().height(.fill)
+                        // a grey box, in the place of a picture
+                        Rule().width(.fill).height(.fill)
                         Text("laid over", rank: .accent).padding(.space4)
                     }
                 }

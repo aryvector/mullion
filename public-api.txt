@@ -280,6 +280,7 @@ ListValue.init(_:undo:): @MainActor init(_ rows: [T] = [], undo: Bool = true)
 ListValue.insert(_:at:): @MainActor func insert(_ row: T, at place: Int)
 ListValue.remove(at:): @MainActor func remove(at place: Int)
 ListValue.replace(at:with:): @MainActor func replace(at place: Int, with row: T)
+ListValue.row(at:): @MainActor func row(at place: Reading<Int?>) -> Reading<T?>
 ListValue.rows: @MainActor var rows: [T] { get }
 ListValue.set(_:): @MainActor func set(_ new: [T])
 ListValue: @MainActor final class ListValue<T> where T : Equatable

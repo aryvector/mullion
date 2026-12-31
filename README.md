@@ -64,11 +64,12 @@ The same program in the dark and the light theme:
 // in Package.swift
 platforms: [.macOS("27.0")],
 dependencies: [
-    .package(url: "https://github.com/aryvector/mullion.git", from: "0.6.0")
+    .package(url: "https://github.com/aryvector/mullion.git", from: "0.7.0")
 ],
 ```
 
-Add `.product(name: "Mullion", package: "mullion")` to your target's dependencies. [Starting](docs/starting.md) builds the
+Add `.product(name: "Mullion", package: "mullion")` to your target's dependencies. For a clone on your own Mac, write
+`.package(path: "../mullion")` in place of the line with the address. [Starting](docs/starting.md) builds the
 example above from an empty folder.
 
 ## Samples
@@ -88,7 +89,7 @@ example above from an empty folder.
 
 ## Status
 
-This is version 0.6.0, and names may still change before 1.0. The [changelog](CHANGELOG.md) lists what changed and what
+This is version 0.7.0, and names may still change before 1.0. The [changelog](CHANGELOG.md) lists what changed and what
 does not work yet. Mullion is made for Macs down to a MacBook Air with 8 GB, but has only been measured on a faster one.
 
 ## Licence

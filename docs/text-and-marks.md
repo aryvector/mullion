@@ -63,7 +63,8 @@ Heading("New project", prefix: false)
 Mullion takes any other number as the nearer of the two.
 
 A heading is bold, in `text.title`, with the theme's `text.heading.prefix` (`//`) in front in the accent colour. The
-prefix is decoration, so it is not spoken or copied. A screen reader says "heading, level 1, say hello", and its user
+prefix is decoration, so it is not spoken or copied. A [theme](tokens-and-themes.md#make-a-theme) with
+`"text.heading.prefix": ""` has none, and its headings start where everything else does. A screen reader says "heading, level 1, say hello", and its user
 can jump from heading to heading.
 
 `prefix: false` is for the title of a box, such as a form of its own. It is bold in `text.body` without the prefix, as the

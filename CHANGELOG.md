@@ -2,8 +2,10 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
-## Unreleased
+## 0.7.0
 
+- New: `ListValue.row(at:)` is the row at a place that is a value of its own, as a reading that follows both: what stands beside
+  a list for its chosen row has the right name also after the row was renamed.
 - New: `App.tokensVersion` says that the app's tokens are others now: a theme made or changed while the app runs is there at
   once, in the theme picker and on the window that wears it.
 - New: `Select(tried:)` holds the option that is lit in the open menu, so that an app can show what it would do. It is nil once
@@ -56,6 +58,9 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
   that command could not run. It goes off with it and says why. "Next workspace" is off where there is no other.
 - Fixed: a window that grew for a message, or for other content that needs more height for a while, kept that height after it was
   gone. It gets the height it was given back, and is remembered by that one.
+- Fixed: undo and redo told what shows a value of a step before the other values of it were back. An app that read the chosen row
+  of a list there named another one after ⌘Z, or ended. All of a step is back before anything is told.
+- Fixed: with an empty `text.heading.prefix` a heading started a space further in than what stands under it.
 - Fixed: undo of an older step lost a change that was made outside a command since. Redo brings it back.
 - Fixed: the layout menu stayed open over another workspace that came to show, with the lines of the one before.
 - Fixed: a window's title with a command that was cut did not show its whole text in the tooltip.

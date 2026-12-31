@@ -57,6 +57,7 @@ The full form is `ListValue(_ rows: [T] = [], undo: Bool = true)` where `T: Equa
 |---|---|
 | `rows` | The rows now, in order. Change them with the calls below. |
 | `count` | How many rows there are, as a `Reading<Int>` that follows the list. |
+| `row(at:)` | The row at a place that is a value of its own, as a `Reading<T?>`: [the row that is chosen](#the-row-that-is-chosen). |
 | `append(_:)` | Puts a row at the end. |
 | `insert(_:at:)` | Puts a row in at a place from 0 to the count. |
 | `remove(at:)` | Takes the row at that place out. |
@@ -79,7 +80,7 @@ let title = tasks.count.map { "\($0) tasks" }        // Reading<String>
 after each change. Whatever shows the new reading is told only when the result differs from the one before. `value` is what
 the reading holds now.
 
-You cannot make a `Reading` directly: it comes from `map` or from a list's `count`. For a fixed one, such as a control that is
+You cannot make a `Reading` directly: it comes from `map`, or from a list's `count` or `row(at:)`. For a fixed one, such as a control that is
 always off, give a value: `when: Value(false)`. A reading is made from readings that exist already, so none can depend on
 itself.
 
@@ -88,9 +89,28 @@ are. A class of your own is `Sendable` only if you mark it `@MainActor`.
 
 **Limits.**
 
-- `map` works from one value. No call makes one reading from two, such as a `when` that needs both a selection and an open
-  panel.
+- `map` works from one value, and its closure runs only when that one changes. No call makes one reading from any two, such as a
+  `when` that needs both a selection and an open panel. For a list and its selection there is `row(at:)`.
 - To show a picture made from a value, use a [custom part that follows it](custom-parts.md#follow).
+
+### The row that is chosen
+
+A list with the chosen thing beside it is a common window. `row(at:)` gives the row at a place, and follows both the place and
+the list:
+
+```swift
+let jars = ListValue(["Rice", "Oats"])
+let picked = Value<Int?>(nil)
+
+List(jars, selected: picked, named: "Jars") { Text($0, verbatim: true) }
+Text(jars.row(at: picked).map { $0 ?? "No jar chosen" }, verbatim: true)
+```
+
+The text changes when another jar is chosen, and also when the chosen one gets another name. `row(at place: Reading<Int?>) ->
+Reading<T?>` is nil where the place is nil or holds no row. A `picked.map { … jars.rows[$0] … }` would follow the choice alone.
+
+When a row before the chosen one goes, the reading can name its neighbour for a moment, until the list has moved the place. No
+frame shows that, but an `onChange(of:)` hears it.
 
 ### Work when a value changes
 
@@ -133,6 +153,8 @@ A step holds every value the command changed, not only your data. That includes 
 selection that changes because a row went away. After "add task", ⌘Z puts the typed text back into the field. After "remove",
 it selects the row again. Make such a value with `undo: false` to keep it out.
 
+All the values and lists of a step are back before the first part hears of it, so a closure of `map` or `onChange` never reads
+half a step.
 Undo puts a value back as it was before the step, also where it was changed outside a command since. Redo then brings back what
 stood there, so that the change is not lost.
 

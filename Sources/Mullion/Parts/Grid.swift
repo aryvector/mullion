@@ -1,13 +1,13 @@
 import CoreGraphics
 
-/// Rows and columns that line up, for forms: labels in one column, fields in the next (spec section 5).
+/// Rows and columns that line up, such as facts and their names (spec section 5). For fields use `Form`.
 ///
 /// ```swift
 /// Grid(columns: 2) {
-///     Text("Width")
-///     NumberField("width", number: width, unit: "pt")
-///     Text("Height")
-///     NumberField("height", number: height, unit: "pt")
+///     Text("Length", rank: .muted)
+///     Text(length, verbatim: true)
+///     Text("Frame size", rank: .muted)
+///     Text(frameSize, verbatim: true)
 /// }
 /// ```
 ///

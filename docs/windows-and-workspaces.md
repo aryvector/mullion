@@ -20,6 +20,10 @@ Window("panels") {
 This window has two workspaces. `current` is a `Value<String>` with the name of the one that shows.
 [`Split`](layout.md#split-and-area) divides the room between the panels with a line the user can drag.
 
+A window whose panels stay where you put them needs no `Workspaces`: put the `Split` straight into the window. Its panels fold
+and its lines move. There is no layout button then, the user cannot move, hide, float or stack a panel, and the next start has
+your arrangement again.
+
 ## Panel
 
 A panel is a titled area the user can fold.
@@ -33,8 +37,8 @@ Panel("tasks", count: tasks.count) {
 ```
 
 `Panel(_ title: String, id: String? = nil, count: Reading<Int>? = nil, note: Reading<String>? = nil, folded:
-Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6, help: String? = nil, _ content, leading: () -> parts = { [] },
-actions: () -> parts = { [] })`
+Value<Bool>? = nil, hidden: Bool = false, shown: Value<Bool>? = nil, smallest: Double? = nil, padding: Token<Double> = .space6,
+help: String? = nil, _ content, leading: () -> parts = { [] }, actions: () -> parts = { [] })`
 
 | Parameter | What it does |
 |---|---|
@@ -115,9 +119,9 @@ A screen reader says "stage, tab, 1 of 2, selected".
 
 A workspace is a named arrangement of panels. One shows at a time.
 
-- `Workspaces(current: Value<String>? = nil, when: Reading<Bool>? = nil, _ spaces)` holds the workspaces of a window. You may read
-  and set `current`. Without it, the first workspace shows at the start. `when` is for workspaces that
-  [wait for something](#pages).
+- `Workspaces(current: Value<String>? = nil, when: Reading<Bool>? = nil, swipes: Reading<Bool>? = nil, _ spaces)` holds the
+  workspaces of a window. You may read and set `current`. Without it, the first workspace shows at the start. `when` is for
+  workspaces that [wait for something](#pages), and `swipes` for [switching](#switching-workspaces).
 - `Workspace(_ name: String, key: Key? = nil, _ parts)` is one arrangement: the one it starts with and goes back to on
   "reset this workspace". `key` is the key of the command `view.workspace.<name>` that shows it.
 - `Workspace(page name: String, key: Key? = nil, _ parts)` is a [page](#pages): any parts, without panels.

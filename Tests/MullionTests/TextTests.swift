@@ -350,6 +350,21 @@ import Testing
         #expect(Double(columns.max() ?? 0) < prefix * 2)
     }
 
+    // docs/tokens-and-themes.md: with an empty mark "the heading starts where everything else does".
+    @Test func aThemeWithoutAHeadingMarkLeavesNoGap() throws {
+        let file = #"{ "format": 1, "name": "plain", "parent": "dark", "base": { "text.heading.prefix": "" } }"#
+        let look = try #require(
+            Look(
+                tokens: try TokenSet.bundled().adding(theme: Data(file.utf8)), systemIsDark: true,
+                systemWantsContrast: false))
+        look.choose(.pinned("plain"))
+        let surface = Surface(look: look, size: CGSize(width: 300, height: 60))
+        let root = Column { Heading("Say Hello") }.build()
+        surface.adopt(root)
+        surface.layoutSubtreeIfNeeded()
+        #expect(Double(texts(root)[0].frame.width) == width("say hello", .textTitle, bold: true))
+    }
+
     // CONTROLS: "Its click area is at least `size.target` on each side." A text that can be selected takes a
     // press, so it is that tall, with its line in the middle. A text that cannot is as tall as its line.
     @Test func aSelectableTextIsAsTallAsATarget() throws {

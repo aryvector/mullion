@@ -24,7 +24,7 @@ let package = Package(
     name: "hello",
     platforms: [.macOS("27.0")],
     dependencies: [
-        .package(url: "https://github.com/aryvector/mullion.git", from: "0.6.0")
+        .package(url: "https://github.com/aryvector/mullion.git", from: "0.7.0")
     ],
     targets: [
         .executableTarget(
@@ -34,6 +34,10 @@ let package = Package(
     ]
 )
 ```
+
+To use a copy of Mullion on your own Mac, put it beside your app's folder and write `.package(path: "../mullion")` in place of
+the line with the address. If the copy's folder has another name, write
+`.package(name: "mullion", path: "../the-other-name")`.
 
 **4. Put this into `Hello.swift`.**
 
@@ -98,12 +102,8 @@ change both.
 
 ### If it does not build
 
-- Do not call your file `main.swift`. Swift does not allow `@main` in a file of that name.
+- If Swift says that `@main` cannot stand beside top-level code, look for a file called `main.swift` and give it another name.
 - Keep the line `platforms: [.macOS("27.0")]`. Without it the package asks for an older macOS than Mullion needs.
-
-To use a copy of Mullion on your own Mac, put it beside your app's folder and write `.package(path: "../mullion")` in place of
-the line with the address. If the copy's folder has another name, write
-`.package(name: "mullion", path: "../the-other-name")`.
 
 These docs do not cover yet how to turn the program into an app you can double-click.
 
@@ -243,7 +243,7 @@ Window(
 The full form is `Window(_ title: String, titleCommand: String? = nil, width: Double? = nil, height: Double? = nil, smallestWidth: Double? = nil,
 smallestHeight: Double? = nil, kind: Window.Kind = .main, remember: Window.Remember = .byTitle, onClose: (() ->
 Bool)? = nil, note: Reading<String>? = nil, shown: Value<Bool>? = nil,
-compact: Reading<Window.Compact?>? = nil, _ content, bar:, status:)`. The last three are part
+compact: Reading<Window.Compact?>? = nil, padded: Bool = true, _ content, bar:, status:)`. The last three are part
 builders (`@Parts`), and `bar` and `status` may be left out.
 
 | Parameter | What it does |

@@ -67,6 +67,25 @@ import Testing
         #expect(rows.items.map(\.name) == ["a", "b", "c", "d"])
     }
 
+    // docs/values.md, "Undo": 'After "remove", it selects the row again.' What shows the chosen row says so too.
+    @Test(arguments: [0, 1, 3]) func afterAnUndoWhatShowsTheChosenRowNamesIt(_ place: Int) throws {
+        let list = ListValue(["a", "b", "c", "d"])
+        let selected = Value<Int?>(place)
+        let read = selected.map { place in place.map { list.rows[$0] } ?? "none" }
+        let row = list.row(at: selected)
+        let (surface, _) = try show {
+            List(list, selected: selected, named: "Letters") { Text($0) }
+            Text(read)
+        }
+        let name = list.rows[place]
+        surface.history?.run("remove") { list.remove(at: place) }
+        #expect(list.rows.count == 3 && row.value != name)
+        #expect(surface.history?.undo() == true)
+        #expect(selected.value == place && read.value == name && row.value == name)
+        #expect(surface.history?.redo() == true)
+        #expect(list.rows.count == 3 && row.value == selected.value.map { list.rows[$0] })
+    }
+
     // CONTROLS, "Collections": "Arrow keys move; with shift they extend." After an undo the keyboard is on the
     // row that is selected again: shift with an arrow extends from it.
     @Test func afterAnUndoTheKeyboardIsOnTheRowThatIsSelected() throws {

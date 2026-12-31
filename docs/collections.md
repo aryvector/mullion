@@ -236,6 +236,9 @@ drag that starts with ⌘ held takes the row under the pointer, and the selected
 out, and whatever the table is sorted by. After `set(_:)` the same places stay selected, whatever things are there now. A
 place under 0 is a mistake in app code. Use nil for no row.
 
+To show the chosen thing beside the list, use [`tasks.row(at: picked)`](values.md#the-row-that-is-chosen), which follows the list
+as well as the choice.
+
 **A tree holds things**, as `open` does, because a place in a tree changes with every fold. A thing stands in a tree once: two
 rows that are equal fold and are selected together. A row that a fold takes out of view is no longer selected.
 
