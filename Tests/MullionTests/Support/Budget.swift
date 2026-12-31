@@ -212,8 +212,15 @@ final class Load: @unchecked Sendable {
         }
     }
 
-    /// The average over the whole measurement and the busiest one-second sample.
+    /// The system adds what the cores did to its counters once a second (measured on macOS 27): over less than two of those
+    /// steps a busy Mac looks idle.
+    static let shortest = 2.0
+
+    /// The average over the whole measurement and the busiest one-second sample. A measurement that was shorter than the
+    /// counters can tell is watched on until they can.
     func stop() -> (average: Double, peak: Double) {
+        let left = Load.shortest - Date().timeIntervalSince(firstTime)
+        if left > 0 { Thread.sleep(forTimeInterval: left) }
         let average = Load.cores(
             from: firstTicks, to: Load.busyTicks(), less: Load.ownSeconds() - firstOwn,
             over: Date().timeIntervalSince(firstTime))

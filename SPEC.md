@@ -43,7 +43,7 @@ struct Hello: App {
 }
 ```
 
-<img src="docs/hello-dark.png" width="360" alt="A small dark window titled hello, with a heading say hello, a text field labelled your name that holds the word world, a lime button labelled greet with the return sign, and a status line that says hello, world."> <img src="docs/hello-light.png" width="360" alt="The same window in the light theme.">
+<img src="docs/hello-dark.png" width="360" alt="A small dark window titled hello, with a heading say hello, a text field labelled your name that holds the word world, a lime button labelled greet with the word return, and a status line that says hello, world."> <img src="docs/hello-light.png" width="360" alt="The same window in the light theme.">
 
 Mullion turns that program into a tree of parts:
 

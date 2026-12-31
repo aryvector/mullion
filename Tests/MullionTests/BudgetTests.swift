@@ -299,6 +299,26 @@ extension Budgets {
                 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
         }
 
+        // A line of a few milliseconds is over before the system's counters move: the Mac is watched on until they do.
+        @Test func aBusyMacIsSeenAlsoInAShortMeasurement() throws {
+            let other = Process()
+            other.executableURL = URL(fileURLWithPath: "/bin/sh")
+            other.arguments = ["-c", "while [ $SECONDS -lt 6 ]; do :; done"]
+            try other.run()
+            defer {
+                other.terminate()
+                other.waitUntilExit()
+            }
+            Thread.sleep(forTimeInterval: 1)
+            let (start, ended, load) = (Date(), Self.endedSeconds(), Load())
+            let before = try #require(Load.seconds(of: other.processIdentifier))
+            let average = load.stop().average
+            let used = try #require(Load.seconds(of: other.processIdentifier)) - before
+            // As below: what apps of other tests of this run took off as they ended is put back.
+            let seen = average * Date().timeIntervalSince(start) + Self.endedSeconds() - ended
+            #expect(seen > 0.4 * used && seen > 0, "\(seen) core seconds seen of \(used) used")
+        }
+
         // What another busy process used is seen as load. Held against what that process did use, not against a
         // whole core: in a run where every core is taken by the tests themselves it gets less than one.
         @Test func anotherBusyProcessIsSeen() throws {

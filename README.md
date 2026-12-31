@@ -56,7 +56,7 @@ struct Hello: App {
 
 The same program in the dark and the light theme:
 
-<img src="docs/hello-dark.png" width="360" alt="A dark window titled hello, with a heading say hello, a text field labelled your name that holds the word world, a lime button labelled greet with the return sign, and a status line that says hello, world."> <img src="docs/hello-light.png" width="360" alt="The same window in the light theme: a pale window with dark text, a dark green focus ring round the field that holds the word world, a dark green button labelled greet, and the status line hello, world.">
+<img src="docs/hello-dark.png" width="360" alt="A dark window titled hello, with a heading say hello, a text field labelled your name that holds the word world, a lime button labelled greet with the word return, and a status line that says hello, world."> <img src="docs/hello-light.png" width="360" alt="The same window in the light theme: a pale window with dark text, a dark green focus ring round the field that holds the word world, a dark green button labelled greet, and the status line hello, world.">
 
 ## Add it to your app
 
