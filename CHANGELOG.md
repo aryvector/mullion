@@ -2,6 +2,10 @@
 
 Mullion follows semantic versioning. Before 1.0, a minor version may change what is public.
 
+## Unreleased
+
+- New: `Workspaces.layoutMenu(adding:)` puts commands of the app at the end of the layout menu.
+
 ## 0.7.0
 
 - New: `ListValue.row(at:)` is the row at a place that is a value of its own, as a reading that follows both: what stands beside

@@ -883,6 +883,52 @@ import Testing
         #expect(surface.commands?.run(Desk.layout, on: surface) == true && button.isOpen)
     }
 
+    // CONTROLS, "Layout menu": "Commands that the app adds stand at the end, under a divider, as the lines of any menu."
+    @Test func theAppsOwnCommandsStandAtTheEndOfTheLayoutMenu() throws {
+        let (isEasy, canGo, ran) = (Value(false), Value(true), Value(0))
+        let book = CommandBook {
+            [
+                Command(
+                    "view.easy", name: "Easy Mode", key: .command("e"), hint: "Shows less.", offHint: "Not now.",
+                    when: canGo, on: isEasy
+                ) {
+                    ran.value += 1
+                }
+            ]
+        }
+        func shown(_ menu: Menu?) throws -> Surface {
+            let spaces = Workspaces { Workspace("edit") { Panel("stage") { Text("picture") } } }
+            let surface = show(Window("app") { menu.map { spaces.layoutMenu(adding: $0) } ?? spaces }, book: book)
+            try openLayout(surface)
+            return surface
+        }
+        func rows(_ surface: Surface) -> [MenuRow] { (surface.overlay as? MenuStack)?.menus.last?.rows ?? [] }
+
+        // Without the call, with an empty menu and with a command the app does not have, nothing is added, no divider either.
+        let usual = lines(try shown(nil))
+        #expect(usual.last == "Reset This Workspace: ")
+        for menu in [Menu([]), Menu(["view.gone"]), Menu([.divider])] {
+            let surface = try shown(menu)
+            #expect(lines(surface) == usual && rows(surface).last?.isDivider == false)
+        }
+
+        let surface = try shown(Menu(["view.gone", "view.easy"]))
+        #expect(lines(surface).dropLast() == usual[...] && rows(surface).suffix(2).first?.isDivider == true)
+        #expect(rows(surface).last?.name == "Easy Mode" && rows(surface).last?.key == .command("e"))
+        #expect(rows(surface).last?.isTicked == false && rows(surface).last?.line?() == "Shows less.")
+        try choose("Easy Mode", surface)
+        #expect(ran.value == 1 && surface.overlay == nil, "a press runs it and closes the menu")
+
+        // The tick and "off" are those of the command as the menu opens. By key too: up goes to the last line that can be chosen.
+        isEasy.value = true
+        try openLayout(surface)
+        #expect(rows(surface).last?.isTicked == true)
+        #expect(surface.keyPressed(.up) && surface.keyPressed(.return) && ran.value == 2)
+        canGo.value = false
+        try openLayout(surface)
+        #expect(rows(surface).last?.isOff == true && rows(surface).last?.line?() == "Not now.")
+    }
+
     // "A reset can be undone from the same menu item, which reads 'undo reset' until the layout changes
     // again. This undo belongs to the layout menu, apart from the app's history."
     @Test func aResetIsUndoneFromTheSameLine() throws {

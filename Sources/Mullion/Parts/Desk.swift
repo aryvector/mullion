@@ -91,6 +91,8 @@ import CoreGraphics
     var inRow = false
     /// True in a window whose title bar has the layout button, also while the button is left out.
     var hasLayoutMenu = false
+    /// The app's own lines at the end of the layout menu.
+    var ownLines: Menu?
     private var store: Store?
     /// The kept arrangements of the workspaces that the settings file does not hold.
     private var unfiled: [String: [Saved]] = [:]

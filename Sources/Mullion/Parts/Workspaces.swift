@@ -50,6 +50,23 @@ public struct Workspaces: BuiltIn {
         desk.swipes = swipes
     }
 
+    /// Puts commands of the app at the end of the layout menu, under a divider: what belongs with the arrangement and has no
+    /// line of its own there, such as the way to a page.
+    ///
+    /// ```swift
+    /// Workspaces(current: current) { … }
+    ///     .layoutMenu(adding: Menu(["view.easy"]))
+    /// ```
+    ///
+    /// The lines are those of any `Menu`: name, key, tick, hint and whether they can be chosen come from the command, and a
+    /// command the app does not have is no line. Written twice, the last one counts.
+    ///
+    /// Cost: a few words for each line; nothing is built before the menu opens.
+    public func layoutMenu(adding menu: Menu) -> Workspaces {
+        desk.ownLines = menu
+        return self
+    }
+
     /// A workspace, or panels stacked as tabs, that stand alone in a window: its one workspace.
     init?(alone part: any Part) {
         switch part {

@@ -197,6 +197,19 @@ The layout button, or `view.layout`, opens a menu with:
 - "reset this workspace". After a reset it reads "undo reset", until the layout changes again. This undo is apart from the
   app's history.
 
+Your own commands can stand under these, after a divider, such as the way to a [page](#pages):
+
+```swift
+Workspaces(current: current) {
+    Workspace(page: "start") { Button(command: "file.new", style: .main) }
+    Workspace("edit") { Panel("stage") { Text("the picture") } }
+}
+.layoutMenu(adding: Menu(["view.start"]))
+```
+
+`layoutMenu(adding: Menu) -> Workspaces` takes a [`Menu`](controls.md#menu), so a line has the name, key, tick and hint of its
+command, and is off when the command is. Without the call, or while the app has none of these commands, the menu is as above.
+
 A screen reader says "layout, menu button", then "history, hidden", "notes, folded", "stage, shown".
 
 ### What is kept

@@ -133,7 +133,7 @@ extension Desk {
 
     func open() {
         guard let surface, !isOpen else { return }
-        let stack = MenuStack(desk.layoutEntries(look: surface.look), at: frame)
+        let stack = MenuStack(desk.layoutEntries(look: surface.look), then: desk.ownLines, at: frame)
         menu = stack
         surface.focus(self)
         surface.open(stack, for: self) { _, room in room }

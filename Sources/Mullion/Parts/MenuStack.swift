@@ -39,9 +39,10 @@ struct MenuEntry {
         super.init()
     }
 
-    /// A menu of lines that are no commands: the menu of a panel, the layout menu.
-    init(_ entries: [MenuEntry], at anchor: CGRect) {
-        menu = nil
+    /// A menu of lines that are no commands: the menu of a panel, the layout menu. Under them, after a divider, stand the
+    /// commands of `menu` that the app has.
+    init(_ entries: [MenuEntry], then menu: Menu? = nil, at anchor: CGRect) {
+        self.menu = menu
         top = entries
         self.anchor = anchor
         super.init()
@@ -53,7 +54,9 @@ struct MenuEntry {
 
     override func joined() {
         guard menus.isEmpty else { return }
-        if let menu { top = entries(menu.items, but: Set(menu.items.flatMap(\.ids))) }
+        let commands = menu.map { entries($0.items, but: Set($0.items.flatMap(\.ids))) } ?? []
+        if !top.isEmpty, !commands.isEmpty { top.append(.divider) }
+        top += commands
         open(top, named: Words.menu, lit: nil)
     }
 

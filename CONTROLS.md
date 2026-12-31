@@ -793,6 +793,7 @@ True of all three:
 - "Save this arrangement" opens a small field for its name beside that line, as a line opens its submenu. The next number, "arrangement 2", stands there
   selected: return keeps it, or what is typed over it. Escape and a press beside the field keep nothing. A name that another
   arrangement of the workspace has is refused under the field, whatever its capitals.
+- Commands that the app adds stand at the end, under a divider, as the lines of any menu.
 - On a page, which has no panels, the button stays in its place, turned off.
 - The button has an outline. It stays lit while the menu is open, and the menu closes from the same button.
 - **Spoken:** "layout, menu button", then "history, hidden", "mixer, folded", "media, shown".
