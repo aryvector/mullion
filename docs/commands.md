@@ -121,6 +121,19 @@ in the menu bar, command search and the shortcuts editor, and its key does nothi
 strip leaves it out, and any other control made from it is off. A key the user gave it is kept. If the user gives that key to
 another command in the meantime, the two clash once it is back, and the shortcuts editor says so.
 
+Someone who looks for such a command in command search does not find it. To tell them where it is, give the hidden commands a
+line and a way back:
+
+```swift
+    + [Command.hide(while: isSimple, listedAs: "in the full app", showing: { isSimple.value = false }) { id in
+        id.hasPrefix("curve.")
+    }]
+```
+
+Command search then lists them under the commands that can run, with that line in the place of their group and without their
+key. Choosing one closes the search, runs `showing` and then the command. One that is off by then does not run, and the status
+line's hint says why. Everywhere else they stay away.
+
 ## Keys
 
 ```swift

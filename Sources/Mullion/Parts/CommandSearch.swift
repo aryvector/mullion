@@ -38,7 +38,6 @@ import AppKit
         var found: Found
         var folded: [Character]
         var enabled: Reading<Bool>?
-        var isCommand: Bool
         /// True for a command of the system's that had nothing to do when the search opened.
         var isRefused = false
     }
@@ -102,6 +101,11 @@ import AppKit
             made.found.offHint = look.written(command.offHintIn?(surface) ?? command.offHint)
             return made
         }
+        entries += book.elsewhere.map { command, way in
+            entry(
+                command.named { look.written($0) }, look.written(way.name), look, hint: look.written(command.hint),
+                run: .elsewhere(command.id, way.go))
+        }
         entries += book.searchRows().map { row in
             entry(look.written(row.name), look.written(row.group), look, run: .action(row.action))
         }
@@ -118,13 +122,11 @@ import AppKit
         if folded.count != shown.count { folded = Array(folded.prefix(shown.count)) }
         let found = Found(
             name: name, shown: shown, group: group, groupShown: look.shown(group), key: key, hint: hint, run: run)
-        var isCommand = false
-        if case .command = run { isCommand = true }
-        return Entry(found: found, folded: folded, enabled: enabled, isCommand: isCommand)
+        return Entry(found: found, folded: folded, enabled: enabled)
     }
 
-    /// The rows for what is typed now: the commands that can run, then those that cannot, then the app's
-    /// rows; in each the better match first, and otherwise the order the app gave. A name that only holds the letters
+    /// The rows for what is typed now: the commands that can run, those that are hidden, those that cannot run, then the
+    /// app's rows; in each the better match first, and otherwise the order the app gave. A name that only holds the letters
     /// apart comes after all of those. A name with every word that was typed is found too, after those that hold them side by
     /// side. Where no name does that, those with the most of the words are found.
     private func filter() {
@@ -142,8 +144,13 @@ import AppKit
             var found = entry.found
             found.marks = held.marks
             found.isOff = entry.isRefused || entry.enabled?.value == false
-            let section = entry.isCommand ? (found.isOff ? 1 : 0) : 2
-            ranked.append((held.rank == NameMatch.Rank.spread ? section + 3 : section, held.rank, place, found))
+            let section =
+                switch found.run {
+                case .command: found.isOff ? 2 : 0
+                case .elsewhere: 1
+                case .action: 3
+                }
+            ranked.append((held.rank == NameMatch.Rank.spread ? section + 4 : section, held.rank, place, found))
         }
         ranked.sort { ($0.section, $0.rank, $0.place) < ($1.section, $1.rank, $1.place) }
         rows.show(ranked.map(\.found), none: Words.noCommands(query.value))
@@ -157,6 +164,15 @@ import AppKit
         surface.closeOverlay()
         switch chosen.run {
         case .command(let id): surface.commands?.run(id, on: surface)
+        case .elsewhere(let id, let show):
+            if let history = surface.history { history.run(chosen.name, show) } else { show() }
+            // Asked now that it is back: what it needs may be there only since.
+            guard let book = surface.commands, let command = book.find(id) else { return }
+            if let refusal = book.refusal(of: command, on: surface) {
+                surface.refused = refusal
+            } else {
+                book.run(id, on: surface)
+            }
         case .action(let action):
             if let history = surface.history { history.run(chosen.name, action) } else { action() }
         }

@@ -14,6 +14,8 @@ import AppKit
     /// The commands of the rows of each of those lists now, by the place of its entry.
     private var made: [Int: [Command]] = [:]
     private(set) var all: [Command] = []
+    /// The commands that are hidden now and that command search lists all the same, each with the way to it.
+    private(set) var elsewhere: [(command: Command, way: Command.Way)] = []
     private var places: [String: Int] = [:]
     /// True while an id was given twice, of which the first stands.
     private var hasTwins = false
@@ -60,7 +62,7 @@ import AppKit
             case .each(let make, let watch):
                 made[place] = make()
                 following.append(watch { [weak self] in self?.remake(place, make()) })
-            case .hiding(let hidden, _):
+            case .hiding(let hidden, _, _):
                 following.append(
                     hidden.watch { [weak self] in
                         self?.gather()
@@ -123,8 +125,12 @@ import AppKit
         for id in removed.subtracting(own).sorted() where !Desk.brings(id) {
             Mistake.found(Words.nothingRemoved(id))
         }
-        (all, places, hasTwins) = ([], [:], false)
-        for command in listed where !removed.contains(command.id) && !isHidden(command.id) {
+        (all, elsewhere, places, hasTwins) = ([], [], [:], false)
+        for command in listed where !removed.contains(command.id) {
+            if let hiding = hiding(command.id) {
+                if let way = hiding.way, command.isListed { elsewhere.append((command, way)) }
+                continue
+            }
             // An id written twice is a mistake in the app's list: the first stands.
             guard places[command.id] == nil else {
                 Mistake.found(Words.commandTwice(command.id))
@@ -138,11 +144,17 @@ import AppKit
     }
 
     /// True for a command the app takes away for now: `Command.hide(while:_:)`.
-    private func isHidden(_ id: String) -> Bool {
-        entries.contains { entry in
-            guard case .hiding(let hidden, let ids) = entry.work else { return false }
-            return hidden.value && ids(id)
+    private func isHidden(_ id: String) -> Bool { hiding(id) != nil }
+
+    /// What hides a command now, and the way to it. Hidden twice, once without a way, it has none: it would not come back.
+    private func hiding(_ id: String) -> (way: Command.Way?, Void)? {
+        var found: (way: Command.Way?, Void)?
+        for entry in entries {
+            guard case .hiding(let hidden, let ids, let way) = entry.work, hidden.value, ids(id) else { continue }
+            guard let way else { return (nil, ()) }
+            if found == nil { found = (way, ()) }
         }
+        return found
     }
 
     /// The keys the app gave commands that are not there yet, and the commands it took out, for the next `giveKeys`.
@@ -390,9 +402,11 @@ import AppKit
     /// The name of the command that has this key and why it cannot run now, for a press that nothing took. Nil where it can
     /// run, and where the app gave no reason.
     func refusal(of key: Key, on surface: Surface) -> Told? {
-        guard let command = command(for: key, on: surface),
-            command.enabled?.value == false || !allows(command, on: surface)
-        else { return nil }
+        command(for: key, on: surface).flatMap { refusal(of: $0, on: surface) }
+    }
+
+    func refusal(of command: Command, on surface: Surface) -> Told? {
+        guard command.enabled?.value == false || !allows(command, on: surface) else { return nil }
         let look = surface.look
         let line = look.written(command.offHintIn?(surface) ?? command.offHint)
         return line.isEmpty ? nil : Told(name: look.written(command.name), key: nil, line: line)

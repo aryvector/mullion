@@ -5,6 +5,8 @@ Mullion follows semantic versioning. Before 1.0, a minor version may change what
 ## Unreleased
 
 - New: `Workspaces.layoutMenu(adding:)` puts commands of the app at the end of the layout menu.
+- New: `Command.hide(while:listedAs:showing:_:)` hides commands and lets command search find them: a row says where each is, and
+  choosing it goes there and runs the command.
 
 ## 0.7.0
 

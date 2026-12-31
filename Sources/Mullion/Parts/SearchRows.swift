@@ -4,6 +4,8 @@ import CoreGraphics
 @MainActor struct Found {
     enum Run {
         case command(String)
+        /// A command that is hidden, and what gives it back.
+        case elsewhere(String, @MainActor () -> Void)
         case action(@MainActor () -> Void)
     }
 

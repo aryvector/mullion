@@ -313,6 +313,75 @@ import Testing
         #expect(surface.keyPressed(.return) && ran.isEmpty && surface.overlay === search)
     }
 
+    // docs/commands.md: "With `listedAs` command search still finds them, under those that can run and without their key".
+    // "Choosing one closes the search, runs `showing` and then the command. One that is off by then does not run, and the
+    // hint says why."
+    @Test func aHiddenCommandIsFoundWithWhereItIsAndLeadsThere() throws {
+        let (isSimple, hasCurve, isAway) = (Value(true), Value(false), Value(false))
+        var ran: [String] = []
+        func comeBack() {
+            ran.append("shown")
+            isSimple.value = isAway.value
+        }
+        let commands: @MainActor () -> [Command] = {
+            clips { ran.append($0) }() + [
+                Command("curve.add", name: "Add to clip", key: Key("a"), hint: "A new point.") { ran.append("add") },
+                Command(
+                    "curve.clear", name: "Clear the clip", offHint: "There is no curve.", when: hasCurve.map { $0 }
+                ) { ran.append("clear") },
+                Command("curve.old", name: "Old clip", listed: false) { ran.append("old") },
+                Command("other.gone", name: "Gone clip") { ran.append("gone") },
+                Command.hide(while: isSimple.map { $0 }, listedAs: "in the full app", showing: comeBack) {
+                    $0.hasPrefix("curve.")
+                },
+                Command.hide(while: isSimple.map { $0 }) { $0.hasPrefix("other.") },
+            ]
+        }
+        let page: @MainActor () -> [SearchRow] = { [SearchRow("Clip page", group: "Help") { ran.append("page") }] }
+        let surface = show(commands, rows: page) { Text("clips") }
+        let book = try #require(surface.commands)
+        func search(_ text: String) throws -> CommandSearchNode {
+            let search = try open(surface)
+            try type(text, into: surface)
+            return search
+        }
+        let all = try search("clip")
+        #expect(
+            all.found.map(\.name) == [
+                "Split clip", "Slip clip", "Add to clip", "Clear the clip", "Paste clip", "Clip page",
+            ])
+        #expect(all.found[2].groupShown == look.shown("in the full app") && all.found[2].key == nil)
+        #expect(all.rows.items.map(\.isOff).prefix(6) == [false, false, false, false, true, false])
+        #expect(all.rows.items[2].value == "in the full app" && book.find("curve.add") == nil)
+        surface.closeOverlay()
+
+        // The way first, the command once.
+        _ = try search("add to clip")
+        #expect(surface.keyPressed(.return) && ran == ["shown", "add"] && surface.overlay == nil && !isSimple.value)
+        let back = try search("add to clip")
+        #expect(back.found[0].key == Key("a") && back.found[0].groupShown != look.shown("in the full app"))
+        surface.closeOverlay()
+
+        // One that is off once it is back does nothing and says why, by a key and by a click.
+        for isClicked in [false, true] {
+            (isSimple.value, ran) = (true, [])
+            let search = try search("clear")
+            if isClicked { search.rows.items[0].press?() } else { surface.keyPressed(.return) }
+            #expect(ran == ["shown"] && surface.toldNow?.line == "There is no curve." && surface.overlay == nil)
+        }
+        surface.keyPressed(.escape)
+        #expect(surface.refused == nil)
+        // It is asked after `showing`.
+        (isSimple.value, hasCurve.value, ran) = (true, true, [])
+        _ = try search("clear")
+        #expect(surface.keyPressed(.return) && ran == ["shown", "clear"])
+
+        // The way leads nowhere: the command stays hidden and does not run.
+        (isSimple.value, isAway.value, ran) = (true, true, [])
+        _ = try search("add to clip")
+        #expect(surface.keyPressed(.return) && ran == ["shown"] && surface.refused == nil)
+    }
+
     // SPEC 5: "Nothing ever overlaps or is cut without a way to reach it". A reason longer than the line under
     // the rows is not cut with "…": it takes as many lines as it needs, all inside the search, and the rows
     // above it stay where they were.

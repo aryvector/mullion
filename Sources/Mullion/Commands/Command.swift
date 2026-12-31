@@ -29,8 +29,15 @@ import Foundation
         case changed(name: String?, keys: [Key]?)
         /// Stands for the commands of a list's rows, made again when the list changes.
         case each(make: @MainActor () -> [Command], watch: @MainActor (@escaping @MainActor () -> Void) -> Watch)
-        /// No command: while the reading is true, the commands whose ids it names are gone.
-        case hiding(Reading<Bool>, @MainActor (String) -> Bool)
+        /// No command: while the reading is true, the commands whose ids it names are gone. With a `Way` command search
+        /// still lists them.
+        case hiding(Reading<Bool>, @MainActor (String) -> Bool, Way?)
+    }
+
+    /// Where hidden commands are, as command search says it, and what gives them back.
+    struct Way {
+        var name: String
+        var go: @MainActor () -> Void
     }
 
     let id: String
@@ -273,7 +280,31 @@ import Foundation
     ///
     /// Cost: `ids` is asked once for each command as `hidden` turns or a list of commands gains or loses a row.
     public static func hide(while hidden: Reading<Bool>, _ ids: @escaping @MainActor (String) -> Bool) -> Command {
-        Command("", work: .hiding(hidden, ids))
+        Command("", work: .hiding(hidden, ids, nil))
+    }
+
+    /// Takes commands away as `hide(while:_:)` does, and lets command search find them: whoever looks for one learns where
+    /// it is, and gets there by choosing it.
+    ///
+    /// ```swift
+    /// Command.hide(while: isSimple, listedAs: "in the full app", showing: { isSimple.value = false }) { id in
+    ///     id.hasPrefix("curve.")
+    /// }
+    /// ```
+    ///
+    /// Each stands under the commands that can run, without its key. Choosing it closes the search, runs `showing` and
+    /// then the command. One that is off by then does not run, and the status line's hint says why.
+    ///
+    /// - Parameters:
+    ///   - name: Where they are, shown in the place of their group.
+    ///   - showing: Gives them back: it turns `hidden` to false. Where it does not, the command does not run.
+    ///
+    /// Cost: as `hide(while:_:)`, and a row of command search for each.
+    public static func hide(
+        while hidden: Reading<Bool>, listedAs name: String, showing: @escaping @MainActor () -> Void,
+        _ ids: @escaping @MainActor (String) -> Bool
+    ) -> Command {
+        Command("", work: .hiding(hidden, ids, Way(name: name, go: showing)))
     }
 
     /// Gives one of the library's own commands another name, other keys or both (spec section 7: "An app

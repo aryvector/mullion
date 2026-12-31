@@ -455,9 +455,13 @@ extension Surface {
         endTip()
         (movesByKey, answering) = (true, answering + 1)
         defer { (movesByKey, answering) = (false, answering - 1) }
-        let took = take(key)
-        refused = took ? nil : refusal(of: key)
-        guard took else { return false }
+        let before = refused
+        guard take(key) else {
+            refused = refusal(of: key)
+            return false
+        }
+        // What the key did may have said why something else does not run: a command chosen in command search.
+        if refused == before { refused = nil }
         // What the key did may have changed what the next press will do, as a fold has.
         followWhatIsTold()
         return true
